@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#FAF9F5" id="meta-theme-color" />
+    <meta
+      name="description"
+      content="Paper del día: 3 hallazgos científicos recientes de agronomía en menos de 2 minutos."
+    />
+    <title>Paper del día · Agronomía</title>
+
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+    <link rel="apple-touch-icon" href="./assets/icon.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell" id="app-shell">
+      <!-- Cabecera superior fija -->
+      <header class="top-bar">
+        <div class="brand-group">
+          <img
+            src="./assets/icon.svg"
+            alt=""
+            class="brand-logo"
+            width="34"
+            height="34"
+            aria-hidden="true"
+          />
+          <div class="brand-text">
+            <h1 class="brand-title">Paper del día</h1>
+            <p class="batch-date" id="batch-date" aria-live="polite">Cargando lote...</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="icon-pill-btn"
+          id="theme-toggle-btn"
+          aria-label="Cambiar entre modo claro y modo oscuro suave"
+          title="Cambiar tema"
+        >
+          <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
+        </button>
+      </header>
+
+      <!-- Contenido principal -->
+      <main class="main-content" id="main-content">
+        <!-- Estado de carga -->
+        <section class="state-card" id="loading-state" aria-live="polite">
+          <div class="skeleton-bar skeleton-sm"></div>
+          <div class="skeleton-bar skeleton-lg"></div>
+          <div class="skeleton-bar skeleton-md"></div>
+          <div class="skeleton-block"></div>
+          <div class="skeleton-block"></div>
+          <p class="state-caption">Preparando tus lecturas agronómicas de hoy...</p>
+        </section>
+
+        <!-- Estado de error -->
+        <section class="state-card error-card hidden" id="error-state" role="alert">
+          <div class="state-emoji" aria-hidden="true">📡</div>
+          <h2 class="state-title" id="error-title">No se pudo cargar el lote de hoy</h2>
+          <p class="state-desc" id="error-message">
+            Ocurrió un problema al leer <code>./data/hoy.json</code>.
+          </p>
+          <div class="error-hint hidden" id="file-protocol-hint">
+            <p>
+              <strong>¿Abriste el archivo directo desde tu carpeta?</strong> Los navegadores
+              bloquean la lectura de archivos JSON con <code>file://</code>. Ábrelo con un
+              servidor local rápido:
+            </p>
+            <pre class="code-snippet">python -m http.server 8000</pre>
+            <p class="tiny-note">Luego entra a <code>http://localhost:8000</code>.</p>
+          </div>
+          <button type="button" class="btn btn-primary" id="retry-load-btn">
+            Reintentar carga
+          </button>
+        </section>
+
+        <!-- Onboarding inicial en 2 pasos -->
+        <section
+          class="onboarding-view hidden"
+          id="onboarding-view"
+          aria-labelledby="onboarding-heading"
+        >
+          <div class="onboarding-card">
+            <div class="onboarding-top">
+              <span class="step-badge" id="onboarding-step-badge">Paso 1 de 2</span>
+              <div class="step-dots" aria-hidden="true">
+                <span class="step-dot active" id="step-dot-1"></span>
+                <span class="step-dot" id="step-dot-2"></span>
+              </div>
+            </div>
+
+            <!-- Paso 1: 3 áreas favoritas -->
+            <div id="onboarding-step-1">
+              <h2 class="onboarding-title" id="onboarding-heading">
+                Elige tus 3 áreas favoritas de agronomía
+              </h2>
+              <p class="onboarding-subtitle">
+                Cada día recibirás <strong>2 papers</strong> a tu medida y
+                <strong>1 descubrimiento</strong> fuera de tu zona.
+              </p>
+
+              <div class="selection-counter-row">
+                <span class="selection-counter" id="areas-counter">0 de 3 seleccionadas</span>
+                <span class="selection-hint">Elige exactamente 3</span>
+              </div>
+
+              <div class="choice-grid" id="areas-choice-grid" role="group" aria-label="Áreas de agronomía"></div>
+
+              <div class="onboarding-actions">
+                <button
+                  type="button"
+                  class="btn btn-ghost hidden"
+                  id="onboarding-cancel-btn"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-block"
+                  id="onboarding-next-btn"
+                  disabled
+                >
+                  Continuar →
+                </button>
+              </div>
+            </div>
+
+            <!-- Paso 2: Hasta 3 grupos de cultivos (opcional) -->
+            <div id="onboarding-step-2" class="hidden">
+              <h2 class="onboarding-title">¿Qué cultivos te interesan más?</h2>
+              <p class="onboarding-subtitle">
+                Paso opcional: elige hasta <strong>3 grupos de cultivos</strong> para afinar tus
+                recomendaciones.
+              </p>
+
+              <div class="selection-counter-row">
+                <span class="selection-counter" id="crops-counter">0 de 3 seleccionados</span>
+                <span class="selection-hint">Opcional (máx. 3)</span>
+              </div>
+
+              <div class="choice-grid" id="crops-choice-grid" role="group" aria-label="Grupos de cultivos"></div>
+
+              <div class="onboarding-actions onboarding-actions-split">
+                <button type="button" class="btn btn-soft" id="onboarding-back-btn">
+                  ← Atrás
+                </button>
+                <button type="button" class="btn btn-primary" id="onboarding-finish-btn">
+                  Ver mis 3 papers
+                </button>
+              </div>
+            </div>
+
+            <p class="local-storage-note">
+              <span aria-hidden="true">🔒</span>
+              Tus preferencias y tu banco de ideas se guardan únicamente en este
+              dispositivo/navegador.
+            </p>
+          </div>
+        </section>
+
+        <!-- Vista 1: HOY -->
+        <section class="app-view hidden" id="view-hoy" aria-label="Lectura de hoy">
+          <!-- Encabezado de progreso ligero -->
+          <div class="progress-panel" id="daily-progress-panel">
+            <div class="progress-meta">
+              <span class="progress-label" id="progress-label">1 de 3 · Lectura de hoy</span>
+              <span class="progress-readtime">⏱️ &lt; 2 min</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" id="progress-track">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+
+            <!-- Pestañas 1, 2, Sorpresa -->
+            <div class="card-tabs" id="daily-tabs" role="tablist" aria-label="Tarjetas recomendadas de hoy"></div>
+          </div>
+
+          <!-- Banner cuando se visualiza un paper desde "Explorar todo el lote" -->
+          <div class="browse-return-bar hidden" id="browse-return-bar">
+            <span class="browse-return-text">Viendo tarjeta del lote completo</span>
+            <button type="button" class="btn-link-pill" id="return-to-picks-btn">
+              ← Volver a mis 3 de hoy
+            </button>
+          </div>
+
+          <!-- Escenario de la tarjeta protagonista (soporta swipe táctil) -->
+          <div class="card-stage" id="card-stage"></div>
+
+          <!-- Controles Anterior / Siguiente -->
+          <div class="card-nav-controls" id="card-nav-controls">
+            <button type="button" class="btn btn-soft nav-arrow-btn" id="prev-card-btn">
+              ← Anterior
+            </button>
+            <button type="button" class="btn btn-primary nav-arrow-btn" id="next-card-btn">
+              Siguiente →
+            </button>
+          </div>
+
+          <!-- Botón opcional para explorar todo el lote -->
+          <div class="explore-cta-wrap" id="explore-cta-wrap">
+            <button type="button" class="btn btn-outline-pill" id="explore-all-btn">
+              Explorar todo el lote de hoy (0)
+            </button>
+          </div>
+
+          <!-- Panel desplegable con todo el lote de hoy -->
+          <section class="batch-explorer hidden" id="batch-explorer" aria-label="Todo el lote de hoy">
+            <div class="explorer-header">
+              <div>
+                <h2 class="explorer-title" id="explorer-title">Todo el lote de hoy</h2>
+                <p class="explorer-subtitle">Toca cualquier tarjeta para leerla en detalle.</p>
+              </div>
+              <button type="button" class="btn-link-pill" id="close-explorer-btn">
+                Cerrar
+              </button>
+            </div>
+            <div class="explorer-filters" id="explorer-area-filters"></div>
+            <div class="explorer-list" id="explorer-list"></div>
+          </section>
+        </section>
+
+        <!-- Vista 2: BANCO DE IDEAS -->
+        <section class="app-view hidden" id="view-ideas" aria-label="Banco de ideas">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Banco de ideas</h2>
+              <p class="view-subtitle" id="ideas-subtitle">
+                Tus notas rápidas vinculadas a artículos científicos.
+              </p>
+            </div>
+          </div>
+
+          <div class="ideas-toolbar">
+            <div class="search-wrap">
+              <span class="search-icon" aria-hidden="true">🔎</span>
+              <input
+                type="search"
+                id="ideas-search-input"
+                class="search-input"
+                placeholder="Buscar por nota, título, área o cultivo..."
+                autocomplete="off"
+              />
+            </div>
+
+            <div class="ideas-export-row">
+              <button type="button" class="btn btn-soft btn-sm" id="copy-ideas-btn">
+                📋 Copiar Markdown
+              </button>
+              <button type="button" class="btn btn-soft btn-sm" id="export-ideas-btn">
+                ⬇️ Exportar .md
+              </button>
+            </div>
+          </div>
+
+          <div class="ideas-list" id="ideas-list"></div>
+        </section>
+
+        <!-- Vista 3: AJUSTES -->
+        <section class="app-view hidden" id="view-ajustes" aria-label="Ajustes">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Ajustes</h2>
+              <p class="view-subtitle">Personaliza tus áreas, cultivos y apariencia.</p>
+            </div>
+          </div>
+
+          <div class="settings-stack">
+            <article class="settings-card">
+              <h3 class="settings-card-title">Tus preferencias de lectura</h3>
+
+              <div class="settings-group">
+                <span class="settings-label">Tus 3 áreas favoritas</span>
+                <div class="pill-wrap" id="settings-areas-pills"></div>
+              </div>
+
+              <div class="settings-group">
+                <span class="settings-label">Grupos de cultivos</span>
+                <div class="pill-wrap" id="settings-crops-pills"></div>
+              </div>
+
+              <button type="button" class="btn btn-primary btn-block" id="edit-prefs-btn">
+                Cambiar áreas y cultivos
+              </button>
+            </article>
+
+            <article class="settings-card">
+              <div class="settings-row">
+                <div>
+                  <h3 class="settings-card-title mb-xs">Modo oscuro suave</h3>
+                  <p class="settings-help">Tonos gris pizarra cómodos para leer de noche.</p>
+                </div>
+                <button
+                  type="button"
+                  class="toggle-switch"
+                  id="settings-theme-switch"
+                  role="switch"
+                  aria-checked="false"
+                  aria-label="Activar modo oscuro suave"
+                >
+                  <span class="toggle-knob"></span>
+                </button>
+              </div>
+            </article>
+
+            <article class="settings-card">
+              <h3 class="settings-card-title">Lote actual</h3>
+              <p class="settings-help" id="settings-batch-info">Sin datos cargados.</p>
+              <button type="button" class="btn btn-soft btn-block" id="reload-batch-btn">
+                🔄 Recargar lote de hoy
+              </button>
+            </article>
+
+            <article class="settings-card settings-card-muted">
+              <h3 class="settings-card-title">🔒 Almacenamiento local</h3>
+              <p class="settings-help">
+                Paper del día no usa cuentas ni servidores de usuario. Tus áreas favoritas,
+                grupos de cultivos, tema visual y banco de ideas se guardan únicamente en este
+                dispositivo/navegador. Si cambias de equipo o borras datos del navegador, exporta
+                primero tu Banco de ideas.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <!-- Barra de navegación inferior móvil -->
+      <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Navegación principal">
+        <button
+          type="button"
+          class="bottom-nav-item active"
+          data-view="hoy"
+          aria-current="page"
+        >
+          <span class="nav-icon" aria-hidden="true">📖</span>
+          <span class="nav-label">Hoy</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" data-view="ideas">
+          <span class="nav-icon-wrap">
+            <span class="nav-icon" aria-hidden="true">💡</span>
+            <span class="nav-badge hidden" id="ideas-nav-badge">0</span>
+          </span>
+          <span class="nav-label">Banco de ideas</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" data-view="ajustes">
+          <span class="nav-icon" aria-hidden="true">⚙️</span>
+          <span class="nav-label">Ajustes</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Modal rápido para guardar una idea -->
+    <div
+      class="modal-backdrop hidden"
+      id="idea-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="idea-modal-title"
+    >
+      <div class="modal-sheet">
+        <div class="modal-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 class="modal-title" id="idea-modal-title">Guardar idea</h2>
+          <button
+            type="button"
+            class="icon-close-btn"
+            id="close-idea-modal-btn"
+            aria-label="Cerrar ventana"
+          >
+            ✕
+          </button>
+        </div>
+
+        <p class="modal-paper-ref" id="idea-modal-paper-ref"></p>
+
+        <form id="idea-form">
+          <label for="idea-note-input" class="form-label">
+            Tu nota en 1 línea (¿qué probarías o qué te dejó este paper?)
+          </label>
+          <textarea
+            id="idea-note-input"
+            class="idea-textarea"
+            rows="3"
+            maxlength="280"
+            placeholder="Ej.: Evaluar este umbral de riego en parcelas piloto la próxima campaña..."
+            required
+          ></textarea>
+          <div class="textarea-meta">
+            <span class="tiny-note">Se guarda localmente en tu Banco de ideas.</span>
+            <span class="char-count" id="idea-char-count">0 / 280</span>
+          </div>
+
+          <div class="modal-actions">
+            <button
+              type="button"
+              class="btn btn-danger-soft hidden"
+              id="delete-idea-modal-btn"
+            >
+              Borrar
+            </button>
+            <button type="button" class="btn btn-soft" id="cancel-idea-modal-btn">
+              Cancelar
+            </button>
+            <button type="submit" class="btn btn-primary" id="save-idea-submit-btn">
+              Guardar idea
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Notificación toast -->
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="./app.js" defer></script>
+  </body>
+</html>

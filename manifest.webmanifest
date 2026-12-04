@@ -1,0 +1,20 @@
+{
+  "name": "Paper del día · Agronomía",
+  "short_name": "Paper del día",
+  "description": "3 hallazgos científicos de agronomía al día para leer en menos de 2 minutos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#FAF9F5",
+  "theme_color": "#15803D",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

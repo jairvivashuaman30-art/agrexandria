@@ -1,9 +1,9 @@
-name: Generar lote diario (Paper del día)
+name: Generar lote diario (Agrexandria)
 
 on:
   schedule:
-    # 10:00 UTC = 05:00 AM hora de Lima (PET, UTC-5)
-    - cron: "0 10 * * *"
+    # 09:17 UTC = 04:17 AM hora de Lima (PET, UTC-5), fuera de la cola de horas en punto
+    - cron: "17 9 * * *"
   workflow_dispatch:
 
 permissions:
@@ -20,10 +20,10 @@ jobs:
 
     steps:
       - name: Checkout del repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: "pip"

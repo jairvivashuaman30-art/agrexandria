@@ -1,49 +1,103 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Paper del día">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Agrexandria">
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#1E8E4F" />
-      <stop offset="100%" stop-color="#126843" />
+    <linearGradient id="agx-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#198754" />
+      <stop offset="55%" stop-color="#146C43" />
+      <stop offset="100%" stop-color="#0E4F33" />
     </linearGradient>
-    <linearGradient id="leaf" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#B9F27C" />
-      <stop offset="100%" stop-color="#58C467" />
+    <linearGradient id="agx-leaf-main" x1="15%" y1="90%" x2="85%" y2="10%">
+      <stop offset="0%" stop-color="#34C759" />
+      <stop offset="55%" stop-color="#7EE787" />
+      <stop offset="100%" stop-color="#D9F99D" />
+    </linearGradient>
+    <linearGradient id="agx-leaf-side" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22A858" />
+      <stop offset="100%" stop-color="#A7F3D0" />
+    </linearGradient>
+    <linearGradient id="agx-page-l" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFDF8" />
+      <stop offset="100%" stop-color="#EFECE2" />
+    </linearGradient>
+    <linearGradient id="agx-page-r" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#F5F3EC" />
     </linearGradient>
   </defs>
 
-  <rect x="20" y="20" width="472" height="472" rx="112" fill="url(#bg)" />
-  <circle cx="378" cy="136" r="44" fill="#FDE68A" opacity="0.92" />
+  <!-- Fondo redondeado botánico -->
+  <rect x="20" y="20" width="472" height="472" rx="116" fill="url(#agx-bg)" />
 
+  <!-- Halo sutil solar -->
+  <circle cx="384" cy="126" r="46" fill="#FDE68A" opacity="0.22" />
+  <circle cx="384" cy="126" r="24" fill="#FDE68A" opacity="0.88" />
+
+  <!-- Base/cubierta del libro abierto -->
   <path
-    d="M112 224 C112 204 128 190 148 192 L244 204 C252 205 256 211 256 219 L256 382 C256 374 249 368 240 367 L138 355 C123 353 112 341 112 326 Z"
-    fill="#FAF9F5"
+    d="M88 264 C88 248 100 236 116 238 L256 254 L396 238 C412 236 424 248 424 264 L424 378 C424 392 414 402 400 404 L268 418 C260 419 252 419 244 418 L112 404 C98 402 88 392 88 378 Z"
+    fill="#0B3E28"
+    opacity="0.45"
   />
+
+  <!-- Página izquierda -->
   <path
-    d="M400 224 C400 204 384 190 364 192 L268 204 C260 205 256 211 256 219 L256 382 C256 374 263 368 272 367 L374 355 C389 353 400 341 400 326 Z"
-    fill="#FFFFFF"
+    d="M102 246 C102 228 117 215 135 217 L244 230 C251 231 256 237 256 244 L256 392 C256 385 249 379 241 378 L128 365 C113 363 102 351 102 336 Z"
+    fill="url(#agx-page-l)"
   />
-  <rect x="252" y="206" width="8" height="176" rx="4" fill="#DCE8DF" />
 
-  <rect x="142" y="242" width="84" height="14" rx="7" fill="#CBD5E1" />
-  <rect x="142" y="274" width="68" height="14" rx="7" fill="#DCE5EC" />
-  <rect x="142" y="306" width="76" height="14" rx="7" fill="#DCE5EC" />
-
-  <rect x="286" y="242" width="84" height="14" rx="7" fill="#CBD5E1" />
-  <rect x="286" y="274" width="64" height="14" rx="7" fill="#DCE5EC" />
-  <rect x="286" y="306" width="78" height="14" rx="7" fill="#A7F3D0" />
-
+  <!-- Página derecha -->
   <path
-    d="M256 220 C256 176 256 154 256 130"
-    stroke="#E8F9EA"
-    stroke-width="14"
+    d="M410 246 C410 228 395 215 377 217 L268 230 C261 231 256 237 256 244 L256 392 C256 385 263 379 271 378 L384 365 C399 363 410 351 410 336 Z"
+    fill="url(#agx-page-r)"
+  />
+
+  <!-- Pliegue central del libro -->
+  <rect x="252" y="232" width="8" height="162" rx="4" fill="#D5E3DA" />
+
+  <!-- Líneas editoriales sutiles -->
+  <rect x="132" y="264" width="90" height="12" rx="6" fill="#C9D6CE" />
+  <rect x="132" y="292" width="72" height="12" rx="6" fill="#DCE6E0" />
+  <rect x="132" y="320" width="82" height="12" rx="6" fill="#DCE6E0" />
+
+  <rect x="290" y="264" width="90" height="12" rx="6" fill="#C9D6CE" />
+  <rect x="290" y="292" width="68" height="12" rx="6" fill="#DCE6E0" />
+  <rect x="290" y="320" width="84" height="12" rx="6" fill="#A7F3D0" />
+
+  <!-- Hoja botánica principal brotando del lomo -->
+  <path
+    d="M256 238 C256 172 288 106 350 84 C346 154 316 206 256 238 Z"
+    fill="url(#agx-leaf-main)"
+  />
+  <!-- Nervadura central hoja derecha -->
+  <path
+    d="M258 234 C276 184 304 142 336 104"
+    stroke="#146C43"
+    stroke-width="7"
     stroke-linecap="round"
     fill="none"
+    opacity="0.72"
   />
+
+  <!-- Brote/hoja izquierda complementaria -->
   <path
-    d="M256 176 C210 172 178 142 178 106 C216 106 248 130 256 176 Z"
-    fill="url(#leaf)"
+    d="M256 236 C206 218 172 178 168 126 C218 130 248 172 256 236 Z"
+    fill="url(#agx-leaf-side)"
   />
+  <!-- Nervadura hoja izquierda -->
   <path
-    d="M256 156 C300 150 328 122 330 88 C292 88 264 114 256 156 Z"
-    fill="#D9F99D"
+    d="M254 232 C230 194 206 168 182 142"
+    stroke="#0E4F33"
+    stroke-width="6"
+    stroke-linecap="round"
+    fill="none"
+    opacity="0.6"
+  />
+
+  <!-- Tallo limpio en el nacimiento del libro -->
+  <path
+    d="M256 252 L256 218"
+    stroke="#E9F9EE"
+    stroke-width="10"
+    stroke-linecap="round"
+    fill="none"
   />
 </svg>

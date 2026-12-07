@@ -1,4 +1,4 @@
-const CACHE_VERSION = "paper-del-dia-v1";
+const CACHE_VERSION = "agrexandria-v2";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -38,7 +38,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first para data/hoy.json (y cualquier JSON bajo data/)
+  // Network-first para ./data/hoy.json (y cualquier JSON bajo data/)
   // Así siempre muestra el lote más reciente cuando hay conexión.
   if (url.pathname.endsWith("/data/hoy.json") || url.pathname.includes("/data/")) {
     event.respondWith(

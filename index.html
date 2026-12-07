@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#FAF9F5" id="meta-theme-color" />
     <meta
       name="description"
-      content="Paper del día: 3 hallazgos científicos recientes de agronomía en menos de 2 minutos."
+      content="Agrexandria: biblioteca abierta de agronomía con hallazgos científicos diarios filtrados para leer en menos de 2 minutos."
     />
-    <title>Paper del día · Agronomía</title>
+    <title>Agrexandria · Biblioteca abierta de agronomía</title>
 
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
@@ -31,25 +31,28 @@
             src="./assets/icon.svg"
             alt=""
             class="brand-logo"
-            width="34"
-            height="34"
+            width="36"
+            height="36"
             aria-hidden="true"
           />
           <div class="brand-text">
-            <h1 class="brand-title">Paper del día</h1>
-            <p class="batch-date" id="batch-date" aria-live="polite">Cargando lote...</p>
+            <h1 class="brand-title">Agrexandria</h1>
+            <p class="brand-subtitle">Biblioteca abierta de agronomía</p>
           </div>
         </div>
 
-        <button
-          type="button"
-          class="icon-pill-btn"
-          id="theme-toggle-btn"
-          aria-label="Cambiar entre modo claro y modo oscuro suave"
-          title="Cambiar tema"
-        >
-          <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
-        </button>
+        <div class="top-bar-right">
+          <span class="batch-date-chip" id="batch-date" aria-live="polite">Cargando...</span>
+          <button
+            type="button"
+            class="icon-pill-btn"
+            id="theme-toggle-btn"
+            aria-label="Cambiar entre modo claro y modo oscuro suave"
+            title="Cambiar tema"
+          >
+            <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
+          </button>
+        </div>
       </header>
 
       <!-- Contenido principal -->
@@ -85,7 +88,7 @@
           </button>
         </section>
 
-        <!-- Onboarding inicial en 2 pasos -->
+        <!-- Onboarding inicial en 2 pasos (y migración segura desde v1) -->
         <section
           class="onboarding-view hidden"
           id="onboarding-view"
@@ -100,22 +103,38 @@
               </div>
             </div>
 
-            <!-- Paso 1: 3 áreas favoritas -->
+            <!-- Aviso amable cuando el usuario migra desde las 10 áreas de v1 -->
+            <div class="migration-banner hidden" id="migration-banner" role="status">
+              <span class="migration-icon" aria-hidden="true">🌿</span>
+              <div>
+                <strong>¡Bienvenido a Agrexandria v2!</strong> Ampliamos el catálogo a
+                <strong>15 áreas especializadas</strong>. Tu Banco de ideas se conservó
+                intacto; solo vuelve a elegir tus 3 áreas favoritas.
+              </div>
+            </div>
+
+            <!-- Paso 1: 3 áreas favoritas (de las 15) -->
             <div id="onboarding-step-1">
               <h2 class="onboarding-title" id="onboarding-heading">
                 Elige tus 3 áreas favoritas de agronomía
               </h2>
               <p class="onboarding-subtitle">
-                Cada día recibirás <strong>2 papers</strong> a tu medida y
-                <strong>1 descubrimiento</strong> fuera de tu zona.
+                En <strong>Hoy</strong> recibirás <strong>2 papers</strong> a tu medida y
+                <strong>1 descubrimiento</strong> fuera de tu zona; y en <strong>Explorar</strong>
+                tendrás todo el lote diario.
               </p>
 
               <div class="selection-counter-row">
                 <span class="selection-counter" id="areas-counter">0 de 3 seleccionadas</span>
-                <span class="selection-hint">Elige exactamente 3</span>
+                <span class="selection-hint">Elige exactamente 3 de 15</span>
               </div>
 
-              <div class="choice-grid" id="areas-choice-grid" role="group" aria-label="Áreas de agronomía"></div>
+              <div
+                class="choice-grid"
+                id="areas-choice-grid"
+                role="group"
+                aria-label="15 áreas de agronomía"
+              ></div>
 
               <div class="onboarding-actions">
                 <button
@@ -141,7 +160,7 @@
               <h2 class="onboarding-title">¿Qué cultivos te interesan más?</h2>
               <p class="onboarding-subtitle">
                 Paso opcional: elige hasta <strong>3 grupos de cultivos</strong> para afinar tus
-                recomendaciones.
+                recomendaciones diarias.
               </p>
 
               <div class="selection-counter-row">
@@ -149,7 +168,12 @@
                 <span class="selection-hint">Opcional (máx. 3)</span>
               </div>
 
-              <div class="choice-grid" id="crops-choice-grid" role="group" aria-label="Grupos de cultivos"></div>
+              <div
+                class="choice-grid"
+                id="crops-choice-grid"
+                role="group"
+                aria-label="Grupos de cultivos"
+              ></div>
 
               <div class="onboarding-actions onboarding-actions-split">
                 <button type="button" class="btn btn-soft" id="onboarding-back-btn">
@@ -169,28 +193,31 @@
           </div>
         </section>
 
-        <!-- Vista 1: HOY -->
+        <!-- Vista 1: HOY (dosis ligera de 3 tarjetas) -->
         <section class="app-view hidden" id="view-hoy" aria-label="Lectura de hoy">
-          <!-- Encabezado de progreso ligero -->
           <div class="progress-panel" id="daily-progress-panel">
             <div class="progress-meta">
               <span class="progress-label" id="progress-label">1 de 3 · Lectura de hoy</span>
               <span class="progress-readtime">⏱️ &lt; 2 min</span>
             </div>
-            <div class="progress-track" role="progressbar" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" id="progress-track">
+            <div
+              class="progress-track"
+              role="progressbar"
+              aria-valuemin="1"
+              aria-valuemax="3"
+              aria-valuenow="1"
+              id="progress-track"
+            >
               <div class="progress-fill" id="progress-fill"></div>
             </div>
 
-            <!-- Pestañas 1, 2, Sorpresa -->
-            <div class="card-tabs" id="daily-tabs" role="tablist" aria-label="Tarjetas recomendadas de hoy"></div>
-          </div>
-
-          <!-- Banner cuando se visualiza un paper desde "Explorar todo el lote" -->
-          <div class="browse-return-bar hidden" id="browse-return-bar">
-            <span class="browse-return-text">Viendo tarjeta del lote completo</span>
-            <button type="button" class="btn-link-pill" id="return-to-picks-btn">
-              ← Volver a mis 3 de hoy
-            </button>
+            <!-- Pestañas Paper 1, Paper 2, Sorpresa -->
+            <div
+              class="card-tabs"
+              id="daily-tabs"
+              role="tablist"
+              aria-label="Tarjetas recomendadas de hoy"
+            ></div>
           </div>
 
           <!-- Escenario de la tarjeta protagonista (soporta swipe táctil) -->
@@ -206,30 +233,111 @@
             </button>
           </div>
 
-          <!-- Botón opcional para explorar todo el lote -->
+          <!-- Acceso rápido a la pestaña Explorar -->
           <div class="explore-cta-wrap" id="explore-cta-wrap">
             <button type="button" class="btn btn-outline-pill" id="explore-all-btn">
-              Explorar todo el lote de hoy (0)
+              🧭 Explorar todo el lote de hoy (0)
             </button>
           </div>
-
-          <!-- Panel desplegable con todo el lote de hoy -->
-          <section class="batch-explorer hidden" id="batch-explorer" aria-label="Todo el lote de hoy">
-            <div class="explorer-header">
-              <div>
-                <h2 class="explorer-title" id="explorer-title">Todo el lote de hoy</h2>
-                <p class="explorer-subtitle">Toca cualquier tarjeta para leerla en detalle.</p>
-              </div>
-              <button type="button" class="btn-link-pill" id="close-explorer-btn">
-                Cerrar
-              </button>
-            </div>
-            <div class="explorer-filters" id="explorer-area-filters"></div>
-            <div class="explorer-list" id="explorer-list"></div>
-          </section>
         </section>
 
-        <!-- Vista 2: BANCO DE IDEAS -->
+        <!-- Vista 2: EXPLORAR (lote completo de hasta 60 tarjetas con filtros combinables) -->
+        <section class="app-view hidden" id="view-explorar" aria-label="Explorar lote del día">
+          <!-- Modo lista + filtros -->
+          <div id="explore-browse-panel">
+            <div class="view-header view-header-row">
+              <div>
+                <h2 class="view-title">Explorar lote</h2>
+                <p class="view-subtitle" id="explore-count-label">
+                  Cargando artículos de hoy...
+                </p>
+              </div>
+              <button
+                type="button"
+                class="btn-link-pill hidden"
+                id="explore-clear-filters-btn"
+              >
+                Limpiar filtros
+              </button>
+            </div>
+
+            <div class="explore-filters-panel">
+              <!-- Buscador en vivo por palabra clave, cultivo o microtema -->
+              <div class="search-wrap">
+                <span class="search-icon" aria-hidden="true">🔎</span>
+                <input
+                  type="search"
+                  id="explore-search-input"
+                  class="search-input search-input-clearable"
+                  placeholder="Buscar por cultivo, microtema o palabra clave..."
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="search-clear-btn hidden"
+                  id="explore-search-clear-btn"
+                  aria-label="Borrar búsqueda"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <!-- Filtro por Área (15) -->
+              <div class="filter-field">
+                <label for="explore-area-select" class="filter-field-label">Área (15)</label>
+                <div class="select-wrap">
+                  <select id="explore-area-select" class="filter-select"></select>
+                </div>
+              </div>
+
+              <!-- Filtro rápido por Entorno de ensayo -->
+              <div class="filter-field">
+                <span class="filter-field-label">Entorno de ensayo</span>
+                <div
+                  class="chip-scroll-row"
+                  id="explore-env-filters"
+                  role="group"
+                  aria-label="Filtrar por entorno de ensayo"
+                ></div>
+              </div>
+
+              <!-- Filtro rápido por Tipo de estudio -->
+              <div class="filter-field">
+                <span class="filter-field-label">Tipo de estudio</span>
+                <div
+                  class="chip-scroll-row"
+                  id="explore-study-filters"
+                  role="group"
+                  aria-label="Filtrar por tipo de estudio"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Indicador de filtro por microtema activo -->
+            <div class="active-tag-bar hidden" id="explore-active-tag-bar">
+              <span class="active-tag-text" id="explore-active-tag-text"></span>
+              <button type="button" class="btn-link-pill" id="explore-clear-tag-btn">
+                Quitar ✕
+              </button>
+            </div>
+
+            <div class="explorer-list" id="explore-list"></div>
+          </div>
+
+          <!-- Modo lectura de tarjeta individual abierta desde Explorar -->
+          <div id="explore-detail-panel" class="hidden">
+            <div class="browse-return-bar">
+              <button type="button" class="btn-link-pill" id="explore-back-btn">
+                ← Volver a Explorar
+              </button>
+              <span class="browse-return-text" id="explore-detail-context">Lote de hoy</span>
+            </div>
+
+            <div class="card-stage" id="explore-card-stage"></div>
+          </div>
+        </section>
+
+        <!-- Vista 3: BANCO DE IDEAS -->
         <section class="app-view hidden" id="view-ideas" aria-label="Banco de ideas">
           <div class="view-header">
             <div>
@@ -247,7 +355,7 @@
                 type="search"
                 id="ideas-search-input"
                 class="search-input"
-                placeholder="Buscar por nota, título, área o cultivo..."
+                placeholder="Buscar por nota, título, área, cultivo o microtema..."
                 autocomplete="off"
               />
             </div>
@@ -265,7 +373,7 @@
           <div class="ideas-list" id="ideas-list"></div>
         </section>
 
-        <!-- Vista 3: AJUSTES -->
+        <!-- Vista 4: AJUSTES -->
         <section class="app-view hidden" id="view-ajustes" aria-label="Ajustes">
           <div class="view-header">
             <div>
@@ -279,7 +387,7 @@
               <h3 class="settings-card-title">Tus preferencias de lectura</h3>
 
               <div class="settings-group">
-                <span class="settings-label">Tus 3 áreas favoritas</span>
+                <span class="settings-label">Tus 3 áreas favoritas (de 15)</span>
                 <div class="pill-wrap" id="settings-areas-pills"></div>
               </div>
 
@@ -323,7 +431,7 @@
             <article class="settings-card settings-card-muted">
               <h3 class="settings-card-title">🔒 Almacenamiento local</h3>
               <p class="settings-help">
-                Paper del día no usa cuentas ni servidores de usuario. Tus áreas favoritas,
+                Agrexandria no usa cuentas ni servidores de usuario. Tus áreas favoritas,
                 grupos de cultivos, tema visual y banco de ideas se guardan únicamente en este
                 dispositivo/navegador. Si cambias de equipo o borras datos del navegador, exporta
                 primero tu Banco de ideas.
@@ -333,7 +441,7 @@
         </section>
       </main>
 
-      <!-- Barra de navegación inferior móvil -->
+      <!-- Barra de navegación inferior móvil con 4 pestañas -->
       <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Navegación principal">
         <button
           type="button"
@@ -343,6 +451,14 @@
         >
           <span class="nav-icon" aria-hidden="true">📖</span>
           <span class="nav-label">Hoy</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" data-view="explorar">
+          <span class="nav-icon-wrap">
+            <span class="nav-icon" aria-hidden="true">🧭</span>
+            <span class="nav-badge nav-badge-subtle hidden" id="explore-nav-badge">0</span>
+          </span>
+          <span class="nav-label">Explorar</span>
         </button>
 
         <button type="button" class="bottom-nav-item" data-view="ideas">

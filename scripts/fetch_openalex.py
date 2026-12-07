@@ -1,11 +1,18 @@
 """Extracción de artículos científicos recientes de agronomía desde OpenAlex.
 
-Etapa 1 del proyecto "Paper del día":
+Motor de extracción v2 del proyecto "Agrexandria":
 - Consulta el endpoint Works de OpenAlex usando OPENALEX_API_KEY desde .env.
 - Filtra artículos de acceso abierto (is_oa:true), tipo article, publicados en los
   últimos 12 meses y en revistas indexadas en DOAJ (con fallback controlado).
-- Mapea 10 áreas de agronomía a IDs reales de subfields/topics de OpenAlex
-  (verificados directamente contra los endpoints /subfields y /topics).
+- Mapea 15 áreas agronómicas exactas a IDs reales de topics de OpenAlex
+  (verificados directamente contra /topics y /subfields) exigiendo coincidencia
+  en primary_topic.
+- Implementa las Capas 1 y 2 del blindaje anti-ruido:
+  * Capa 1 (OpenAlex): exige primary_topic agronómico y excluye explícitamente
+    Veterinaria (field 34), Medicina (field 27), Ciencia Animal/Zootecnia
+    (subfield 1103) y Ciencias Acuáticas (subfield 1104).
+  * Capa 2 (Python): lista negra de términos en revista o título para descartar
+    intrusos antes de llamar a Gemini.
 - Reconstruye el abstract desde abstract_inverted_index y descarta artículos
   sin abstract o sin enlace abierto válido.
 """
@@ -33,6 +40,61 @@ OPENALEX_WORKS_URL = "https://api.openalex.org/works"
 # (verificado en documentación y respuesta OQL real de /works).
 DOAJ_SOURCE_FILTER = "primary_location.source.is_in_doaj:true"
 
+# Capa 1 del blindaje anti-ruido en OpenAlex:
+# Excluye Veterinaria (34), Medicina (27), Ciencia Animal/Zootecnia (1103)
+# y Ciencias Acuáticas (1104), tanto en primary_topic como en topics asociados.
+CAPA1_EXCLUSION_FILTERS: tuple[str, ...] = (
+    "primary_topic.field.id:!34",
+    "primary_topic.field.id:!27",
+    "primary_topic.subfield.id:!1103",
+    "primary_topic.subfield.id:!1104",
+    "topics.field.id:!34",
+    "topics.field.id:!27",
+    "topics.subfield.id:!1103",
+    "topics.subfield.id:!1104",
+)
+
+# Capa 2 del blindaje anti-ruido en Python:
+# Lista negra de términos (con límites de palabra para evitar falsos positivos
+# como "cowpea", "goatgrass", "pigment", "medicinal" o "milk stage") evaluada
+# sobre el nombre de la revista y el título antes de invocar a Gemini.
+CAPA2_BLACKLIST_TERMS: tuple[tuple[str, str], ...] = (
+    ("veterinary", r"\bveterinar[a-z\u00e1\u00e9\u00ed\u00f3\u00fa]*\b"),
+    ("animal science", r"\banimal\s+(?:science|production|nutrition|husbandry|health|welfare)\b"),
+    ("zootechnics", r"\bzootech\w*\b|\bzootecni\w*\b"),
+    ("livestock", r"\blivestock\b|\bganader[i\u00ed]a\b|\bganado\b"),
+    ("dairy", r"\bdairy\b|\bmilk\s+(?:yield|production|quality|fat)\b|\blactating\b"),
+    ("cattle", r"\bcattle\b|\bbovine\b|\bbovinos?\b|\bheifers?\b|\bcalves\b|\bcalf\b"),
+    ("cow", r"\bcows?\b"),
+    ("sheep", r"\bsheep\b|\bovine\b|\bovinos?\b"),
+    ("goat", r"\bgoats?\b|\bcaprine\b|\bcaprinos?\b"),
+    ("poultry", r"\bpoultry\b|\bavicultura\b|\blaying\s+hens?\b|\bchickens?\b"),
+    ("swine", r"\bswine\b|\bporcine\b|\bporcinos?\b|\bpigs?\b|\bpiglets?\b"),
+    ("broiler", r"\bbroilers?\b"),
+    ("rumen", r"\brumen\b|\bruminants?\b|\brumiantes?\b"),
+    ("equine", r"\bequine\b|\bhorses?\b"),
+    (
+        "aquaculture",
+        r"\baquaculture\b|\bacuicultura\b|\bfisheries\b|\bfish\s+farming\b"
+        r"|\bshrimp\b|\btilapia\b|\bsalmon\b|\bcatfish\b|\btrout\b"
+        r"|\bbudidaya\s+perairan\b|\bperikanan\b",
+    ),
+    ("clinical", r"\bclinical\b|\bcl[i\u00ed]nic[oa]s?\b"),
+    ("patient", r"\bpatients?\b|\bpacientes?\b"),
+    (
+        "medicine",
+        r"\bmedicine\b|\bmedical\b|\bhospital\b|\bsurgery\b|\bpediatric\b"
+        r"|\boncology\b|\bcarcinoma\b|\btumou?r\b|\bcancer\b|\bdental\b"
+        r"|\bpharmacology\b|\bpharmacological\b",
+    ),
+    ("animal_model", r"\bmice\b|\brats?\b|\bzebrafish\b"),
+)
+
+_COMPILED_BLACKLIST: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (label, re.compile(pattern, flags=re.IGNORECASE))
+    for label, pattern in CAPA2_BLACKLIST_TERMS
+)
+
 # Campos mínimos necesarios para mantener respuestas ligeras y rápidas.
 OPENALEX_SELECT_FIELDS = ",".join(
     [
@@ -51,143 +113,337 @@ OPENALEX_SELECT_FIELDS = ",".join(
     ]
 )
 
-# Configuración de las 10 áreas de agronomía con IDs verificados en OpenAlex:
-# - subfield_ids: usa primary_topic.subfield.id
-# - topic_ids: usa primary_topic.id (separados por | para OR)
-# - keywords: opcional, usa title_and_abstract.search para acotar áreas sin
-#   subcampo exclusivo o transversales.
+# Configuración de las 15 áreas exactas de Agrexandria con IDs reales verificados
+# directamente contra los endpoints /topics y /subfields de OpenAlex:
+# - topic_ids: filtra por primary_topic.id (separados por | para OR).
+# - subfield_ids: alternativa por primary_topic.subfield.id.
+# - keywords: usa title_and_abstract.search para acotar cada área con precisión.
 AGRONOMY_AREAS: dict[str, dict[str, Any]] = {
-    "suelos_fertilidad": {
-        "nombre": "Suelos y fertilidad",
-        # Subfield 1111: Soil Science
-        "subfield_ids": ["1111"],
-    },
-    "ecofisiologia_manejo_cultivos": {
-        "nombre": "Ecofisiología y manejo de cultivos",
-        # Subfield 1102: Agronomy and Crop Science
-        "subfield_ids": ["1102"],
-    },
-    "fitomejoramiento_genetica": {
-        "nombre": "Fitomejoramiento y genética",
-        # T11229: Genetics and Plant Breeding
-        # T12828: Plant Genetic and Mutation Studies
-        # T10733: Wheat and Barley Genetics and Pathology
-        # T12115: Genetic and Environmental Crop Studies
-        # T12858: Plant Disease Resistance and Genetics
-        "topic_ids": ["T11229", "T12828", "T10733", "T12115", "T12858"],
-    },
-    "biotecnologia": {
-        "nombre": "Biotecnología",
-        # T12856: Transgenic Plants and Applications (subfield 1305 Biotechnology)
-        # T10240: Plant tissue culture and regeneration (subfield 1110 Plant Science)
-        # T11426: Genetically Modified Organisms Research (subfield 1110)
-        # T10184: Plant Molecular Biology Research (subfield 1110)
-        "topic_ids": ["T12856", "T10240", "T11426", "T10184"],
+    "fitomejoramiento_genetica_cuantitativa": {
+        "nombre": "Fitomejoramiento y genética cuantitativa",
+        # T11229: Genetics and Plant Breeding (1110)
+        # T12115: Genetic and Environmental Crop Studies (1110)
+        # T10733: Wheat and Barley Genetics and Pathology (1110)
+        # T12828: Plant Genetic and Mutation Studies (1110)
+        # T12858: Plant Disease Resistance and Genetics (1110)
+        # T12571: Soybean genetics and cultivation (1110)
+        # T13008: Agricultural Practices and Plant Genetics (1110)
+        "topic_ids": [
+            "T11229",
+            "T12115",
+            "T10733",
+            "T12828",
+            "T12858",
+            "T12571",
+            "T13008",
+        ],
         "keywords": (
-            'biotechnology OR transgenic OR CRISPR OR "tissue culture" '
-            'OR "gene editing" OR transformation OR micropropagation'
+            'breeding OR cultivar OR heritability OR QTL OR "combining ability" '
+            'OR heterosis OR "genomic selection" OR "genotype by environment" '
+            "OR hybrid OR landrace OR germplasm"
         ),
     },
-    "sanidad_vegetal": {
-        "nombre": "Sanidad vegetal",
-        # T10825: Plant Pathogens and Fungal Diseases
-        # T10076: Plant-Microbe Interactions and Immunity
-        # T10494: Plant Virus Research Studies
-        # T11578: Plant Pathogenic Bacteria Studies
-        # T11900: Fungal Plant Pathogen Control
-        # T12660: Plant Disease Management Techniques
-        # T11179: Nematode management and characterization studies
-        # T11065: Insect Pest Control Strategies
-        # T10774: Weed Control and Herbicide Applications
-        # T10135: Insect-Plant Interactions and Control
-        # T11436: Entomopathogenic Microorganisms in Pest Control
-        # T13125: Agricultural pest management studies
+    "genomica_marcadores_edicion_genica": {
+        "nombre": "Genómica, marcadores y edición génica",
+        # T10184: Plant Molecular Biology Research (1110)
+        # T12856: Transgenic Plants and Applications (1305)
+        # T11426: Genetically Modified Organisms Research (1110)
+        # T10240: Plant tissue culture and regeneration (1110)
+        # T11229: Genetics and Plant Breeding (1110)
+        # T10733: Wheat and Barley Genetics and Pathology (1110)
+        # T12828: Plant Genetic and Mutation Studies (1110)
+        "topic_ids": [
+            "T10184",
+            "T12856",
+            "T11426",
+            "T10240",
+            "T11229",
+            "T10733",
+            "T12828",
+        ],
+        "keywords": (
+            'CRISPR OR "gene editing" OR "genome editing" OR GWAS '
+            'OR "molecular marker" OR SNP OR transcriptome OR "RNA-seq" '
+            'OR transgenic OR "marker-assisted" OR pangenome OR genomics'
+        ),
+    },
+    "ecofisiologia_estres_abiotico": {
+        "nombre": "Ecofisiología vegetal y estrés abiótico",
+        # T10014: Plant Stress Responses and Tolerance (1110)
+        # T12472: Plant responses to water stress (1110)
+        # T11760: Plant responses to elevated CO2 (1110)
+        # T11268: Light effects on plants (1110)
+        # T10266: Plant Water Relations and Carbon Dynamics (2306)
+        # T11098: Seed Germination and Physiology (1110)
+        "topic_ids": [
+            "T10014",
+            "T12472",
+            "T11760",
+            "T11268",
+            "T10266",
+            "T11098",
+        ],
+        "keywords": (
+            'drought OR salinity OR "heat stress" OR "cold stress" '
+            'OR "abiotic stress" OR photosynthesis OR stomatal OR transpiration '
+            'OR chlorophyll OR "water deficit" OR "oxidative stress" OR ecophysiology'
+        ),
+    },
+    "fitopatologia_agricola": {
+        "nombre": "Fitopatología agrícola",
+        # T10825: Plant Pathogens and Fungal Diseases (1110)
+        # T10076: Plant-Microbe Interactions and Immunity (1110)
+        # T10494: Plant Virus Research Studies (1110)
+        # T11578: Plant Pathogenic Bacteria Studies (1110)
+        # T11771: Plant Pathogens and Resistance (1110)
+        # T12660: Plant Disease Management Techniques (1110)
+        # T11179: Nematode management and characterization studies (1110)
+        # T11750: Phytoplasmas and Hemiptera pathogens (1110)
+        # T13214: Powdery Mildew Fungal Diseases (1110)
+        # T12771: Plant pathogens and resistance mechanisms (1110)
         "topic_ids": [
             "T10825",
             "T10076",
             "T10494",
             "T11578",
-            "T11900",
+            "T11771",
             "T12660",
             "T11179",
-            "T11065",
-            "T10774",
-            "T10135",
-            "T11436",
-            "T13125",
+            "T11750",
+            "T13214",
+            "T12771",
         ],
-    },
-    "riego_clima": {
-        "nombre": "Riego y clima",
-        # T11404: Irrigation Practices and Water Management
-        # T10439: Climate change impacts on agriculture
-        # T12472: Plant responses to water stress
-        # T12093: Greenhouse Technology and Climate Control
-        "topic_ids": ["T11404", "T10439", "T12472", "T12093"],
         "keywords": (
-            'irrigation OR evapotranspiration OR "water use efficiency" '
-            'OR "water stress" OR agrometeorology OR "deficit irrigation" '
-            'OR "crop water" OR drought'
+            "pathogen OR disease OR fungal OR virus OR viral OR bacterial "
+            "OR nematode OR blight OR wilt OR rust OR mildew OR rot "
+            "OR anthracnose OR Fusarium OR Phytophthora OR phytoplasma"
         ),
     },
-    "horticultura_fruticultura": {
-        "nombre": "Horticultura y fruticultura",
-        # Subfield 1108 (Horticulture) solo agrupa T13069 en OpenAlex; los temas
-        # hortícolas y frutícolas principales se distribuyen también en 1110 y 1106:
-        # T11796: Horticultural and Viticultural Research
-        # T11546: Plant Physiology and Cultivation Studies
-        # T12605: Berry genetics and cultivation research
-        # T12795: Banana Cultivation and Research
-        # T11979: Garlic and Onion Studies
-        # T11745: Potato Plant Research
-        # T12894: Date Palm Research Studies
-        # T13069: Cocoa and Sweet Potato Agronomy (subfield 1108)
+    "entomologia_agricola_acaros": {
+        "nombre": "Entomología agrícola y ácaros",
+        # T10135: Insect-Plant Interactions and Control (1109)
+        # T11065: Insect Pest Control Strategies (1110)
+        # T12043: Insect behavior and control techniques (1109)
+        # T12321: Insect Pheromone Research and Control (1109)
+        # T12968: Research on scale insects (1109)
+        # T13125: Agricultural pest management studies (1110)
+        # T12361: Study of Mite Species (1105)
+        "topic_ids": [
+            "T10135",
+            "T11065",
+            "T12043",
+            "T12321",
+            "T12968",
+            "T13125",
+            "T12361",
+        ],
+        "keywords": (
+            'pest OR insect OR mite OR "spider mite" OR Tetranychus OR aphid '
+            'OR whitefly OR thrips OR weevil OR moth OR caterpillar OR beetle '
+            'OR "fruit fly" OR leafhopper OR psyllid OR "scale insect" OR infestation'
+        ),
+    },
+    "control_quimico_resistencia": {
+        "nombre": "Control químico y resistencia",
+        # T11900: Fungal Plant Pathogen Control (1110)
+        # T11641: Insect and Pesticide Research (1109)
+        # T10774: Weed Control and Herbicide Applications (1110)
+        # T11065: Insect Pest Control Strategies (1110)
+        # T10135: Insect-Plant Interactions and Control (1109)
+        # T10825: Plant Pathogens and Fungal Diseases (1110)
+        # T13125: Agricultural pest management studies (1110)
+        "topic_ids": [
+            "T11900",
+            "T11641",
+            "T10774",
+            "T11065",
+            "T10135",
+            "T10825",
+            "T13125",
+        ],
+        "keywords": (
+            "fungicide OR insecticide OR acaricide OR nematicide OR pesticide "
+            'OR "herbicide resistance" OR "fungicide resistance" '
+            'OR "insecticide resistance" OR "resistance management" OR "spray application"'
+        ),
+    },
+    "control_biologico_mip_malezas": {
+        "nombre": "Control biológico, MIP y malezas",
+        # T11436: Entomopathogenic Microorganisms in Pest Control (1109)
+        # T10774: Weed Control and Herbicide Applications (1110)
+        # T12701: Biological Control of Invasive Species (1109)
+        # T12058: Allelopathy and phytotoxic interactions (1110)
+        # T12475: Plant Parasitism and Resistance (1110)
+        # T13125: Agricultural pest management studies (1110)
+        # T10135: Insect-Plant Interactions and Control (1109)
+        # T11900: Fungal Plant Pathogen Control (1110)
+        "topic_ids": [
+            "T11436",
+            "T10774",
+            "T12701",
+            "T12058",
+            "T12475",
+            "T13125",
+            "T10135",
+            "T11900",
+        ],
+        "keywords": (
+            '"biological control" OR biocontrol OR "integrated pest management" '
+            "OR IPM OR parasitoid OR predator OR Trichoderma OR Bacillus "
+            "OR Beauveria OR Metarhizium OR biopesticide OR weed OR allelopathy"
+        ),
+    },
+    "fertilidad_nutricion_vegetal": {
+        "nombre": "Fertilidad y nutrición vegetal",
+        # T12294: Agricultural Science and Fertilization (1111)
+        # T12310: Crop Yield and Soil Fertility (1102)
+        # T11247: Plant nutrient uptake and metabolism (1110)
+        # T11418: Plant Micronutrient Interactions and Effects (1110)
+        # T11470: Legume Nitrogen Fixing Symbiosis (1110)
+        # T12113: Growth and nutrition in plants (1110)
+        # T12407: Plant Growth Enhancement Techniques (1110)
+        # T12344: Silicon Effects in Agriculture (1110)
+        "topic_ids": [
+            "T12294",
+            "T12310",
+            "T11247",
+            "T11418",
+            "T11470",
+            "T12113",
+            "T12407",
+            "T12344",
+        ],
+        "keywords": (
+            'fertilizer OR fertilization OR "nutrient uptake" '
+            'OR "nitrogen use efficiency" OR phosphorus OR potassium '
+            'OR micronutrient OR "foliar application" OR fertigation '
+            'OR "soil fertility" OR biostimulant OR rhizobium'
+        ),
+    },
+    "fisica_quimica_conservacion_suelos": {
+        "nombre": "Física, química y conservación de suelos",
+        # T10004: Soil Carbon and Nitrogen Dynamics (1111)
+        # T10889: Soil erosion and sediment transport (1111)
+        # T12792: Soil Management and Crop Yield (1111)
+        # T10770: Soil Geostatistics and Mapping (1111)
+        # T13102: Soil and Environmental Studies (1111)
+        # T13740: Soil Science and Environmental Management (1111)
+        # T14054: Humic Substances and Bio-Organic Studies (1111)
+        "topic_ids": [
+            "T10004",
+            "T10889",
+            "T12792",
+            "T10770",
+            "T13102",
+            "T13740",
+            "T14054",
+        ],
+        "keywords": (
+            '"soil organic carbon" OR tillage OR compaction OR "soil erosion" '
+            'OR "soil acidity" OR "soil salinity" OR "soil structure" '
+            'OR aggregate OR biochar OR "soil moisture" OR "cation exchange" '
+            'OR "soil conservation" OR "soil pH"'
+        ),
+    },
+    "riego_manejo_hidrico": {
+        "nombre": "Riego y manejo hídrico",
+        # T11404: Irrigation Practices and Water Management (1111)
+        # T10439: Climate change impacts on agriculture (1102)
+        # T12472: Plant responses to water stress (1110)
+        # T11312: Soil Moisture and Remote Sensing (2305)
+        "topic_ids": ["T11404", "T10439", "T12472", "T11312"],
+        "keywords": (
+            'irrigation OR "drip irrigation" OR "deficit irrigation" '
+            'OR evapotranspiration OR "water use efficiency" OR "crop water" '
+            'OR "irrigation scheduling" OR fertigation OR "water productivity"'
+        ),
+    },
+    "horticultura": {
+        "nombre": "Horticultura",
+        # T11745: Potato Plant Research (1106)
+        # T11979: Garlic and Onion Studies (1110)
+        # T13688: Shallot Cultivation and Analysis (1110)
+        # T12093: Greenhouse Technology and Climate Control (1110)
+        # T11546: Plant Physiology and Cultivation Studies (1110)
+        # T11796: Horticultural and Viticultural Research (1110)
+        # T13069: Cocoa and Sweet Potato Agronomy (1108)
+        # T12754: Plant Growth and Agriculture Techniques (1111)
+        "topic_ids": [
+            "T11745",
+            "T11979",
+            "T13688",
+            "T12093",
+            "T11546",
+            "T11796",
+            "T13069",
+            "T12754",
+        ],
+        "keywords": (
+            '(horticulture OR vegetable OR tomato OR pepper OR lettuce OR cucumber '
+            'OR onion OR garlic OR potato OR "sweet potato" OR cabbage OR broccoli '
+            "OR carrot OR eggplant OR melon OR watermelon OR spinach OR greenhouse "
+            "OR hydroponic) AND (cultivation OR yield OR growth OR seedling "
+            "OR cultivar OR crop OR greenhouse OR field)"
+        ),
+    },
+    "fruticultura": {
+        "nombre": "Fruticultura",
+        # T11796: Horticultural and Viticultural Research (1110)
+        # T11546: Plant Physiology and Cultivation Studies (1110)
+        # T12605: Berry genetics and cultivation research (1110)
+        # T12795: Banana Cultivation and Research (1110)
+        # T12894: Date Palm Research Studies (1110)
+        # T12834: Flowering Plant Growth and Cultivation (1110)
         "topic_ids": [
             "T11796",
             "T11546",
             "T12605",
             "T12795",
-            "T11979",
-            "T11745",
             "T12894",
-            "T13069",
+            "T12834",
         ],
         "keywords": (
-            "horticulture OR orchard OR fruit OR vegetable OR tomato OR citrus "
-            "OR apple OR grapevine OR strawberry OR banana OR potato OR greenhouse"
+            "orchard OR citrus OR apple OR grapevine OR vineyard OR blueberry "
+            "OR strawberry OR avocado OR mango OR peach OR pear OR cherry OR plum "
+            "OR banana OR olive OR kiwifruit OR pomegranate OR rootstock OR pruning"
         ),
     },
-    "poscosecha": {
-        "nombre": "Poscosecha",
-        # T10473: Postharvest Quality and Shelf Life Management
+    "poscosecha_calidad": {
+        "nombre": "Poscosecha y calidad",
+        # T10473: Postharvest Quality and Shelf Life Management (1110)
         "topic_ids": ["T10473"],
         "keywords": (
-            'postharvest OR "shelf life" OR "cold storage" '
-            'OR ripening OR "modified atmosphere" OR storage'
+            'postharvest OR "shelf life" OR "cold storage" OR ripening '
+            'OR "modified atmosphere" OR ethylene OR "chilling injury" '
+            'OR "edible coating" OR "fruit quality" OR firmness'
         ),
     },
-    "agroecologia": {
-        "nombre": "Agroecología",
-        # T12896: Sustainable Agricultural Systems Analysis
-        # T12436: Agronomic Practices and Intercropping Systems
-        # T13009: Agroforestry and silvopastoral systems
-        # T10451: Mycorrhizal Fungi and Plant Interactions
-        # T11275: Composting and Vermicomposting Techniques
+    "agroecologia_sistemas_sostenibles": {
+        "nombre": "Agroecología y sistemas sostenibles",
+        # T12896: Sustainable Agricultural Systems Analysis (1102)
+        # T12436: Agronomic Practices and Intercropping Systems (1102)
+        # T13009: Agroforestry and silvopastoral systems (1107)
+        # T10451: Mycorrhizal Fungi and Plant Interactions (1110)
+        # T11275: Composting and Vermicomposting Techniques (1111)
         "topic_ids": ["T12896", "T12436", "T13009", "T10451", "T11275"],
         "keywords": (
             'agroecology OR "organic farming" OR "organic agriculture" '
             'OR intercropping OR agroforestry OR "cover crop" '
             'OR "conservation agriculture" OR "regenerative agriculture" '
-            "OR compost OR biofertilizer"
+            'OR "crop rotation" OR compost OR vermicompost OR mycorrhiza'
         ),
     },
-    "agricultura_digital": {
-        "nombre": "Agricultura digital",
-        # T10616: Smart Agriculture and AI
-        "topic_ids": ["T10616"],
+    "agricultura_digital_fenotipado": {
+        "nombre": "Agricultura digital y fenotipado",
+        # T10616: Smart Agriculture and AI (1110)
+        # T10111: Remote Sensing in Agriculture (2303)
+        # T12201: Agricultural Engineering and Mechanization (2210)
+        "topic_ids": ["T10616", "T10111", "T12201"],
         "keywords": (
-            '"precision agriculture" OR "smart agriculture" OR "remote sensing" '
-            'OR UAV OR drone OR "machine learning" OR "deep learning" OR IoT OR sensor'
+            '"precision agriculture" OR "smart agriculture" OR phenotyping '
+            'OR "high-throughput" OR "remote sensing" OR UAV OR drone '
+            'OR hyperspectral OR multispectral OR "deep learning" '
+            'OR "computer vision" OR "yield prediction"'
         ),
     },
 }
@@ -230,6 +486,15 @@ def normalize_doi(doi: str | None) -> str:
     cleaned = re.sub(r"^https?://(dx\.)?doi\.org/", "", cleaned)
     cleaned = re.sub(r"^doi:\s*", "", cleaned)
     return cleaned.strip()
+
+
+def find_blacklist_match(title: str, journal: str) -> str | None:
+    """Capa 2 anti-ruido: detecta términos prohibidos en título o nombre de revista."""
+    combined = f"{title} || {journal}"
+    for label, pattern in _COMPILED_BLACKLIST:
+        if pattern.search(combined):
+            return label
+    return None
 
 
 def reconstruct_abstract(abstract_inverted_index: dict[str, list[int]] | None) -> str:
@@ -320,7 +585,7 @@ def build_filter_string(
     from_date: str,
     require_doaj: bool = True,
 ) -> str:
-    """Construye el parámetro filter de OpenAlex para un área agronómica."""
+    """Construye el parámetro filter de OpenAlex con Capa 1 anti-ruido."""
     filters = [
         "type:article",
         "is_oa:true",
@@ -330,12 +595,16 @@ def build_filter_string(
     if require_doaj:
         filters.append(DOAJ_SOURCE_FILTER)
 
+    # Capa 1: exigencia estricta sobre primary_topic (nunca solo tema secundario).
     subfield_ids = area_cfg.get("subfield_ids")
     topic_ids = area_cfg.get("topic_ids")
     if subfield_ids:
         filters.append(f"primary_topic.subfield.id:{'|'.join(subfield_ids)}")
     elif topic_ids:
         filters.append(f"primary_topic.id:{'|'.join(topic_ids)}")
+
+    # Capa 1: exclusión explícita de Veterinaria, Medicina, Ciencia Animal y Acuicultura.
+    filters.extend(CAPA1_EXCLUSION_FILTERS)
 
     keywords = (area_cfg.get("keywords") or "").strip()
     if keywords:
@@ -376,14 +645,24 @@ def parse_valid_work(
     area_key: str,
     area_name: str,
     used_doaj_fallback: bool,
+    stats: dict[str, int] | None = None,
 ) -> dict[str, Any] | None:
-    """Valida y normaliza un trabajo de OpenAlex.
+    """Valida, filtra (Capa 2) y normaliza un trabajo de OpenAlex.
 
-    Descarta el artículo si no tiene título, abstract reconstruible o enlace
-    de acceso abierto válido.
+    Descarta el artículo si no tiene título, abstract reconstruible, enlace
+    de acceso abierto válido o si activa la lista negra de Capa 2.
     """
-    title = re.sub(r"\s+", " ", (work.get("title") or work.get("display_name") or "")).strip()
+    title = re.sub(
+        r"\s+", " ", (work.get("title") or work.get("display_name") or "")
+    ).strip()
     if not title:
+        return None
+
+    journal = extract_journal_name(work)
+    blacklist_hit = find_blacklist_match(title, journal)
+    if blacklist_hit is not None:
+        if stats is not None:
+            stats["capa2_descartados"] = stats.get("capa2_descartados", 0) + 1
         return None
 
     abstract = reconstruct_abstract(work.get("abstract_inverted_index"))
@@ -402,7 +681,7 @@ def parse_valid_work(
         "area_key": area_key,
         "area": area_name,
         "titulo": title,
-        "revista": extract_journal_name(work),
+        "revista": journal,
         "anio": work.get("publication_year") or "No disponible",
         "fecha_publicacion": work.get("publication_date") or "No disponible",
         "autores": extract_main_authors(work),
@@ -423,6 +702,7 @@ def _collect_valid_works(
     collected: list[dict[str, Any]],
     excluded_ids: set[str],
     excluded_dois: set[str],
+    stats: dict[str, int] | None = None,
 ) -> None:
     """Agrega artículos válidos no repetidos (por ID de OpenAlex o DOI) a collected."""
     for work in works:
@@ -435,7 +715,11 @@ def _collect_valid_works(
             continue
 
         parsed = parse_valid_work(
-            work, area_key, area_name, used_doaj_fallback=used_doaj_fallback
+            work,
+            area_key,
+            area_name,
+            used_doaj_fallback=used_doaj_fallback,
+            stats=stats,
         )
         if not parsed:
             continue
@@ -460,15 +744,16 @@ def fetch_articles_for_area(
     sample_size: int = 25,
     exclude_ids: set[str] | None = None,
     exclude_dois: set[str] | None = None,
+    stats: dict[str, int] | None = None,
 ) -> tuple[list[dict[str, Any]], bool]:
     """Obtiene artículos válidos no repetidos para un área, con fallback sin DOAJ."""
     area_name = area_cfg["nombre"]
     excluded_ids = exclude_ids if exclude_ids is not None else set()
     excluded_dois = exclude_dois if exclude_dois is not None else set()
     collected: list[dict[str, Any]] = []
-    effective_sample = max(sample_size, count * 15)
+    effective_sample = min(max(sample_size, count * 12), 100)
 
-    # Intento 1: con filtro de revistas indexadas en DOAJ (hasta 2 muestras si hay repetidos).
+    # Intento 1: con filtro de revistas indexadas en DOAJ (hasta 2 muestras si hay repetidos/descartes).
     filter_with_doaj = build_filter_string(area_cfg, from_date, require_doaj=True)
     for _ in range(2):
         works = query_openalex_works(
@@ -483,6 +768,7 @@ def fetch_articles_for_area(
             collected=collected,
             excluded_ids=excluded_ids,
             excluded_dois=excluded_dois,
+            stats=stats,
         )
         if len(collected) >= count or len(works) < effective_sample:
             break
@@ -508,6 +794,7 @@ def fetch_articles_for_area(
         collected=collected,
         excluded_ids=excluded_ids,
         excluded_dois=excluded_dois,
+        stats=stats,
     )
 
     return collected, True
@@ -528,7 +815,7 @@ def build_http_session() -> requests.Session:
     session = requests.Session()
     session.mount("https://", adapter)
     session.mount("http://", adapter)
-    session.headers.update({"User-Agent": "PaperDelDia-Agronomia/0.1 (OpenAlex fetcher)"})
+    session.headers.update({"User-Agent": "Agrexandria-Agronomia/2.0 (OpenAlex fetcher)"})
     return session
 
 
@@ -538,15 +825,17 @@ def sanitize_error_message(error: Exception) -> str:
 
 
 def fetch_sample_all_areas(per_area: int = 1, days_back: int = 365) -> list[dict[str, Any]]:
-    """Trae artículos válidos de prueba para cada una de las 10 áreas de agronomía."""
+    """Trae artículos válidos de prueba para cada una de las 15 áreas de Agrexandria."""
     api_key = load_api_key()
     from_date = (date.today() - timedelta(days=days_back)).isoformat()
     seen_ids: set[str] = set()
+    seen_dois: set[str] = set()
+    stats: dict[str, int] = {"capa2_descartados": 0}
     results: list[dict[str, Any]] = []
 
     print(
         f"Consultando OpenAlex Works (desde {from_date}, type:article, is_oa:true, "
-        f"DOAJ={DOAJ_SOURCE_FILTER}, muestreo aleatorio)...\n"
+        f"DOAJ={DOAJ_SOURCE_FILTER}, blindaje Capa 1 + Capa 2, 15 áreas)...\n"
     )
 
     with build_http_session() as session:
@@ -560,6 +849,8 @@ def fetch_sample_all_areas(per_area: int = 1, days_back: int = 365) -> list[dict
                     from_date=from_date,
                     count=per_area,
                     exclude_ids=seen_ids,
+                    exclude_dois=seen_dois,
+                    stats=stats,
                 )
                 if not area_articles:
                     print(
@@ -571,6 +862,12 @@ def fetch_sample_all_areas(per_area: int = 1, days_back: int = 365) -> list[dict
                 safe_msg = sanitize_error_message(exc)
                 print(f"[ERROR] Falló la consulta para '{area_cfg['nombre']}': {safe_msg}")
 
+    if stats["capa2_descartados"]:
+        print(
+            f"[Capa 2] Artículos descartados por lista negra antes de Gemini: "
+            f"{stats['capa2_descartados']}"
+        )
+
     return results
 
 
@@ -578,7 +875,7 @@ def print_articles_report(articles: list[dict[str, Any]]) -> None:
     """Imprime de forma ordenada los artículos recuperados en modo prueba."""
     separator = "=" * 88
     print(separator)
-    print(f"RESULTADOS DE PRUEBA - PAPER DEL DÍA ({len(articles)} artículos válidos)")
+    print(f"RESULTADOS DE PRUEBA - AGREXANDRIA ({len(articles)} artículos válidos)")
     print(separator)
 
     for idx, art in enumerate(articles, start=1):

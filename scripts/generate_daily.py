@@ -1,14 +1,19 @@
 """Generación diaria de tarjetas agronómicas estructuradas con OpenAlex + Gemini.
 
-Etapa 3 del proyecto "Paper del día":
+Motor v2 del proyecto "Agrexandria":
 - Lee data/historial.json (creándolo vacío si no existe) para evitar duplicados
   por ID de OpenAlex o DOI.
-- Reutiliza scripts/fetch_openalex.py para extraer artículos recientes de acceso
-  abierto en las 10 áreas de agronomía (2 por área = 20 en modo normal; 5 áreas
-  x 1 artículo = 5 con --prueba).
-- Envía únicamente el título original y el abstract reconstruido a Gemini
-  (gemini-3.5-flash-lite) con salida JSON estricta validada mediante Pydantic.
-- Aplica pausas de 4 segundos entre llamadas y reintento con backoff ante 429.
+- Reutiliza scripts/fetch_openalex.py (15 áreas exactas + blindaje Capa 1 y Capa 2)
+  solicitando candidatos de reserva por área (7 en modo completo, 4 en --prueba)
+  para absorber cualquier descarte en Capa 2 o Capa 3.
+- Procesa los artículos en lotes (batch) de 5 artículos por llamada a Gemini
+  (gemini-3.5-flash-lite) mediante un esquema contenedor Pydantic
+  (LoteTarjetasGemini), manteniendo ~12 llamadas diarias para 60 tarjetas válidas
+  (4 por cada una de las 15 áreas).
+- Implementa Capa 3 del blindaje anti-ruido: exige el campo booleano
+  `es_pertinente` y descarta artículos no agronómicos, reponiendo automáticamente
+  con candidatos de reserva del área.
+- Conserva pausa entre llamadas y backoff exponencial ante 429/5xx.
 - Guarda data/hoy.json, data/archivo/YYYY-MM-DD.json y actualiza data/historial.json.
 """
 
@@ -20,15 +25,16 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from datetime import date, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import requests
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 # Permite ejecutar tanto `python scripts/generate_daily.py` como `python generate_daily.py`.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -52,9 +58,25 @@ HISTORIAL_PATH = DATA_DIR / "historial.json"
 
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 GEMINI_FALLBACK_MODELS = ("gemini-3.5-flash",)
+GEMINI_BATCH_SIZE = 5
 GEMINI_CALL_DELAY_SECONDS = 4.0
 GEMINI_MAX_RETRIES = 4
 DEFAULT_DAYS_BACK = 365
+
+# Volúmenes de operación v2
+ARTICLES_PER_AREA_FULL = 4
+CANDIDATES_PER_AREA_FULL = 7  # Margen extra (6-8) para cubrir descartes de Capa 2/3
+
+# Modo --prueba: 5 áreas críticas (incluye Fitomejoramiento, Ecofisiología y Fitopatología)
+TEST_CRITICAL_AREA_KEYS: tuple[str, ...] = (
+    "fitomejoramiento_genetica_cuantitativa",
+    "ecofisiologia_estres_abiotico",
+    "fitopatologia_agricola",
+    "entomologia_agricola_acaros",
+    "fertilidad_nutricion_vegetal",
+)
+ARTICLES_PER_AREA_TEST = 2
+CANDIDATES_PER_AREA_TEST = 4
 
 ALLOWED_CROP_GROUPS = (
     "tuberosas y raices",
@@ -65,29 +87,69 @@ ALLOWED_CROP_GROUPS = (
     "industriales y agroexportacion",
 )
 
-SYSTEM_INSTRUCTION = f"""Eres un editor científico especializado en agronomía práctica para agricultores, asesores técnicos y estudiantes de ciencias agrarias.
+ALLOWED_STUDY_TYPES = ("investigacion", "revision")
 
-Reglas estrictas:
-1. Basa toda tu respuesta EXCLUSIVAMENTE en el título y el abstract entregados. NO busques en internet ni inventes datos, tratamientos o resultados que no estén en el texto.
+ALLOWED_TRIAL_ENVIRONMENTS = (
+    "campo",
+    "invernadero",
+    "maceta",
+    "laboratorio",
+    "simulacion",
+    "revision/mixto",
+)
+
+SYSTEM_INSTRUCTION = f"""Eres el editor científico principal de Agrexandria, especializado en agronomía práctica para agricultores, asesores técnicos, estudiantes e investigadores de ciencias agrarias.
+
+Recibirás un LOTE de artículos científicos (numerados con `indice` 1..N). Debes devolver exactamente una tarjeta por cada artículo del lote en el esquema JSON contenedor `LoteTarjetasGemini`, conservando el mismo `indice` de entrada.
+
+Reglas estrictas para CADA artículo del lote:
+1. Basa toda tu respuesta EXCLUSIVAMENTE en el título, revista y abstract entregados. NO busques en internet ni inventes datos, tratamientos o resultados que no estén en el texto.
 2. Responde en español claro, técnico pero directo, en el esquema JSON solicitado.
-3. Para `cultivos_relacionados`:
+3. CAPA 3 DE PERTINENCIA (`es_pertinente`):
+   - Devuelve `es_pertinente: false` si el estudio trata principalmente de animales, veterinaria, zootecnia/ganadería (vacas lecheras, ovinos, aves, cerdos, peces, nutrición animal), medicina humana, estudios clínicos con pacientes, o química/ingeniería sin aplicación vegetal, edáfica o agronómica directa.
+   - Devuelve `es_pertinente: true` únicamente cuando el artículo aporte conocimiento aplicable a cultivos agrícolas, fisiología/genética vegetal, suelos, riego, sanidad vegetal (fitopatología, plagas agrícolas, malezas), poscosecha, agroecología o agricultura digital/fenotipado.
+   - Incluso si marcas `es_pertinente: false`, completa los demás campos brevemente con valores válidos para mantener el JSON del lote íntegro.
+4. Para `cultivos_relacionados`:
    - Devuelve una lista de etiquetas SEPARADAS en minúsculas (NO combines cultivo y grupo con paréntesis ni dos puntos en el mismo elemento).
    - Incluye cada cultivo específico mencionado en español (p. ej. "papa", "trigo", "tomate", "citricos", "arandano", "soya", "cafe") como elemento individual, seguido de su grupo amplio como otro elemento individual usando EXCLUSIVAMENTE estos grupos cuando apliquen:
      {", ".join(f'"{g}"' for g in ALLOWED_CROP_GROUPS)}
    - Ejemplo válido: ["trigo", "cereales y granos"] o ["citricos", "frutales y berries"].
    - No inventes otros nombres de grupo.
    - Si el estudio es transversal o no se enfoca en cultivos específicos, devuelve exactamente ["general"].
-4. Para `problema_real`: explica en 1 a 2 líneas qué problema productivo o agronómico busca resolver el estudio.
-5. Para `jugada_experimental`: resume qué tratamientos probaron y bajo qué condiciones (campo, invernadero, maceta, laboratorio, simulación, etc.) según lo que indique el abstract.
-6. Para `dato_duro`: extrae UNA SOLA cifra o porcentaje que aparezca LITERALMENTE en el abstract, redactada en español con contexto muy breve (p. ej. "reducción de 24.5% en incidencia de enfermedad" o "rendimiento máximo de 5905.50 kg/ha"). No incluyas dos cifras distintas ni texto en inglés. Si el abstract no contiene ninguna cifra ni porcentaje de resultado, escribe exactamente: "sin cifra en el abstract".
-7. Para `pregunta_criterio`: formula 1 pregunta corta de criterio agronómico que invite a evaluar críticamente el hallazgo o el diseño experimental.
-8. Para `opinion_ia_limitaciones`: escribe 1 a 2 líneas sobre límites prácticos para llevar esto a campo real (escala, clima, costos, mano de obra o diseño), aclarando explícitamente que se trata de una lectura crítica externa y no de un dato del paper (por ejemplo, iniciando con "Lectura crítica externa (no es dato del paper): ...").
+5. Para `tipo_estudio`:
+   - Usa exactamente "investigacion" si presenta experimentos, ensayos de campo/laboratorio, análisis genómicos/observacionales o modelos con datos propios.
+   - Usa exactamente "revision" si es un artículo de revisión bibliográfica, estado del arte o metaanálisis.
+6. Para `entorno_ensayo`:
+   - Usa EXCLUSIVAMENTE uno de estos 6 valores exactos: "campo", "invernadero", "maceta", "laboratorio", "simulacion" o "revision/mixto".
+   - Usa "revision/mixto" para revisiones o estudios que combinan múltiples entornos (p. ej. laboratorio + campo o invernadero + campo).
+7. Para `microtemas`:
+   - Devuelve una lista de 1 a 3 etiquetas temáticas finas en minúsculas y en español que describan el foco técnico específico del paper (p. ej. ["salinidad", "estres hidrico"], ["resistencia biotica", "gwas"], ["acidez", "erosion"], ["plagas emergentes", "resistencia a fungicidas"]).
+8. Para `problema_real`: explica en 1 a 2 líneas qué problema productivo o agronómico busca resolver el estudio.
+9. Para `jugada_experimental`: resume qué tratamientos probaron y bajo qué condiciones (campo, invernadero, maceta, laboratorio, simulación, etc.) según lo que indique el abstract.
+10. Para `dato_duro`: extrae UNA SOLA cifra o porcentaje que aparezca LITERALMENTE en el abstract, redactada 100% en español con contexto muy breve (p. ej. "reducción de 24.5% en incidencia de enfermedad" o "rendimiento máximo de 5905.50 kg/ha"). No incluyas dos cifras distintas ni texto en inglés. Si el abstract no contiene ninguna cifra ni porcentaje de resultado, escribe exactamente: "sin cifra en el abstract".
+11. Para `pregunta_criterio`: formula 1 pregunta corta de criterio agronómico que invite a evaluar críticamente el hallazgo o el diseño experimental.
+12. Para `opinion_ia_limitaciones`: escribe 1 a 2 líneas sobre límites prácticos para llevar esto a campo real (escala, clima, costos, mano de obra o diseño), aclarando explícitamente que se trata de una lectura crítica externa y no de un dato del paper (por ejemplo, iniciando con "Lectura crítica externa (no es dato del paper): ...").
 """
 
 
-class TarjetaGemini(BaseModel):
-    """Esquema JSON estricto que debe devolver Gemini para cada paper."""
+def _strip_accents(text: str) -> str:
+    normalized = unicodedata.normalize("NFKD", text)
+    return "".join(ch for ch in normalized if not unicodedata.combining(ch))
 
+
+class TarjetaGemini(BaseModel):
+    """Esquema JSON estricto que debe devolver Gemini para cada paper del lote."""
+
+    indice: int = Field(
+        description="Número entero (1..N) que identifica el artículo dentro del lote."
+    )
+    es_pertinente: bool = Field(
+        description=(
+            "True si el estudio es pertinente para agronomía/ciencias vegetales/suelos; "
+            "False si trata principalmente de animales, veterinaria, medicina humana o "
+            "química sin aplicación vegetal/agronómica."
+        )
+    )
     titulo_es: str = Field(
         description="Traducción natural al español del título original del artículo."
     )
@@ -99,19 +161,42 @@ class TarjetaGemini(BaseModel):
             "si es transversal."
         )
     )
+    tipo_estudio: Literal["investigacion", "revision"] = Field(
+        description="Tipo de artículo: 'investigacion' o 'revision'."
+    )
+    entorno_ensayo: Literal[
+        "campo",
+        "invernadero",
+        "maceta",
+        "laboratorio",
+        "simulacion",
+        "revision/mixto",
+    ] = Field(
+        description=(
+            "Entorno principal del estudio: 'campo', 'invernadero', 'maceta', "
+            "'laboratorio', 'simulacion' o 'revision/mixto'."
+        )
+    )
+    microtemas: list[str] = Field(
+        description=(
+            "Lista de 1 a 3 etiquetas temáticas finas en minúsculas en español "
+            "(ej. ['salinidad', 'estres hidrico'], ['resistencia biotica', 'gwas'])."
+        )
+    )
     problema_real: str = Field(
         description="Qué problema productivo o agronómico busca resolver (1-2 líneas)."
     )
     jugada_experimental: str = Field(
         description=(
             "Qué tratamientos probaron y bajo qué condiciones (campo, invernadero, "
-            "maceta, laboratorio)."
+            "maceta, laboratorio, simulación)."
         )
     )
     dato_duro: str = Field(
         description=(
-            "UNA sola cifra o porcentaje que aparezca literalmente en el abstract; "
-            "si no hay cifras, escribir exactamente 'sin cifra en el abstract'."
+            "UNA sola cifra o porcentaje que aparezca literalmente en el abstract, "
+            "redactada en español; si no hay cifras, escribir exactamente "
+            "'sin cifra en el abstract'."
         )
     )
     pregunta_criterio: str = Field(
@@ -136,10 +221,37 @@ class TarjetaGemini(BaseModel):
     )
     @classmethod
     def _clean_text(cls, value: Any) -> str:
-        text = re.sub(r"\s+", " ", str(value or "")).strip()
-        if not text:
-            raise ValueError("El campo de texto no puede estar vacío.")
-        return text
+        return re.sub(r"\s+", " ", str(value or "")).strip()
+
+    @field_validator("tipo_estudio", mode="before")
+    @classmethod
+    def _normalize_study_type(cls, value: Any) -> str:
+        raw = _strip_accents(re.sub(r"\s+", " ", str(value or "")).strip().lower())
+        if "revis" in raw or "review" in raw or "meta" in raw:
+            return "revision"
+        if "investig" in raw or "research" in raw or "experim" in raw:
+            return "investigacion"
+        return raw
+
+    @field_validator("entorno_ensayo", mode="before")
+    @classmethod
+    def _normalize_environment(cls, value: Any) -> str:
+        raw = _strip_accents(re.sub(r"\s+", " ", str(value or "")).strip().lower())
+        if raw in ALLOWED_TRIAL_ENVIRONMENTS:
+            return raw
+        if "mixto" in raw or "revis" in raw or "/" in raw:
+            return "revision/mixto"
+        if "invernader" in raw or "greenhouse" in raw:
+            return "invernadero"
+        if "macet" in raw or "pot" in raw:
+            return "maceta"
+        if "simul" in raw or "model" in raw or "teledetec" in raw:
+            return "simulacion"
+        if "laborat" in raw or "in vitro" in raw or "camara" in raw:
+            return "laboratorio"
+        if "campo" in raw or "field" in raw or "parcel" in raw:
+            return "campo"
+        return "revision/mixto"
 
     @field_validator("cultivos_relacionados", mode="before")
     @classmethod
@@ -164,6 +276,60 @@ class TarjetaGemini(BaseModel):
         if "general" in cleaned and len(cleaned) > 1:
             cleaned = [c for c in cleaned if c != "general"]
         return cleaned
+
+    @field_validator("microtemas", mode="before")
+    @classmethod
+    def _normalize_microtemas(cls, value: Any) -> list[str]:
+        if isinstance(value, str):
+            raw_items = [part.strip() for part in value.split(",") if part.strip()]
+        elif isinstance(value, list):
+            raw_items = value
+        else:
+            raw_items = []
+
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for item in raw_items:
+            token = re.sub(r"\s+", " ", str(item or "")).strip().lower()
+            if token and token not in seen:
+                cleaned.append(token)
+                seen.add(token)
+            if len(cleaned) >= 3:
+                break
+
+        if not cleaned:
+            return ["agronomia aplicada"]
+        return cleaned
+
+    @model_validator(mode="after")
+    def _validate_required_fields_for_pertinent(self) -> "TarjetaGemini":
+        required_text_fields = (
+            "titulo_es",
+            "problema_real",
+            "jugada_experimental",
+            "dato_duro",
+            "pregunta_criterio",
+            "opinion_ia_limitaciones",
+        )
+        if self.es_pertinente:
+            for field_name in required_text_fields:
+                if not getattr(self, field_name):
+                    raise ValueError(
+                        f"El campo '{field_name}' no puede estar vacío en una tarjeta pertinente."
+                    )
+        else:
+            for field_name in required_text_fields:
+                if not getattr(self, field_name):
+                    setattr(self, field_name, "no aplica")
+        return self
+
+
+class LoteTarjetasGemini(BaseModel):
+    """Contenedor Pydantic para procesar lotes de artículos en una sola llamada a Gemini."""
+
+    tarjetas: list[TarjetaGemini] = Field(
+        description="Lista con exactamente una TarjetaGemini por cada artículo recibido en el lote."
+    )
 
 
 def load_or_init_history(
@@ -225,7 +391,12 @@ def _is_rate_limit_error(exc: Exception) -> bool:
     code = getattr(exc, "code", None)
     status = str(getattr(exc, "status", "") or "").upper()
     message = str(exc).upper()
-    return code == 429 or "429" in message or "RESOURCE_EXHAUSTED" in status or "RESOURCE_EXHAUSTED" in message
+    return (
+        code == 429
+        or "429" in message
+        or "RESOURCE_EXHAUSTED" in status
+        or "RESOURCE_EXHAUSTED" in message
+    )
 
 
 def _is_transient_server_error(exc: Exception) -> bool:
@@ -247,27 +418,61 @@ def _extract_retry_seconds(exc: Exception, default_wait: float) -> float:
     return default_wait
 
 
-def generate_card_with_gemini(
-    client: genai.Client,
-    titulo_original: str,
-    abstract_original: str,
-    model_name: str = GEMINI_MODEL,
-) -> tuple[TarjetaGemini, str]:
-    """Envía solo título y abstract a Gemini y devuelve (TarjetaGemini, modelo_usado).
+def _build_batch_prompt(articles: list[dict[str, Any]]) -> str:
+    """Construye el prompt estructurado para un lote de hasta 5 artículos."""
+    blocks: list[str] = [
+        f"Procesa el siguiente lote de {len(articles)} artículos científicos y devuelve "
+        f"exactamente {len(articles)} tarjetas en `tarjetas`, respetando el campo `indice` (1..{len(articles)})."
+    ]
+    for idx, art in enumerate(articles, start=1):
+        blocks.append(
+            f"\n--- ARTÍCULO {idx} ---\n"
+            f"indice: {idx}\n"
+            f"Área asignada: {art['area']}\n"
+            f"Revista: {art['revista']}\n"
+            f"Título original: {art['titulo']}\n"
+            f"Abstract: {art['abstract']}"
+        )
+    return "\n".join(blocks)
 
-    Si el modelo principal devuelve 404 (no disponible para cuentas nuevas),
-    aplica fallback controlado a GEMINI_FALLBACK_MODELS.
+
+def _align_batch_cards(
+    articles: list[dict[str, Any]],
+    cards: list[TarjetaGemini],
+) -> list[TarjetaGemini | None]:
+    """Alinea las tarjetas devueltas por Gemini con los artículos de entrada por `indice`."""
+    expected = len(articles)
+    by_index: dict[int, TarjetaGemini] = {}
+    for card in cards:
+        if 1 <= card.indice <= expected and card.indice not in by_index:
+            by_index[card.indice] = card
+
+    if len(by_index) == expected:
+        return [by_index[i] for i in range(1, expected + 1)]
+
+    # Fallback posicional solo si Gemini devolvió la cantidad exacta pero alteró los índices.
+    if len(cards) == expected and len(by_index) < expected:
+        return list(cards)
+
+    return [by_index.get(i) for i in range(1, expected + 1)]
+
+
+def generate_batch_with_gemini(
+    client: genai.Client,
+    articles: list[dict[str, Any]],
+    model_name: str = GEMINI_MODEL,
+) -> tuple[list[TarjetaGemini | None], str]:
+    """Envía un lote de artículos (máx. 5) a Gemini y devuelve (tarjetas_alineadas, modelo_usado).
+
+    Aplica backoff exponencial ante 429/5xx y fallback controlado ante 404.
     """
-    user_prompt = (
-        f"Título original:\n{titulo_original}\n\n"
-        f"Abstract:\n{abstract_original}"
-    )
+    user_prompt = _build_batch_prompt(articles)
 
     config = genai_types.GenerateContentConfig(
         system_instruction=SYSTEM_INSTRUCTION,
         temperature=0.2,
         response_mime_type="application/json",
-        response_schema=TarjetaGemini,
+        response_schema=LoteTarjetasGemini,
     )
 
     candidate_models: list[str] = [model_name]
@@ -286,13 +491,19 @@ def generate_card_with_gemini(
                 )
 
                 parsed = getattr(response, "parsed", None)
-                if isinstance(parsed, TarjetaGemini):
-                    return parsed, current_model
+                if isinstance(parsed, LoteTarjetasGemini):
+                    batch_obj = parsed
+                else:
+                    raw_text = (response.text or "").strip()
+                    if not raw_text:
+                        raise ValueError("Gemini devolvió una respuesta vacía.")
+                    batch_obj = LoteTarjetasGemini.model_validate_json(raw_text)
 
-                raw_text = (response.text or "").strip()
-                if not raw_text:
-                    raise ValueError("Gemini devolvió una respuesta vacía.")
-                return TarjetaGemini.model_validate_json(raw_text), current_model
+                if not batch_obj.tarjetas:
+                    raise ValueError("Gemini devolvió un lote vacío de tarjetas.")
+
+                aligned = _align_batch_cards(articles, batch_obj.tarjetas)
+                return aligned, current_model
 
             except genai_errors.APIError as exc:
                 last_error = exc
@@ -341,7 +552,7 @@ def generate_card_with_gemini(
 
 
 def build_combined_card(article: dict[str, Any], gemini_card: TarjetaGemini) -> dict[str, Any]:
-    """Combina los metadatos reales de OpenAlex con los campos generados por Gemini."""
+    """Combina los metadatos reales de OpenAlex con los campos v1 + v2 de Gemini."""
     return {
         # Metadatos reales de OpenAlex
         "id_openalex": article["openalex_id"],
@@ -354,9 +565,13 @@ def build_combined_card(article: dict[str, Any], gemini_card: TarjetaGemini) -> 
         "enlace_abierto": article["enlace_abierto"],
         "abstract_original": article["abstract"],
         "en_doaj": bool(article["is_in_doaj"]),
-        # Campos estructurados generados por Gemini
+        # Campos estructurados generados por Gemini (v1 + v2)
+        "es_pertinente": bool(gemini_card.es_pertinente),
         "titulo_es": gemini_card.titulo_es,
         "cultivos_relacionados": gemini_card.cultivos_relacionados,
+        "tipo_estudio": gemini_card.tipo_estudio,
+        "entorno_ensayo": gemini_card.entorno_ensayo,
+        "microtemas": gemini_card.microtemas,
         "problema_real": gemini_card.problema_real,
         "jugada_experimental": gemini_card.jugada_experimental,
         "dato_duro": gemini_card.dato_duro,
@@ -365,14 +580,21 @@ def build_combined_card(article: dict[str, Any], gemini_card: TarjetaGemini) -> 
     }
 
 
+def _chunk_list(items: list[Any], size: int) -> list[list[Any]]:
+    return [items[i : i + size] for i in range(0, len(items), size)]
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Genera las tarjetas diarias de Paper del día (OpenAlex + Gemini)."
+        description="Genera las tarjetas diarias de Agrexandria (OpenAlex + Gemini con batching)."
     )
     parser.add_argument(
         "--prueba",
         action="store_true",
-        help="Modo prueba rápido: procesa solo 5 áreas con 1 artículo cada una (5 tarjetas).",
+        help=(
+            "Modo prueba rápido: valida 5 áreas críticas (incluyendo Fitomejoramiento, "
+            "Ecofisiología y Fitopatología) con 2 tarjetas por área (10 tarjetas, 2 lotes de 5)."
+        ),
     )
     parser.add_argument(
         "--modelo",
@@ -401,27 +623,43 @@ def main() -> None:
         f"({len(known_ids)} IDs, {len(known_dois)} DOIs)."
     )
 
-    all_areas = list(AGRONOMY_AREAS.items())
     if args.prueba:
-        selected_areas = all_areas[:5]
-        articles_per_area = 1
-        mode_label = "PRUEBA (5 áreas x 1 artículo = 5 tarjetas)"
+        selected_areas = [
+            (key, AGRONOMY_AREAS[key])
+            for key in TEST_CRITICAL_AREA_KEYS
+            if key in AGRONOMY_AREAS
+        ]
+        articles_per_area = ARTICLES_PER_AREA_TEST
+        candidates_per_area = CANDIDATES_PER_AREA_TEST
+        mode_label = (
+            f"PRUEBA ({len(selected_areas)} áreas críticas x {articles_per_area} tarjetas "
+            f"= {len(selected_areas) * articles_per_area} tarjetas, reserva={candidates_per_area}/área)"
+        )
     else:
-        selected_areas = all_areas
-        articles_per_area = 2
-        mode_label = "COMPLETO (10 áreas x 2 artículos = 20 tarjetas)"
+        selected_areas = list(AGRONOMY_AREAS.items())
+        articles_per_area = ARTICLES_PER_AREA_FULL
+        candidates_per_area = CANDIDATES_PER_AREA_FULL
+        mode_label = (
+            f"COMPLETO ({len(selected_areas)} áreas x {articles_per_area} tarjetas "
+            f"= {len(selected_areas) * articles_per_area} tarjetas, reserva={candidates_per_area}/área)"
+        )
 
     target_total = len(selected_areas) * articles_per_area
-    print(f"Iniciando generación diaria [{today_str}] - Modo {mode_label}\n")
+    print(f"Iniciando generación diaria Agrexandria [{today_str}] - Modo {mode_label}\n")
 
-    # Paso 1: Extraer artículos válidos no repetidos desde OpenAlex.
-    extracted_articles: list[dict[str, Any]] = []
+    # Paso 1: Extraer candidatos válidos (con margen de reserva) desde OpenAlex (Capa 1 + Capa 2).
+    queue_by_area: dict[str, list[dict[str, Any]]] = {}
+    accepted_by_area: dict[str, list[dict[str, Any]]] = {
+        cfg["nombre"]: [] for _, cfg in selected_areas
+    }
     area_failures: dict[str, list[str]] = {}
-    area_counts: dict[str, int] = {cfg["nombre"]: 0 for _, cfg in selected_areas}
+    total_candidates = 0
+    total_capa2_discarded = 0
 
     with build_http_session() as session:
         for area_key, area_cfg in selected_areas:
             area_name = area_cfg["nombre"]
+            area_stats = {"capa2_descartados": 0}
             try:
                 found, used_fallback = fetch_articles_for_area(
                     session=session,
@@ -429,22 +667,32 @@ def main() -> None:
                     area_key=area_key,
                     area_cfg=area_cfg,
                     from_date=from_date,
-                    count=articles_per_area,
+                    count=candidates_per_area,
                     exclude_ids=known_ids,
                     exclude_dois=known_dois,
+                    stats=area_stats,
                 )
-                extracted_articles.extend(found)
+                queue_by_area[area_name] = list(found)
+                total_candidates += len(found)
+                total_capa2_discarded += area_stats["capa2_descartados"]
+
                 status_extra = " (con fallback sin DOAJ)" if used_fallback else " (DOAJ)"
+                capa2_note = (
+                    f", Capa 2 descartados={area_stats['capa2_descartados']}"
+                    if area_stats["capa2_descartados"]
+                    else ""
+                )
                 print(
-                    f"[OpenAlex] {area_name}: {len(found)}/{articles_per_area} "
-                    f"artículos válidos{status_extra}"
+                    f"[OpenAlex] {area_name}: {len(found)}/{candidates_per_area} "
+                    f"candidatos{status_extra}{capa2_note}"
                 )
                 if len(found) < articles_per_area:
                     area_failures.setdefault(area_name, []).append(
-                        f"OpenAlex devolvió solo {len(found)}/{articles_per_area} artículos válidos"
+                        f"OpenAlex devolvió solo {len(found)} candidatos (meta: {articles_per_area} válidas)"
                     )
             except requests.RequestException as exc:
                 safe_msg = sanitize_error_message(exc)
+                queue_by_area[area_name] = []
                 print(f"[ERROR OpenAlex] {area_name}: {safe_msg}")
                 area_failures.setdefault(area_name, []).append(
                     f"Error consultando OpenAlex: {safe_msg}"
@@ -452,47 +700,111 @@ def main() -> None:
 
     active_model = (args.modelo or os.environ.get("GEMINI_MODEL") or GEMINI_MODEL).strip()
     print(
-        f"\nExtracción OpenAlex finalizada: {len(extracted_articles)}/{target_total} "
-        f"artículos listos para procesar con Gemini ({active_model}).\n"
+        f"\nExtracción OpenAlex finalizada: {total_candidates} candidatos listos "
+        f"(meta: {target_total} tarjetas válidas; Capa 2 descartados: {total_capa2_discarded}). "
+        f"Procesando en lotes de {GEMINI_BATCH_SIZE} con Gemini ({active_model})...\n"
     )
 
-    # Paso 2: Generar tarjetas estructuradas con Gemini (pausa de 4s entre llamadas).
+    # Paso 2: Procesar en lotes de 5 artículos con Gemini (Capa 3 + reposición con reservas).
+    capa3_rejected: list[tuple[str, str]] = []
+    gemini_calls = 0
+    round_num = 0
+
+    if total_candidates > 0:
+        client = genai.Client(api_key=gemini_api_key)
+
+        while True:
+            round_items: list[dict[str, Any]] = []
+            for _, area_cfg in selected_areas:
+                area_name = area_cfg["nombre"]
+                missing = articles_per_area - len(accepted_by_area[area_name])
+                if missing <= 0:
+                    continue
+                area_queue = queue_by_area.get(area_name, [])
+                take = min(missing, len(area_queue))
+                if take > 0:
+                    round_items.extend(area_queue[:take])
+                    del area_queue[:take]
+
+            if not round_items:
+                break
+
+            round_num += 1
+            batches = _chunk_list(round_items, GEMINI_BATCH_SIZE)
+            round_label = "Principal" if round_num == 1 else f"Reposición #{round_num - 1}"
+            print(
+                f"--- Ronda {round_num} ({round_label}): "
+                f"{len(round_items)} artículos en {len(batches)} lote(s) de hasta {GEMINI_BATCH_SIZE} ---"
+            )
+
+            for batch_idx, batch in enumerate(batches, start=1):
+                if gemini_calls > 0:
+                    time.sleep(GEMINI_CALL_DELAY_SECONDS)
+
+                areas_in_batch = ", ".join(dict.fromkeys(art["area"] for art in batch))
+                print(
+                    f"[Gemini Lote {batch_idx:02d}/{len(batches):02d} | Llamada #{gemini_calls + 1}] "
+                    f"{len(batch)} artículos ({areas_in_batch})"
+                )
+
+                try:
+                    aligned_cards, active_model = generate_batch_with_gemini(
+                        client=client,
+                        articles=batch,
+                        model_name=active_model,
+                    )
+                    gemini_calls += 1
+
+                    for art, gemini_card in zip(batch, aligned_cards):
+                        area_name = art["area"]
+                        short_title = art["titulo"][:72] + (
+                            "..." if len(art["titulo"]) > 72 else ""
+                        )
+                        if gemini_card is None:
+                            print(
+                                f"  [AVISO] Gemini omitió tarjeta en lote para ({area_name}) {short_title}"
+                            )
+                            area_failures.setdefault(area_name, []).append(
+                                f"Gemini omitió tarjeta en lote para '{short_title}'"
+                            )
+                            continue
+
+                        if not gemini_card.es_pertinente:
+                            capa3_rejected.append((area_name, art["titulo"]))
+                            print(
+                                f"  [CAPA 3 DESCARTADO] ({area_name}) {short_title}"
+                            )
+                            continue
+
+                        combined = build_combined_card(art, gemini_card)
+                        accepted_by_area[area_name].append(combined)
+
+                except Exception as exc:
+                    gemini_calls += 1
+                    safe_msg = sanitize_error_message(exc)
+                    print(f"  [ERROR Gemini Lote] No se pudo procesar el lote: {safe_msg}")
+                    for art in batch:
+                        area_name = art["area"]
+                        short_title = art["titulo"][:60]
+                        area_failures.setdefault(area_name, []).append(
+                            f"Error en lote Gemini para '{short_title}': {safe_msg}"
+                        )
+
+    # Ensamblar tarjetas finales respetando el orden canónico de las áreas.
     tarjetas: list[dict[str, Any]] = []
     new_history_entries: list[dict[str, str]] = []
-
-    if extracted_articles:
-        client = genai.Client(api_key=gemini_api_key)
-        for idx, article in enumerate(extracted_articles, start=1):
-            area_name = article["area"]
-            if idx > 1:
-                time.sleep(GEMINI_CALL_DELAY_SECONDS)
-
-            short_title = article["titulo"][:75] + ("..." if len(article["titulo"]) > 75 else "")
-            print(f"[Gemini {idx:02d}/{len(extracted_articles):02d}] ({area_name}) {short_title}")
-
-            try:
-                gemini_card, active_model = generate_card_with_gemini(
-                    client=client,
-                    titulo_original=article["titulo"],
-                    abstract_original=article["abstract"],
-                    model_name=active_model,
-                )
-                combined = build_combined_card(article, gemini_card)
-                tarjetas.append(combined)
-                area_counts[area_name] = area_counts.get(area_name, 0) + 1
-                new_history_entries.append(
-                    {
-                        "id_openalex": combined["id_openalex"],
-                        "doi": combined["doi"],
-                        "fecha": today_str,
-                    }
-                )
-            except Exception as exc:
-                safe_msg = sanitize_error_message(exc)
-                print(f"  [ERROR Gemini] No se pudo generar tarjeta: {safe_msg}")
-                area_failures.setdefault(area_name, []).append(
-                    f"Error en Gemini para '{short_title}': {safe_msg}"
-                )
+    for _, area_cfg in selected_areas:
+        area_name = area_cfg["nombre"]
+        area_cards = accepted_by_area[area_name][:articles_per_area]
+        for card in area_cards:
+            tarjetas.append(card)
+            new_history_entries.append(
+                {
+                    "id_openalex": card["id_openalex"],
+                    "doi": card["doi"],
+                    "fecha": today_str,
+                }
+            )
 
     # Paso 3: Guardar JSON del día, copia histórica y actualizar historial si hubo éxito.
     if tarjetas:
@@ -508,19 +820,32 @@ def main() -> None:
         save_json_file(HISTORIAL_PATH, updated_history)
     else:
         archive_path = None
-        print("\n[ADVERTENCIA] No se generó ninguna tarjeta válida; no se actualizó el historial.")
+        print(
+            "\n[ADVERTENCIA] No se generó ninguna tarjeta válida; no se actualizó el historial."
+        )
 
     # Paso 4: Resumen final claro en consola.
-    sep = "=" * 80
+    sep = "=" * 84
     print(f"\n{sep}")
-    print(f"RESUMEN DE GENERACIÓN DIARIA ({today_str})")
+    print(f"RESUMEN DE GENERACIÓN DIARIA - AGREXANDRIA ({today_str})")
     print(sep)
-    print(f"Tarjetas generadas: {len(tarjetas)} / {target_total}")
+    print(f"Modelo utilizado:     {active_model}")
+    print(f"Llamadas a Gemini:    {gemini_calls} (lotes de hasta {GEMINI_BATCH_SIZE})")
+    print(f"Tarjetas generadas:   {len(tarjetas)} / {target_total}")
+    print(f"Capa 2 descartados:   {total_capa2_discarded} (lista negra Python)")
+    print(f"Capa 3 descartados:   {len(capa3_rejected)} (es_pertinente=false en Gemini)")
+    print()
+
     for _, cfg in selected_areas:
         area_name = cfg["nombre"]
-        cnt = area_counts.get(area_name, 0)
-        mark = "OK" if cnt == articles_per_area else "INCOMPLETA/FALLO"
-        print(f"  - {area_name:<36} {cnt}/{articles_per_area}  [{mark}]")
+        cnt = len(accepted_by_area.get(area_name, []))
+        mark = "OK" if cnt >= articles_per_area else "INCOMPLETA/FALLO"
+        print(f"  - {area_name:<42} {cnt}/{articles_per_area}  [{mark}]")
+
+    if capa3_rejected:
+        print("\nDescartes en Capa 3 (Gemini es_pertinente=false):")
+        for area_name, title in capa3_rejected:
+            print(f"  * [{area_name}] {title[:90]}")
 
     if area_failures:
         print("\nÁreas con incidencias o fallos:")

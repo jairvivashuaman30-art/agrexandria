@@ -7,6 +7,12 @@
 
   const DATA_URL = "./data/hoy.json";
 
+  // Constantes públicas para Web Push nativo (VAPID) y almacén de suscripciones en Supabase
+  const SUPABASE_URL = "https://hcclqrdksuotilqephkn.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5sE92J5ZATXBuOIuI-7-mA_Xgd2jqwS";
+  const VAPID_PUBLIC_KEY =
+    "BE480afbdhIdSjJP4YOqARNSdvBDlCQPDZ6IbByC_rj7Q2MGNWZnv5gTdxjbwiocdqkkJWlXscWmP-EhF4c-mfE";
+
   // Claves de almacenamiento local:
   // - Conserva IDEAS y THEME de v1 para no perder notas ni apariencia del usuario.
   // - Usa PREFS_V2 y migra de forma segura desde PREFS_V1 si existen áreas antiguas.
@@ -15,6 +21,7 @@
     PREFS_V1: "paperDelDia_prefs_v1",
     IDEAS: "paperDelDia_ideas_v1",
     THEME: "paperDelDia_theme_v1",
+    PUSH_BANNER_DISMISSED: "agrexandria_push_banner_dismissed_v1",
   };
 
   // Las 15 áreas exactas definidas en scripts/fetch_openalex.py (Agrexandria v2)
@@ -316,6 +323,12 @@
     draftCrops: [],
     // Modal de idea
     modalCard: null,
+    // Notificaciones Web Push (VAPID)
+    push: {
+      status: "checking", // "checking" | "ios_install" | "unsupported" | "blocked" | "subscribed" | "unsubscribed"
+      busy: false,
+      bannerDismissed: false,
+    },
   };
 
   // Referencias al DOM
@@ -348,6 +361,11 @@
     onboardingFinishBtn: document.getElementById("onboarding-finish-btn"),
 
     viewHoy: document.getElementById("view-hoy"),
+    pushPromoBanner: document.getElementById("push-promo-banner"),
+    pushBannerTitle: document.getElementById("push-banner-title"),
+    pushBannerDesc: document.getElementById("push-banner-desc"),
+    pushBannerEnableBtn: document.getElementById("push-banner-enable-btn"),
+    pushBannerDismissBtn: document.getElementById("push-banner-dismiss-btn"),
     dailyProgressPanel: document.getElementById("daily-progress-panel"),
     progressLabel: document.getElementById("progress-label"),
     progressTrack: document.getElementById("progress-track"),
@@ -388,6 +406,9 @@
     settingsAreasPills: document.getElementById("settings-areas-pills"),
     settingsCropsPills: document.getElementById("settings-crops-pills"),
     editPrefsBtn: document.getElementById("edit-prefs-btn"),
+    pushStatusBadge: document.getElementById("push-status-badge"),
+    pushStatusHelp: document.getElementById("push-status-help"),
+    pushToggleBtn: document.getElementById("push-toggle-btn"),
     settingsThemeSwitch: document.getElementById("settings-theme-switch"),
     settingsBatchInfo: document.getElementById("settings-batch-info"),
     reloadBatchBtn: document.getElementById("reload-batch-btn"),
@@ -678,6 +699,11 @@
     state.migratedAreas = [];
     state.migratedCrops = [];
     safeStorageSet(STORAGE_KEYS.PREFS_V2, JSON.stringify(state.prefs));
+    if (state.push.status === "subscribed") {
+      pushHelper.syncAreas(state.prefs.areas).catch(() => {
+        // Sincronización silenciosa de áreas favoritas
+      });
+    }
   }
 
   function loadIdeas() {
@@ -1285,6 +1311,8 @@
      ======================================================================== */
 
   function renderTodayView() {
+    renderPushBanner();
+
     const totalPicks = state.dailyPicks.length;
     const totalBatch = state.allCards.length;
 
@@ -1915,6 +1943,450 @@
     els.settingsBatchInfo.textContent = `Fecha del lote: ${state.batchDate || "—"} · ${
       state.allCards.length
     } artículos en ${presentAreasCount} áreas disponibles hoy.`;
+
+    renderPushSettings();
+  }
+
+  /* ========================================================================
+     NOTIFICACIONES WEB PUSH NATIVAS (VAPID + SUPABASE)
+     ======================================================================== */
+
+  let swRegistrationPromise = null;
+
+  const pushHelper = (() => {
+    const baseUrl = SUPABASE_URL.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "");
+
+    function buildSupabaseHeaders(apiKey) {
+      const headers = {
+        apikey: apiKey,
+        "Content-Type": "application/json",
+      };
+      // Importante (Supabase 2026): nunca enviar llaves sb_publishable_ en Authorization: Bearer
+      if (typeof apiKey === "string" && apiKey.startsWith("eyJ")) {
+        headers.Authorization = `Bearer ${apiKey}`;
+      }
+      return headers;
+    }
+
+    function isIosDevice() {
+      const ua = navigator.userAgent || "";
+      return (
+        /iPad|iPhone|iPod/.test(ua) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+      );
+    }
+
+    function isStandaloneMode() {
+      return (
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true
+      );
+    }
+
+    function isIosOutsideStandalone() {
+      return isIosDevice() && !isStandaloneMode();
+    }
+
+    function isBrowserSupported() {
+      return (
+        "Notification" in window &&
+        "serviceWorker" in navigator &&
+        "PushManager" in window
+      );
+    }
+
+    function urlBase64ToUint8Array(base64String) {
+      const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+      const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+      const rawData = window.atob(base64);
+      const outputArray = new Uint8Array(rawData.length);
+      for (let i = 0; i < rawData.length; i += 1) {
+        outputArray[i] = rawData.charCodeAt(i);
+      }
+      return outputArray;
+    }
+
+    function arrayBufferToBase64Url(buffer) {
+      if (!buffer) return "";
+      const bytes = new Uint8Array(buffer);
+      let binary = "";
+      for (let i = 0; i < bytes.byteLength; i += 1) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return window.btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function extractSubscriptionData(subscription) {
+      const json = typeof subscription.toJSON === "function" ? subscription.toJSON() : {};
+      const endpoint = subscription.endpoint || json.endpoint || "";
+      const p256dh =
+        json.keys?.p256dh ||
+        (typeof subscription.getKey === "function"
+          ? arrayBufferToBase64Url(subscription.getKey("p256dh"))
+          : "");
+      const auth =
+        json.keys?.auth ||
+        (typeof subscription.getKey === "function"
+          ? arrayBufferToBase64Url(subscription.getKey("auth"))
+          : "");
+      return { endpoint, p256dh, auth };
+    }
+
+    async function getExistingRegistration() {
+      if (!("serviceWorker" in navigator)) return null;
+      try {
+        return (
+          (await navigator.serviceWorker.getRegistration("./")) ||
+          (await navigator.serviceWorker.getRegistration()) ||
+          null
+        );
+      } catch {
+        return null;
+      }
+    }
+
+    async function ensureServiceWorkerReady() {
+      if (!("serviceWorker" in navigator)) {
+        throw new Error("Este navegador no soporta Service Workers.");
+      }
+      if (!swRegistrationPromise) {
+        swRegistrationPromise = navigator.serviceWorker.register("./sw.js");
+      }
+      await swRegistrationPromise;
+      return navigator.serviceWorker.ready;
+    }
+
+    async function postSupabaseRpc(rpcName, payload) {
+      const response = await fetch(`${baseUrl}/rest/v1/rpc/${rpcName}`, {
+        method: "POST",
+        headers: buildSupabaseHeaders(SUPABASE_PUBLISHABLE_KEY),
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(`Supabase RPC ${rpcName} falló (${response.status}): ${detail}`);
+      }
+      return true;
+    }
+
+    async function detectStatus() {
+      if (isIosOutsideStandalone()) {
+        return "ios_install";
+      }
+      if (!window.isSecureContext || !isBrowserSupported()) {
+        return "unsupported";
+      }
+      if (Notification.permission === "denied") {
+        return "blocked";
+      }
+
+      const registration = await getExistingRegistration();
+      if (!registration || !registration.pushManager) {
+        return "unsubscribed";
+      }
+
+      try {
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription && Notification.permission === "granted") {
+          return "subscribed";
+        }
+      } catch {
+        // Ignorar errores transitorios al inspeccionar suscripción
+      }
+      return "unsubscribed";
+    }
+
+    async function subscribe(areas) {
+      if (isIosOutsideStandalone()) {
+        return { status: "ios_install" };
+      }
+      if (!window.isSecureContext || !isBrowserSupported()) {
+        return { status: "unsupported" };
+      }
+
+      const permission = await Notification.requestPermission();
+      if (permission === "denied") {
+        return { status: "blocked" };
+      }
+      if (permission !== "granted") {
+        return { status: "dismissed" };
+      }
+
+      const registration = await ensureServiceWorkerReady();
+      let subscription = await registration.pushManager.getSubscription();
+      let createdNow = false;
+
+      if (!subscription) {
+        const applicationServerKey = urlBase64ToUint8Array(VAPID_PUBLIC_KEY);
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey,
+        });
+        createdNow = true;
+      }
+
+      const { endpoint, p256dh, auth } = extractSubscriptionData(subscription);
+      if (!endpoint || !p256dh || !auth) {
+        if (createdNow) {
+          await subscription.unsubscribe().catch(() => {});
+        }
+        throw new Error("La suscripción Web Push no devolvió claves completas.");
+      }
+
+      const safeAreas = Array.isArray(areas) ? areas : [];
+
+      try {
+        await postSupabaseRpc("register_push_subscription", {
+          p_endpoint: endpoint,
+          p_p256dh: p256dh,
+          p_auth: auth,
+          p_areas: safeAreas,
+        });
+      } catch (error) {
+        if (createdNow) {
+          await subscription.unsubscribe().catch(() => {});
+        }
+        throw error;
+      }
+
+      return { status: "subscribed" };
+    }
+
+    async function unsubscribe() {
+      const registration = await getExistingRegistration();
+      const subscription =
+        registration && registration.pushManager
+          ? await registration.pushManager.getSubscription()
+          : null;
+
+      const endpoint = subscription ? subscription.endpoint : "";
+
+      if (subscription) {
+        await subscription.unsubscribe();
+      }
+
+      if (endpoint) {
+        await postSupabaseRpc("unregister_push_subscription", {
+          p_endpoint: endpoint,
+        });
+      }
+
+      return { status: "unsubscribed" };
+    }
+
+    async function syncAreas(areas) {
+      if (!window.isSecureContext || !isBrowserSupported()) return;
+      if (Notification.permission !== "granted") return;
+
+      const registration = await getExistingRegistration();
+      if (!registration || !registration.pushManager) return;
+
+      const subscription = await registration.pushManager.getSubscription();
+      if (!subscription) return;
+
+      const { endpoint, p256dh, auth } = extractSubscriptionData(subscription);
+      if (!endpoint || !p256dh || !auth) return;
+
+      await postSupabaseRpc("register_push_subscription", {
+        p_endpoint: endpoint,
+        p_p256dh: p256dh,
+        p_auth: auth,
+        p_areas: Array.isArray(areas) ? areas : [],
+      });
+    }
+
+    return {
+      detectStatus,
+      subscribe,
+      unsubscribe,
+      syncAreas,
+    };
+  })();
+
+  function renderPushBanner() {
+    if (!els.pushPromoBanner) return;
+
+    const { status, busy, bannerDismissed } = state.push;
+    const shouldShow =
+      !bannerDismissed && (status === "unsubscribed" || status === "ios_install");
+
+    els.pushPromoBanner.classList.toggle("hidden", !shouldShow);
+    if (!shouldShow) return;
+
+    if (status === "ios_install") {
+      els.pushBannerTitle.textContent = "Activa alertas en tu iPhone";
+      els.pushBannerDesc.textContent =
+        "Usa Compartir → «Agregar a inicio» para habilitar avisos diarios.";
+      els.pushBannerEnableBtn.textContent = "Ver cómo";
+      els.pushBannerEnableBtn.disabled = false;
+    } else {
+      els.pushBannerTitle.textContent = "Recibe tu aviso diario";
+      els.pushBannerDesc.textContent =
+        "Te avisamos cada mañana cuando el nuevo lote agronómico esté listo.";
+      els.pushBannerEnableBtn.textContent = busy ? "Activando..." : "Activar";
+      els.pushBannerEnableBtn.disabled = busy;
+    }
+  }
+
+  function renderPushSettings() {
+    if (!els.pushStatusBadge || !els.pushStatusHelp || !els.pushToggleBtn) return;
+
+    const { status, busy } = state.push;
+    const badge = els.pushStatusBadge;
+    const help = els.pushStatusHelp;
+    const btn = els.pushToggleBtn;
+
+    badge.className = "push-status-pill";
+    btn.classList.remove("btn-primary", "btn-soft");
+
+    if (status === "checking") {
+      badge.classList.add("push-status-inactive");
+      badge.textContent = "Comprobando...";
+      help.textContent = "Verificando compatibilidad y estado de notificaciones en este dispositivo.";
+      btn.classList.add("btn-soft");
+      btn.textContent = "Comprobando...";
+      btn.disabled = true;
+      return;
+    }
+
+    if (status === "subscribed") {
+      badge.classList.add("push-status-active");
+      badge.textContent = "Activadas";
+      help.textContent =
+        "Recibirás un aviso diario en este dispositivo cuando se publique el nuevo lote de papers.";
+      btn.classList.add("btn-soft");
+      btn.textContent = busy ? "Desactivando..." : "Desactivar notificaciones";
+      btn.disabled = busy;
+      return;
+    }
+
+    if (status === "blocked") {
+      badge.classList.add("push-status-blocked");
+      badge.textContent = "Bloqueadas";
+      help.textContent =
+        "El navegador tiene bloqueadas las notificaciones para Agrexandria. Habilítalas desde los permisos del sitio y vuelve a intentarlo.";
+      btn.classList.add("btn-soft");
+      btn.textContent = "Notificaciones bloqueadas";
+      btn.disabled = true;
+      return;
+    }
+
+    if (status === "ios_install") {
+      badge.classList.add("push-status-ios");
+      badge.textContent = "Instala la app en iPhone para activar";
+      help.textContent =
+        "En Safari (iPhone/iPad), toca el botón Compartir y elige «Agregar a inicio». Luego abre Agrexandria desde tu pantalla de inicio para activar las alertas.";
+      btn.classList.add("btn-soft");
+      btn.textContent = "Agrega a inicio para activar";
+      btn.disabled = true;
+      return;
+    }
+
+    if (status === "unsupported") {
+      badge.classList.add("push-status-unsupported");
+      badge.textContent = "No compatible";
+      help.textContent =
+        "Este navegador o contexto no admite notificaciones Web Push (requiere HTTPS y un navegador moderno).";
+      btn.classList.add("btn-soft");
+      btn.textContent = "No disponible en este navegador";
+      btn.disabled = true;
+      return;
+    }
+
+    // Estado por defecto: "unsubscribed"
+    badge.classList.add("push-status-inactive");
+    badge.textContent = "Desactivadas";
+    help.textContent =
+      "Activa un aviso diario liviano para saber cuándo llegó el nuevo lote agronómico del día.";
+    btn.classList.add("btn-primary");
+    btn.textContent = busy ? "Activando..." : "Activar notificaciones";
+    btn.disabled = busy;
+  }
+
+  function renderPushUI() {
+    renderPushBanner();
+    renderPushSettings();
+  }
+
+  async function refreshPushStatus() {
+    try {
+      state.push.status = await pushHelper.detectStatus();
+    } catch {
+      state.push.status = "unsupported";
+    }
+    renderPushUI();
+  }
+
+  async function handlePushEnable() {
+    if (state.push.busy) return;
+    if (state.push.status === "ios_install") {
+      switchView("ajustes", true);
+      return;
+    }
+
+    state.push.busy = true;
+    renderPushUI();
+
+    try {
+      const areas = state.prefs && Array.isArray(state.prefs.areas) ? state.prefs.areas : [];
+      const result = await pushHelper.subscribe(areas);
+
+      if (result.status === "subscribed") {
+        state.push.status = "subscribed";
+        showToast("Alertas diarias activadas 🔔");
+      } else if (result.status === "blocked") {
+        state.push.status = "blocked";
+        showToast("Permiso bloqueado en el navegador");
+      } else if (result.status === "ios_install") {
+        state.push.status = "ios_install";
+        showToast("Agrega Agrexandria a inicio para activar alertas");
+      } else if (result.status === "unsupported") {
+        state.push.status = "unsupported";
+        showToast("Tu navegador no admite notificaciones push");
+      } else {
+        state.push.status = "unsubscribed";
+        showToast("No se otorgó permiso para notificaciones");
+      }
+    } catch {
+      await refreshPushStatus();
+      showToast("No se pudieron activar las alertas. Intenta de nuevo.");
+    } finally {
+      state.push.busy = false;
+      renderPushUI();
+    }
+  }
+
+  async function handlePushDisable() {
+    if (state.push.busy) return;
+
+    state.push.busy = true;
+    renderPushUI();
+
+    try {
+      await pushHelper.unsubscribe();
+      state.push.status = "unsubscribed";
+      showToast("Alertas diarias desactivadas");
+    } catch {
+      await refreshPushStatus();
+      showToast("Se desactivó en este dispositivo; verifica tu conexión.");
+    } finally {
+      state.push.busy = false;
+      renderPushUI();
+    }
+  }
+
+  function handlePushToggle() {
+    if (state.push.status === "subscribed") {
+      handlePushDisable();
+    } else if (state.push.status === "unsubscribed") {
+      handlePushEnable();
+    }
+  }
+
+  function dismissPushBanner() {
+    state.push.bannerDismissed = true;
+    safeStorageSet(STORAGE_KEYS.PUSH_BANNER_DISMISSED, "1");
+    renderPushBanner();
   }
 
   /* ========================================================================
@@ -2057,6 +2529,17 @@
       state.exploreSelectedCard = null;
       switchView("explorar", true);
     });
+
+    // Banner discreto y controles de notificaciones Web Push
+    if (els.pushBannerEnableBtn) {
+      els.pushBannerEnableBtn.addEventListener("click", handlePushEnable);
+    }
+    if (els.pushBannerDismissBtn) {
+      els.pushBannerDismissBtn.addEventListener("click", dismissPushBanner);
+    }
+    if (els.pushToggleBtn) {
+      els.pushToggleBtn.addEventListener("click", handlePushToggle);
+    }
 
     // Delegación en tarjetas protagonistas (Hoy + Explorar detalle)
     els.cardStage.addEventListener("click", handleCardStageClick);
@@ -2213,6 +2696,12 @@
       }
     });
 
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && !state.push.busy) {
+        refreshPushStatus();
+      }
+    });
+
     attachSwipeHandlers();
   }
 
@@ -2221,11 +2710,24 @@
       "serviceWorker" in navigator &&
       (window.location.protocol === "https:" || window.location.protocol === "http:")
     ) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {
-          // Registro silencioso si el entorno local restringe Service Workers
-        });
-      });
+      const startRegister = () => {
+        swRegistrationPromise = navigator.serviceWorker
+          .register("./sw.js")
+          .then((reg) => {
+            refreshPushStatus();
+            return reg;
+          })
+          .catch(() => {
+            swRegistrationPromise = null;
+            return null;
+          });
+      };
+
+      if (document.readyState === "complete") {
+        startRegister();
+      } else {
+        window.addEventListener("load", startRegister, { once: true });
+      }
     }
   }
 
@@ -2236,9 +2738,11 @@
     state.needsAreaMigration = prefState.needsMigration;
     state.migratedAreas = prefState.migratedAreas;
     state.migratedCrops = prefState.migratedCrops;
+    state.push.bannerDismissed = safeStorageGet(STORAGE_KEYS.PUSH_BANNER_DISMISSED) === "1";
     loadIdeas();
     bindEvents();
     registerServiceWorker();
+    refreshPushStatus();
     loadTodayBatch();
   }
 

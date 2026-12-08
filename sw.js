@@ -1,4 +1,4 @@
-const CACHE_VERSION = "agrexandria-v2";
+const CACHE_VERSION = "agrexandria-v3";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -82,5 +82,98 @@ self.addEventListener("fetch", (event) => {
 
       return cachedResponse || fetchPromise;
     })
+  );
+});
+
+self.addEventListener("push", (event) => {
+  const defaultPayload = {
+    title: "Agrexandria · Nuevos papers de hoy",
+    body: "Ya está listo el nuevo lote diario de agronomía para leer en menos de 2 minutos.",
+    url: "./",
+  };
+
+  let payload = { ...defaultPayload };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === "object") {
+        payload = {
+          title:
+            typeof parsed.title === "string" && parsed.title.trim()
+              ? parsed.title.trim()
+              : defaultPayload.title,
+          body:
+            typeof parsed.body === "string" && parsed.body.trim()
+              ? parsed.body.trim()
+              : defaultPayload.body,
+          url:
+            typeof parsed.url === "string" && parsed.url.trim()
+              ? parsed.url.trim()
+              : defaultPayload.url,
+        };
+      }
+    } catch {
+      try {
+        const text = event.data.text();
+        if (text && text.trim()) {
+          payload.body = text.trim();
+        }
+      } catch {
+        // Mantiene el payload por defecto si el cuerpo no se puede leer
+      }
+    }
+  }
+
+  const options = {
+    body: payload.body,
+    icon: "./assets/icon.svg",
+    badge: "./assets/icon.svg",
+    data: {
+      url: payload.url || "./",
+    },
+  };
+
+  event.waitUntil(self.registration.showNotification(payload.title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+
+  const rawUrl = event.notification?.data?.url || "./";
+  let targetUrl = self.registration.scope;
+  try {
+    targetUrl = new URL(rawUrl, self.registration.scope).href;
+  } catch {
+    targetUrl = self.registration.scope;
+  }
+
+  event.waitUntil(
+    self.clients
+      .matchAll({ type: "window", includeUncontrolled: true })
+      .then((windowClients) => {
+        const targetOrigin = new URL(targetUrl).origin;
+        const scopePrefix = self.registration.scope;
+
+        const existingClient =
+          windowClients.find((client) => client.url && client.url.startsWith(scopePrefix)) ||
+          windowClients.find((client) => {
+            try {
+              return new URL(client.url).origin === targetOrigin;
+            } catch {
+              return false;
+            }
+          });
+
+        if (existingClient && "focus" in existingClient) {
+          return existingClient.focus();
+        }
+
+        if (self.clients.openWindow) {
+          return self.clients.openWindow(targetUrl);
+        }
+
+        return undefined;
+      })
   );
 });

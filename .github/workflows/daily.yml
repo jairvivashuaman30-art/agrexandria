@@ -59,3 +59,12 @@ jobs:
           FECHA=$(date -u +"%Y-%m-%d")
           git commit -m "chore(data): actualizar lote diario ${FECHA}"
           git push origin HEAD:main
+
+      - name: Enviar notificaciones Web Push diarias
+        continue-on-error: true
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_EMAIL: ${{ secrets.VAPID_EMAIL }}
+        run: python scripts/send_push.py

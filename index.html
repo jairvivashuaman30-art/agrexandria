@@ -195,6 +195,40 @@
 
         <!-- Vista 1: HOY (dosis ligera de 3 tarjetas) -->
         <section class="app-view hidden" id="view-hoy" aria-label="Lectura de hoy">
+          <!-- Banner discreto y descartable para activar alertas diarias -->
+          <div
+            class="push-banner hidden"
+            id="push-promo-banner"
+            role="region"
+            aria-label="Alertas diarias"
+          >
+            <div class="push-banner-content">
+              <span class="push-banner-icon" aria-hidden="true">🔔</span>
+              <div class="push-banner-text">
+                <strong class="push-banner-title" id="push-banner-title">
+                  Recibe tu aviso diario
+                </strong>
+                <p class="push-banner-desc" id="push-banner-desc">
+                  Te avisamos cada mañana cuando el nuevo lote agronómico esté listo.
+                </p>
+              </div>
+            </div>
+            <div class="push-banner-actions">
+              <button type="button" class="btn btn-primary btn-xs" id="push-banner-enable-btn">
+                Activar
+              </button>
+              <button
+                type="button"
+                class="push-banner-dismiss"
+                id="push-banner-dismiss-btn"
+                aria-label="Descartar aviso de alertas diarias"
+                title="Ahora no"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
           <div class="progress-panel" id="daily-progress-panel">
             <div class="progress-meta">
               <span class="progress-label" id="progress-label">1 de 3 · Lectura de hoy</span>
@@ -398,6 +432,22 @@
 
               <button type="button" class="btn btn-primary btn-block" id="edit-prefs-btn">
                 Cambiar áreas y cultivos
+              </button>
+            </article>
+
+            <article class="settings-card" id="settings-push-card">
+              <div class="settings-card-header-row">
+                <h3 class="settings-card-title mb-0">🔔 Alertas diarias</h3>
+                <span class="push-status-pill push-status-inactive" id="push-status-badge">
+                  Desactivadas
+                </span>
+              </div>
+              <p class="settings-help" id="push-status-help">
+                Recibe una notificación diaria en este dispositivo cuando esté listo el nuevo lote
+                de artículos agronómicos.
+              </p>
+              <button type="button" class="btn btn-primary btn-block" id="push-toggle-btn">
+                Activar notificaciones
               </button>
             </article>
 

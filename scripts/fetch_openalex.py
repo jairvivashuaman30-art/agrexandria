@@ -95,6 +95,32 @@ _COMPILED_BLACKLIST: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
     for label, pattern in CAPA2_BLACKLIST_TERMS
 )
 
+# Códigos ISO-2 de países de Latinoamérica para clasificación regional (es_latam).
+LATAM_COUNTRY_CODES: frozenset[str] = frozenset(
+    {
+        "PE",
+        "CO",
+        "MX",
+        "CL",
+        "AR",
+        "BR",
+        "EC",
+        "BO",
+        "UY",
+        "PY",
+        "VE",
+        "CR",
+        "PA",
+        "GT",
+        "HN",
+        "SV",
+        "NI",
+        "DO",
+        "CU",
+        "PR",
+    }
+)
+
 # Campos mínimos necesarios para mantener respuestas ligeras y rápidas.
 OPENALEX_SELECT_FIELDS = ",".join(
     [
@@ -104,9 +130,11 @@ OPENALEX_SELECT_FIELDS = ",".join(
         "display_name",
         "publication_year",
         "publication_date",
+        "language",
         "authorships",
         "primary_location",
         "best_oa_location",
+        "locations",
         "open_access",
         "abstract_inverted_index",
         "primary_topic",
@@ -580,6 +608,78 @@ def extract_journal_name(work: dict[str, Any]) -> str:
     return "No disponible"
 
 
+def extract_pdf_url(work: dict[str, Any]) -> str:
+    """Obtiene el enlace directo al PDF desde best_oa_location o locations."""
+    best_oa = work.get("best_oa_location") or {}
+    best_pdf = best_oa.get("pdf_url")
+    if is_valid_http_url(best_pdf):
+        return best_pdf.strip()  # type: ignore[union-attr]
+
+    for location in work.get("locations") or []:
+        if not isinstance(location, dict):
+            continue
+        loc_pdf = location.get("pdf_url")
+        if is_valid_http_url(loc_pdf):
+            return loc_pdf.strip()  # type: ignore[union-attr]
+
+    primary_pdf = (work.get("primary_location") or {}).get("pdf_url")
+    if is_valid_http_url(primary_pdf):
+        return primary_pdf.strip()  # type: ignore[union-attr]
+
+    return ""
+
+
+def extract_license(work: dict[str, Any]) -> str:
+    """Obtiene la licencia abierta desde best_oa_location o primary_location."""
+    for loc_key in ("best_oa_location", "primary_location"):
+        location = work.get(loc_key) or {}
+        raw_license = location.get("license")
+        if isinstance(raw_license, str) and raw_license.strip():
+            return raw_license.strip().lower()
+    return ""
+
+
+def extract_language(work: dict[str, Any]) -> str:
+    """Extrae el código de idioma del artículo (o cadena vacía si no consta)."""
+    raw_lang = work.get("language")
+    if isinstance(raw_lang, str):
+        return raw_lang.strip().lower()
+    return ""
+
+
+def extract_countries(work: dict[str, Any]) -> list[str]:
+    """Extrae códigos ISO-2 deduplicados de país en mayúsculas desde authorships."""
+    countries: list[str] = []
+    seen: set[str] = set()
+
+    for entry in work.get("authorships") or []:
+        if not isinstance(entry, dict):
+            continue
+
+        for raw_code in entry.get("countries") or []:
+            code = str(raw_code or "").strip().upper()
+            if len(code) == 2 and code.isalpha() and code not in seen:
+                countries.append(code)
+                seen.add(code)
+
+        for institution in entry.get("institutions") or []:
+            if not isinstance(institution, dict):
+                continue
+            code = str(institution.get("country_code") or "").strip().upper()
+            if len(code) == 2 and code.isalpha() and code not in seen:
+                countries.append(code)
+                seen.add(code)
+
+    return countries
+
+
+def is_latam_work(idioma: str, paises: list[str]) -> bool:
+    """Retorna True si el artículo está en español o incluye autores de Latinoamérica."""
+    if idioma.strip().lower() == "es":
+        return True
+    return any(code in LATAM_COUNTRY_CODES for code in paises)
+
+
 def build_filter_string(
     area_cfg: dict[str, Any],
     from_date: str,
@@ -675,6 +775,11 @@ def parse_valid_work(
 
     primary_source = (work.get("primary_location") or {}).get("source") or {}
     doi = (work.get("doi") or "").strip() or "No disponible"
+    url_pdf = extract_pdf_url(work)
+    licencia = extract_license(work)
+    idioma = extract_language(work)
+    paises = extract_countries(work)
+    es_latam = is_latam_work(idioma, paises)
 
     return {
         "openalex_id": work.get("id", ""),
@@ -687,6 +792,11 @@ def parse_valid_work(
         "autores": extract_main_authors(work),
         "doi": doi,
         "enlace_abierto": oa_url,
+        "url_pdf": url_pdf,
+        "licencia": licencia,
+        "idioma": idioma,
+        "paises": paises,
+        "es_latam": es_latam,
         "abstract": abstract,
         "is_in_doaj": bool(primary_source.get("is_in_doaj")),
         "fallback_sin_doaj": used_doaj_fallback,
@@ -892,6 +1002,14 @@ def print_articles_report(articles: list[dict[str, Any]]) -> None:
         print(f"     Autores:           {art['autores']}")
         print(f"     DOI:               {art['doi']}")
         print(f"     Enlace abierto:    {art['enlace_abierto']}")
+        print(f"     PDF directo:       {art.get('url_pdf') or 'No disponible'}")
+        print(
+            f"     Licencia / Idioma: {art.get('licencia') or 'No consta'} / "
+            f"{art.get('idioma') or 'No consta'}"
+        )
+        paises_str = ", ".join(art.get("paises") or []) or "No consta"
+        latam_str = "Sí" if art.get("es_latam") else "No"
+        print(f"     Países / LATAM:    {paises_str} [LATAM: {latam_str}]")
         print(f"     Abstract (300 c.): {abstract_preview}")
 
     print(f"\n{separator}")

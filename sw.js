@@ -1,4 +1,4 @@
-const CACHE_VERSION = "agrexandria-v3";
+const CACHE_VERSION = "agrexandria-v4";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -9,6 +9,8 @@ const APP_SHELL_ASSETS = [
   "./app.js",
   "./manifest.webmanifest",
   "./assets/icon.svg",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -38,9 +40,14 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first para ./data/hoy.json (y cualquier JSON bajo data/)
-  // Así siempre muestra el lote más reciente cuando hay conexión.
-  if (url.pathname.endsWith("/data/hoy.json") || url.pathname.includes("/data/")) {
+  // Network-first para ./data/hoy.json, ./data/indice.json y ./data/archivo/*.json
+  // Así siempre muestra el lote e índice más recientes cuando hay conexión.
+  if (
+    url.pathname.endsWith("/data/hoy.json") ||
+    url.pathname.endsWith("/data/indice.json") ||
+    url.pathname.includes("/data/archivo/") ||
+    url.pathname.includes("/data/")
+  ) {
     event.respondWith(
       fetch(request)
         .then((networkResponse) => {
@@ -55,7 +62,7 @@ self.addEventListener("fetch", (event) => {
             (cached) =>
               cached ||
               new Response(
-                JSON.stringify({ error: "Sin conexión y sin lote guardado en caché." }),
+                JSON.stringify({ error: "Sin conexión y sin datos guardados en caché." }),
                 {
                   status: 503,
                   headers: { "Content-Type": "application/json; charset=utf-8" },
@@ -69,7 +76,7 @@ self.addEventListener("fetch", (event) => {
 
   // Cache-first con actualización en segundo plano para el shell de la app.
   event.respondWith(
-    caches.match(request).then((cachedResponse) => {
+    caches.match(request, { ignoreSearch: request.mode === "navigate" }).then((cachedResponse) => {
       const fetchPromise = fetch(request)
         .then((networkResponse) => {
           if (networkResponse && networkResponse.ok) {
@@ -127,8 +134,8 @@ self.addEventListener("push", (event) => {
 
   const options = {
     body: payload.body,
-    icon: "./assets/icon.svg",
-    badge: "./assets/icon.svg",
+    icon: "./assets/icon-192.png",
+    badge: "./assets/icon-192.png",
     data: {
       url: payload.url || "./",
     },

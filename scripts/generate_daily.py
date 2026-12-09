@@ -41,6 +41,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from scripts.build_index import INDICE_PATH, build_index  # noqa: E402
 from scripts.fetch_openalex import (  # noqa: E402
     AGRONOMY_AREAS,
     build_http_session,
@@ -552,7 +553,7 @@ def generate_batch_with_gemini(
 
 
 def build_combined_card(article: dict[str, Any], gemini_card: TarjetaGemini) -> dict[str, Any]:
-    """Combina los metadatos reales de OpenAlex con los campos v1 + v2 de Gemini."""
+    """Combina los metadatos reales de OpenAlex (v1-v3) con los campos de Gemini."""
     return {
         # Metadatos reales de OpenAlex
         "id_openalex": article["openalex_id"],
@@ -563,6 +564,11 @@ def build_combined_card(article: dict[str, Any], gemini_card: TarjetaGemini) -> 
         "autores": article["autores"],
         "doi": article["doi"],
         "enlace_abierto": article["enlace_abierto"],
+        "url_pdf": article.get("url_pdf", ""),
+        "licencia": article.get("licencia", ""),
+        "idioma": article.get("idioma", ""),
+        "paises": list(article.get("paises") or []),
+        "es_latam": bool(article.get("es_latam", False)),
         "abstract_original": article["abstract"],
         "en_doaj": bool(article["is_in_doaj"]),
         # Campos estructurados generados por Gemini (v1 + v2)
@@ -807,6 +813,7 @@ def main() -> None:
             )
 
     # Paso 3: Guardar JSON del día, copia histórica y actualizar historial si hubo éxito.
+    index_summary: dict[str, Any] | None = None
     if tarjetas:
         daily_payload = {
             "fecha_generacion": today_str,
@@ -818,6 +825,9 @@ def main() -> None:
 
         updated_history = history_entries + new_history_entries
         save_json_file(HISTORIAL_PATH, updated_history)
+
+        if not args.prueba:
+            index_summary = build_index(archive_dir=ARCHIVE_DIR, output_path=INDICE_PATH)
     else:
         archive_path = None
         print(
@@ -863,6 +873,17 @@ def main() -> None:
             f"  - {HISTORIAL_PATH.relative_to(PROJECT_ROOT)} "
             f"(+{len(new_history_entries)} nuevos registros)"
         )
+        if index_summary is not None:
+            print(
+                f"  - {INDICE_PATH.relative_to(PROJECT_ROOT)} "
+                f"({index_summary['total_articulos']} artículos en "
+                f"{index_summary['dias_leidos']} días, {index_summary['tamano_kb']:.1f} KB)"
+            )
+        elif args.prueba:
+            print(
+                f"  - {INDICE_PATH.relative_to(PROJECT_ROOT)} "
+                "(sin modificar en modo --prueba)"
+            )
     print(sep)
 
 

@@ -11,9 +11,9 @@
 
 ---
 
-## v2 — Agrexandria: Calidad editorial, cobertura ampliada y escala *(En progreso)*
+## v2 — Agrexandria: Calidad editorial, cobertura ampliada y escala *(Completada)*
 
-### v2.0 — Parte A: Motor de extracción, blindaje anti-ruido y batching
+### v2.0 — Parte A: Motor de extracción, blindaje anti-ruido y batching *(Completada)*
 - **Rebranding a Agrexandria**: nueva identidad para la plataforma y su arquitectura de curación científica.
 - **Blindaje anti-ruido de 3 capas** para eliminar intrusos de veterinaria, zootecnia/ciencia animal, medicina humana o ciencias acuáticas:
   1. **Capa 1 (OpenAlex)**: exigencia estricta de tema/subcampo agronómico en `primary_topic` y exclusión explícita de campos/subcampos de Veterinaria, Ciencia Animal/Zootecnia, Medicina y Ciencias Acuáticas.
@@ -38,19 +38,27 @@
 - **Lote diario de 60 tarjetas con batching**: 4 tarjetas válidas por área procesadas en lotes de 5 artículos por llamada a Gemini (~12 llamadas diarias, respetando la cuota gratuita), incorporando `tipo_estudio`, `entorno_ensayo` y `microtemas`.
 - **Automatización optimizada**: ejecución programada fuera de la hora en punto (`17 9 * * *`, 04:17 AM hora de Lima) y acciones actualizadas a Node 24.
 
-### v2.0 — Parte B: Interfaz Agrexandria
+### v2.0 — Parte B: Interfaz Agrexandria *(Completada)*
 - Rebranding visual a **Agrexandria**, soporte para las 15 áreas desdobladas y nuevos filtros por `tipo_estudio`, `entorno_ensayo` y `microtemas`.
 
-### v2.1 — Notificaciones push
-- Integración de **notificaciones push con OneSignal** para avisar cuando el lote diario esté listo y destacar lecturas clave según preferencias de área.
+### v2.1 — Notificaciones Web Push nativas con Supabase *(Completada)*
+- Implementación de **Web Push nativo con VAPID + Supabase + GitHub Actions** (`scripts/send_push.py` y `sw.js`), con almacenamiento de suscripciones y preferencias de área en Supabase y limpieza automática de suscripciones expiradas (404/410).
 
 ---
 
-## v3 — Flujo de estudio, archivo vivo y accesibilidad
-- **Embudo mensual**: selección de *favoritos de la semana* y curación de *finalistas de tesis* para transformar la lectura diaria en marco teórico accionable.
-- **Buscador histórico acumulado**: búsqueda rápida por texto, cultivo, área, microtema y entorno sobre todo el histórico de tarjetas generadas.
-- **Citas APA y BibTeX**: copiado y exportación en un clic para gestores bibliográficos (Zotero, Mendeley, LaTeX).
-- **Modo audio**: síntesis de voz optimizada para escuchar el resumen técnico del día en campo o en traslado.
+## v3 — Flujo de estudio, archivo vivo y accesibilidad *(Completada)*
+
+### v3.0 — Parte A: Metadatos enriquecidos, índice histórico y mejoras PWA *(Completada)*
+- **Metadatos enriquecidos de OpenAlex (sin llamadas extra)**: extracción y guardado de `url_pdf` (enlace directo al PDF), `licencia`, `idioma`, `paises` (ISO-2 deduplicados) y bandera regional `es_latam` en cada tarjeta diaria y archivada.
+- **Índice histórico acumulado ligero (`data/indice.json`)**: generado automáticamente tras cada lote diario mediante `scripts/build_index.py`, deduplicado por `id_openalex`/`doi`, compatible con esquemas históricos v1/v2/v3 y optimizado para carga rápida en navegador.
+- **Íconos PNG para PWA y notificaciones Android**: generación de `assets/icon-192.png` y `assets/icon-512.png` desde `assets/icon.svg`, registrados en `manifest.webmanifest` y usados por `sw.js` en las notificaciones Web Push.
+
+### v3.0 — Parte B: Interfaz de archivo vivo, estudio, audio y apariencia *(Completada)*
+- **Estudio de Apariencia**: 4 estilos (`botanico`, `cientifico`, `neon`, `espacial`), selector Claro/Oscuro, 4 tipografías (`moderna`, `editorial`, `amigable`, `tecnica`) y 5 fondos ambientales CSS/SVG puros (`liso`, `galaxia`, `cuadricula`, `botanico`, `aura`) con alto contraste AA/AAA y vista previa instantánea.
+- **Buscador histórico acumulado en Explorar**: conmutador `Hoy` vs. `Histórico` con carga bajo demanda de `data/indice.json` y `data/archivo/<fecha>.json`, filtros combinables de 1 toque (`Solo Campo`, `LatAm`, `PDF directo`, `CC-BY`, tipo de estudio, área y microtemas).
+- **Embudo de estudio con Radar y Comparador**: migración automática de ideas previas a 3 etapas (*Guardados* → *Favoritos de la semana* → *Finalistas de tesis*), comparador lado a lado (2-3 artículos), radar agronómico semanal, exportación en bloque `.bib`, `.ris`, `.md` y respaldo completo `.json`.
+- **Hoja rápida Compartir / Citar y enlaces directos (`?paper=...&fecha=...`)**: citas APA (7ª ed.) y BibTeX en 1 toque, compartir por WhatsApp y generación de tarjeta visual PNG (1080×1350) en HTML5 `<canvas>`.
+- **Modo audio (Web Speech API)** y **aprendizaje local**: mini reproductor flotante (Play/Pausa, 1x/1.25x/1.5x, siguiente ficha) y botones discretos *Me sirvió / Menos de esto* para ajustar pesos locales del motor 2+1.
 
 ---
 

@@ -1,5 +1,11 @@
 <!DOCTYPE html>
-<html lang="es">
+<html
+  lang="es"
+  data-theme="botanico"
+  data-mode="light"
+  data-font="moderna"
+  data-bg="liso"
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -12,12 +18,13 @@
 
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
-    <link rel="apple-touch-icon" href="./assets/icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png" />
+    <link rel="apple-touch-icon" href="./assets/icon-192.png" />
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;700&family=IBM+Plex+Sans:wght@400;600;700&family=Inter:wght@400;500;600;700&family=Lora:wght@400;600;700&family=Newsreader:opsz,wght@6..72,600;6..72,700&family=Nunito:wght@500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
@@ -47,8 +54,8 @@
             type="button"
             class="icon-pill-btn"
             id="theme-toggle-btn"
-            aria-label="Cambiar entre modo claro y modo oscuro suave"
-            title="Cambiar tema"
+            aria-label="Cambiar entre modo claro y modo oscuro"
+            title="Cambiar modo visual"
           >
             <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
           </button>
@@ -107,9 +114,9 @@
             <div class="migration-banner hidden" id="migration-banner" role="status">
               <span class="migration-icon" aria-hidden="true">🌿</span>
               <div>
-                <strong>¡Bienvenido a Agrexandria v2!</strong> Ampliamos el catálogo a
-                <strong>15 áreas especializadas</strong>. Tu Banco de ideas se conservó
-                intacto; solo vuelve a elegir tus 3 áreas favoritas.
+                <strong>¡Bienvenido a Agrexandria v3!</strong> Ampliamos el catálogo a
+                <strong>15 áreas especializadas</strong>. Tu Embudo e ideas se conservaron
+                intactas; solo vuelve a elegir tus 3 áreas favoritas.
               </div>
             </div>
 
@@ -121,7 +128,7 @@
               <p class="onboarding-subtitle">
                 En <strong>Hoy</strong> recibirás <strong>2 papers</strong> a tu medida y
                 <strong>1 descubrimiento</strong> fuera de tu zona; y en <strong>Explorar</strong>
-                tendrás todo el lote diario.
+                tendrás todo el lote diario y el archivo histórico.
               </p>
 
               <div class="selection-counter-row">
@@ -187,13 +194,13 @@
 
             <p class="local-storage-note">
               <span aria-hidden="true">🔒</span>
-              Tus preferencias y tu banco de ideas se guardan únicamente en este
+              Tus preferencias, embudo y notas se guardan únicamente en este
               dispositivo/navegador.
             </p>
           </div>
         </section>
 
-        <!-- Vista 1: HOY (dosis ligera de 3 tarjetas) -->
+        <!-- Vista 1: HOY (dosis libre de 3 tarjetas, sin barras de progreso tipo Stories) -->
         <section class="app-view hidden" id="view-hoy" aria-label="Lectura de hoy">
           <!-- Banner discreto y descartable para activar alertas diarias -->
           <div
@@ -229,23 +236,13 @@
             </div>
           </div>
 
-          <div class="progress-panel" id="daily-progress-panel">
-            <div class="progress-meta">
-              <span class="progress-label" id="progress-label">1 de 3 · Lectura de hoy</span>
-              <span class="progress-readtime">⏱️ &lt; 2 min</span>
-            </div>
-            <div
-              class="progress-track"
-              role="progressbar"
-              aria-valuemin="1"
-              aria-valuemax="3"
-              aria-valuenow="1"
-              id="progress-track"
-            >
-              <div class="progress-fill" id="progress-fill"></div>
+          <div class="daily-header-panel" id="daily-header-panel">
+            <div class="daily-header-meta">
+              <span class="daily-label" id="daily-label">1 de 3 · Selección de hoy</span>
+              <span class="daily-readtime">⏱️ &lt; 2 min</span>
             </div>
 
-            <!-- Pestañas Paper 1, Paper 2, Sorpresa -->
+            <!-- Selector libre: Paper 1, Paper 2, Sorpresa -->
             <div
               class="card-tabs"
               id="daily-tabs"
@@ -275,13 +272,13 @@
           </div>
         </section>
 
-        <!-- Vista 2: EXPLORAR (lote completo de hasta 60 tarjetas con filtros combinables) -->
-        <section class="app-view hidden" id="view-explorar" aria-label="Explorar lote del día">
+        <!-- Vista 2: EXPLORAR UNIFICADA (Hoy vs. Histórico acumulado) -->
+        <section class="app-view hidden" id="view-explorar" aria-label="Explorar artículos">
           <!-- Modo lista + filtros -->
           <div id="explore-browse-panel">
             <div class="view-header view-header-row">
               <div>
-                <h2 class="view-title">Explorar lote</h2>
+                <h2 class="view-title">Explorar</h2>
                 <p class="view-subtitle" id="explore-count-label">
                   Cargando artículos de hoy...
                 </p>
@@ -292,6 +289,35 @@
                 id="explore-clear-filters-btn"
               >
                 Limpiar filtros
+              </button>
+            </div>
+
+            <!-- Selector pastilla: Hoy (60) | Histórico -->
+            <div
+              class="segmented-control explore-scope-switch"
+              id="explore-scope-switch"
+              role="tablist"
+              aria-label="Fuente de artículos"
+            >
+              <button
+                type="button"
+                class="segmented-btn active"
+                role="tab"
+                aria-selected="true"
+                data-explore-scope="hoy"
+                id="explore-scope-hoy-btn"
+              >
+                Hoy (0)
+              </button>
+              <button
+                type="button"
+                class="segmented-btn"
+                role="tab"
+                aria-selected="false"
+                data-explore-scope="historico"
+                id="explore-scope-hist-btn"
+              >
+                Histórico
               </button>
             </div>
 
@@ -324,7 +350,18 @@
                 </div>
               </div>
 
-              <!-- Filtro rápido por Entorno de ensayo -->
+              <!-- Fila horizontal de filtros rápidos combinables de 1 toque -->
+              <div class="filter-field">
+                <span class="filter-field-label">Filtros rápidos (combinables)</span>
+                <div
+                  class="chip-scroll-row"
+                  id="explore-quick-filters"
+                  role="group"
+                  aria-label="Filtros rápidos combinables"
+                ></div>
+              </div>
+
+              <!-- Entorno de ensayo (desplegable/chips) -->
               <div class="filter-field">
                 <span class="filter-field-label">Entorno de ensayo</span>
                 <div
@@ -332,17 +369,6 @@
                   id="explore-env-filters"
                   role="group"
                   aria-label="Filtrar por entorno de ensayo"
-                ></div>
-              </div>
-
-              <!-- Filtro rápido por Tipo de estudio -->
-              <div class="filter-field">
-                <span class="filter-field-label">Tipo de estudio</span>
-                <div
-                  class="chip-scroll-row"
-                  id="explore-study-filters"
-                  role="group"
-                  aria-label="Filtrar por tipo de estudio"
                 ></div>
               </div>
             </div>
@@ -356,6 +382,12 @@
             </div>
 
             <div class="explorer-list" id="explore-list"></div>
+
+            <div class="load-more-wrap hidden" id="explore-load-more-wrap">
+              <button type="button" class="btn btn-soft btn-block" id="explore-load-more-btn">
+                Mostrar más artículos
+              </button>
+            </div>
           </div>
 
           <!-- Modo lectura de tarjeta individual abierta desde Explorar -->
@@ -371,17 +403,85 @@
           </div>
         </section>
 
-        <!-- Vista 3: BANCO DE IDEAS -->
-        <section class="app-view hidden" id="view-ideas" aria-label="Banco de ideas">
+        <!-- Vista 3: EMBUDO (evolución del Banco de ideas + Radar + Comparador + Exportación) -->
+        <section class="app-view hidden" id="view-embudo" aria-label="Embudo de estudio">
           <div class="view-header">
             <div>
-              <h2 class="view-title">Banco de ideas</h2>
+              <h2 class="view-title">Embudo de estudio</h2>
               <p class="view-subtitle" id="ideas-subtitle">
-                Tus notas rápidas vinculadas a artículos científicos.
+                Curación de lecturas: Guardados → Favoritos → Finalistas de tesis.
               </p>
             </div>
           </div>
 
+          <!-- Radar agronómico compacto -->
+          <article class="radar-card" id="radar-card" aria-label="Radar agronómico personal">
+            <div class="radar-top">
+              <div>
+                <h3 class="radar-title">📊 Radar agronómico</h3>
+                <p class="radar-streak-text" id="radar-streak-text">
+                  Empieza a leer hoy para activar tu racha semanal.
+                </p>
+              </div>
+              <span class="radar-streak-pill" id="radar-streak-pill">0 / 7 días</span>
+            </div>
+            <div class="radar-week-dots" id="radar-week-dots" aria-hidden="true"></div>
+            <div class="radar-areas" id="radar-areas"></div>
+          </article>
+
+          <!-- Pestañas de 3 etapas del Embudo -->
+          <div
+            class="funnel-stages-bar"
+            id="funnel-stages-bar"
+            role="tablist"
+            aria-label="Etapas del embudo"
+          >
+            <button
+              type="button"
+              class="funnel-stage-tab active"
+              role="tab"
+              aria-selected="true"
+              data-funnel-stage="guardado"
+            >
+              <span class="funnel-stage-label">📥 Guardados</span>
+              <span class="funnel-stage-count" id="funnel-count-guardado">0</span>
+            </button>
+            <button
+              type="button"
+              class="funnel-stage-tab"
+              role="tab"
+              aria-selected="false"
+              data-funnel-stage="favorito"
+            >
+              <span class="funnel-stage-label">⭐ Favoritos</span>
+              <span class="funnel-stage-count" id="funnel-count-favorito">0</span>
+            </button>
+            <button
+              type="button"
+              class="funnel-stage-tab"
+              role="tab"
+              aria-selected="false"
+              data-funnel-stage="finalista"
+            >
+              <span class="funnel-stage-label">🎓 Finalistas</span>
+              <span class="funnel-stage-count" id="funnel-count-finalista">0</span>
+            </button>
+          </div>
+
+          <!-- Barra de comparador lado a lado (visible al marcar 1-3 papers) -->
+          <div class="compare-bar hidden" id="compare-bar" role="region" aria-label="Comparador">
+            <span class="compare-bar-text" id="compare-bar-text">0 seleccionados</span>
+            <div class="compare-bar-actions">
+              <button type="button" class="btn btn-soft btn-xs" id="compare-clear-btn">
+                Limpiar
+              </button>
+              <button type="button" class="btn btn-primary btn-xs" id="compare-open-btn" disabled>
+                ⚖️ Comparar
+              </button>
+            </div>
+          </div>
+
+          <!-- Buscador y acciones de exportación bibliográfica / respaldo -->
           <div class="ideas-toolbar">
             <div class="search-wrap">
               <span class="search-icon" aria-hidden="true">🔎</span>
@@ -389,34 +489,249 @@
                 type="search"
                 id="ideas-search-input"
                 class="search-input"
-                placeholder="Buscar por nota, título, área, cultivo o microtema..."
+                placeholder="Buscar en tu embudo por nota, título, área o cultivo..."
                 autocomplete="off"
               />
             </div>
 
-            <div class="ideas-export-row">
+            <div class="funnel-export-grid">
+              <button type="button" class="btn btn-soft btn-sm" id="export-bib-btn">
+                📚 Exportar .bib
+              </button>
+              <button type="button" class="btn btn-soft btn-sm" id="export-ris-btn">
+                🗂️ Exportar .ris
+              </button>
               <button type="button" class="btn btn-soft btn-sm" id="copy-ideas-btn">
-                📋 Copiar Markdown
+                📋 Copiar .md
               </button>
               <button type="button" class="btn btn-soft btn-sm" id="export-ideas-btn">
                 ⬇️ Exportar .md
               </button>
+            </div>
+
+            <div class="backup-row">
+              <button type="button" class="btn btn-soft btn-xs" id="export-backup-btn">
+                💾 Respaldo .json
+              </button>
+              <button type="button" class="btn btn-soft btn-xs" id="import-backup-btn">
+                📂 Importar .json
+              </button>
+              <input
+                type="file"
+                id="import-backup-input"
+                accept="application/json,.json"
+                class="hidden"
+              />
             </div>
           </div>
 
           <div class="ideas-list" id="ideas-list"></div>
         </section>
 
-        <!-- Vista 4: AJUSTES -->
+        <!-- Vista 4: AJUSTES + ESTUDIO DE APARIENCIA -->
         <section class="app-view hidden" id="view-ajustes" aria-label="Ajustes">
           <div class="view-header">
             <div>
               <h2 class="view-title">Ajustes</h2>
-              <p class="view-subtitle">Personaliza tus áreas, cultivos y apariencia.</p>
+              <p class="view-subtitle">Personaliza tus áreas, alertas y apariencia visual.</p>
             </div>
           </div>
 
           <div class="settings-stack">
+            <!-- Estudio de Apariencia v3 -->
+            <article class="settings-card appearance-studio-card" id="appearance-studio-card">
+              <div class="settings-card-header-row">
+                <h3 class="settings-card-title mb-0">🎨 Estudio de Apariencia</h3>
+                <span class="studio-live-badge" id="studio-active-summary">Botánico · Claro</span>
+              </div>
+              <p class="settings-help">
+                Personaliza estilo, modo, tipografía y fondo ambiental con vista previa instantánea.
+              </p>
+
+              <!-- Mini vista previa instantánea -->
+              <div class="studio-preview" id="studio-preview" aria-label="Vista previa visual">
+                <div class="studio-preview-top">
+                  <span class="studio-preview-pill">🌿 Ecofisiología</span>
+                  <span class="studio-preview-pill studio-preview-pill-campo">🌾 Campo</span>
+                  <span class="studio-preview-pill">CC-BY</span>
+                </div>
+                <p class="studio-preview-title">
+                  Eficiencia hídrica bajo riego deficitario controlado en papa
+                </p>
+                <div class="studio-preview-dato">
+                  <span class="studio-preview-dato-label">📊 El dato duro</span>
+                  <span class="studio-preview-dato-val">
+                    Ahorro de <mark class="dato-figure">28.4%</mark> de agua sin pérdida de rendimiento
+                  </span>
+                </div>
+              </div>
+
+              <!-- a) 4 Estilos de interfaz -->
+              <div class="studio-section">
+                <span class="settings-label">Estilo de interfaz</span>
+                <div
+                  class="studio-theme-grid"
+                  id="studio-theme-grid"
+                  role="radiogroup"
+                  aria-label="Estilos de interfaz"
+                >
+                  <button
+                    type="button"
+                    class="studio-option-card"
+                    data-set-theme="botanico"
+                    aria-pressed="true"
+                  >
+                    <span class="swatch-bar swatch-botanico" aria-hidden="true"></span>
+                    <span class="studio-option-name">Botánico</span>
+                    <span class="studio-option-desc">Cálido y colorido</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="studio-option-card"
+                    data-set-theme="cientifico"
+                    aria-pressed="false"
+                  >
+                    <span class="swatch-bar swatch-cientifico" aria-hidden="true"></span>
+                    <span class="studio-option-name">Científico</span>
+                    <span class="studio-option-desc">Editorial sobrio</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="studio-option-card"
+                    data-set-theme="neon"
+                    aria-pressed="false"
+                  >
+                    <span class="swatch-bar swatch-neon" aria-hidden="true"></span>
+                    <span class="studio-option-name">Neón</span>
+                    <span class="studio-option-desc">Tech oscuro nativo</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="studio-option-card"
+                    data-set-theme="espacial"
+                    aria-pressed="false"
+                  >
+                    <span class="swatch-bar swatch-espacial" aria-hidden="true"></span>
+                    <span class="studio-option-name">Espacial</span>
+                    <span class="studio-option-desc">Glass oscuro nativo</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- b) Selector Claro / Oscuro -->
+              <div class="studio-section">
+                <div class="studio-label-row">
+                  <span class="settings-label mb-0">Modo de luz</span>
+                  <span class="studio-mode-note hidden" id="studio-mode-note">
+                    Oscuro nativo en este estilo
+                  </span>
+                </div>
+                <div
+                  class="segmented-control studio-mode-switch"
+                  id="studio-mode-switch"
+                  role="group"
+                  aria-label="Selector Claro u Oscuro"
+                >
+                  <button
+                    type="button"
+                    class="segmented-btn"
+                    data-set-mode="light"
+                    id="studio-mode-light-btn"
+                  >
+                    ☀️ Claro
+                  </button>
+                  <button
+                    type="button"
+                    class="segmented-btn"
+                    data-set-mode="dark"
+                    id="studio-mode-dark-btn"
+                  >
+                    🌙 Oscuro
+                  </button>
+                </div>
+              </div>
+
+              <!-- c) 4 Tipografías -->
+              <div class="studio-section">
+                <span class="settings-label">Tipografía</span>
+                <div
+                  class="studio-font-grid"
+                  id="studio-font-grid"
+                  role="radiogroup"
+                  aria-label="Tipografías"
+                >
+                  <button
+                    type="button"
+                    class="studio-font-card font-sample-moderna"
+                    data-set-font="moderna"
+                    aria-pressed="true"
+                  >
+                    <span class="font-specimen">Aa 24%</span>
+                    <span class="studio-option-name">Moderna</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="studio-font-card font-sample-editorial"
+                    data-set-font="editorial"
+                    aria-pressed="false"
+                  >
+                    <span class="font-specimen">Aa 24%</span>
+                    <span class="studio-option-name">Editorial</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="studio-font-card font-sample-amigable"
+                    data-set-font="amigable"
+                    aria-pressed="false"
+                  >
+                    <span class="font-specimen">Aa 24%</span>
+                    <span class="studio-option-name">Amigable</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="studio-font-card font-sample-tecnica"
+                    data-set-font="tecnica"
+                    aria-pressed="false"
+                  >
+                    <span class="font-specimen">Aa 24%</span>
+                    <span class="studio-option-name">Técnica</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- d) 5 Fondos ambientales -->
+              <div class="studio-section mb-0">
+                <span class="settings-label">Fondo ambiental</span>
+                <div
+                  class="studio-bg-row"
+                  id="studio-bg-grid"
+                  role="radiogroup"
+                  aria-label="Fondos ambientales"
+                >
+                  <button type="button" class="studio-bg-chip" data-set-bg="liso" aria-pressed="true">
+                    <span class="bg-swatch bg-swatch-liso" aria-hidden="true"></span>
+                    <span>Liso</span>
+                  </button>
+                  <button type="button" class="studio-bg-chip" data-set-bg="galaxia" aria-pressed="false">
+                    <span class="bg-swatch bg-swatch-galaxia" aria-hidden="true"></span>
+                    <span>Galaxia</span>
+                  </button>
+                  <button type="button" class="studio-bg-chip" data-set-bg="cuadricula" aria-pressed="false">
+                    <span class="bg-swatch bg-swatch-cuadricula" aria-hidden="true"></span>
+                    <span>Cuadrícula</span>
+                  </button>
+                  <button type="button" class="studio-bg-chip" data-set-bg="botanico" aria-pressed="false">
+                    <span class="bg-swatch bg-swatch-botanico" aria-hidden="true"></span>
+                    <span>Botánico</span>
+                  </button>
+                  <button type="button" class="studio-bg-chip" data-set-bg="aura" aria-pressed="false">
+                    <span class="bg-swatch bg-swatch-aura" aria-hidden="true"></span>
+                    <span>Aura</span>
+                  </button>
+                </div>
+              </div>
+            </article>
+
             <article class="settings-card">
               <h3 class="settings-card-title">Tus preferencias de lectura</h3>
 
@@ -452,26 +767,7 @@
             </article>
 
             <article class="settings-card">
-              <div class="settings-row">
-                <div>
-                  <h3 class="settings-card-title mb-xs">Modo oscuro suave</h3>
-                  <p class="settings-help">Tonos gris pizarra cómodos para leer de noche.</p>
-                </div>
-                <button
-                  type="button"
-                  class="toggle-switch"
-                  id="settings-theme-switch"
-                  role="switch"
-                  aria-checked="false"
-                  aria-label="Activar modo oscuro suave"
-                >
-                  <span class="toggle-knob"></span>
-                </button>
-              </div>
-            </article>
-
-            <article class="settings-card">
-              <h3 class="settings-card-title">Lote actual</h3>
+              <h3 class="settings-card-title">Lote y archivo</h3>
               <p class="settings-help" id="settings-batch-info">Sin datos cargados.</p>
               <button type="button" class="btn btn-soft btn-block" id="reload-batch-btn">
                 🔄 Recargar lote de hoy
@@ -481,17 +777,70 @@
             <article class="settings-card settings-card-muted">
               <h3 class="settings-card-title">🔒 Almacenamiento local</h3>
               <p class="settings-help">
-                Agrexandria no usa cuentas ni servidores de usuario. Tus áreas favoritas,
-                grupos de cultivos, tema visual y banco de ideas se guardan únicamente en este
-                dispositivo/navegador. Si cambias de equipo o borras datos del navegador, exporta
-                primero tu Banco de ideas.
+                Agrexandria no usa cuentas de usuario. Tus áreas favoritas, cultivos, estudio de
+                apariencia, pesos de aprendizaje, radar y embudo se guardan únicamente en este
+                dispositivo. Usa <strong>Respaldo .json</strong> en la pestaña Embudo para
+                respaldar o migrar tus datos.
               </p>
             </article>
           </div>
         </section>
       </main>
 
-      <!-- Barra de navegación inferior móvil con 4 pestañas -->
+      <!-- Mini reproductor de audio flotante (Web Speech API) -->
+      <aside
+        class="audio-player-bar hidden"
+        id="audio-player-bar"
+        aria-label="Reproductor de audio"
+      >
+        <div class="audio-player-info">
+          <span class="audio-wave" id="audio-wave-icon" aria-hidden="true">🔊</span>
+          <div class="audio-player-text">
+            <span class="audio-player-status" id="audio-player-status">Escuchando</span>
+            <strong class="audio-player-title" id="audio-player-title">Título del artículo</strong>
+          </div>
+        </div>
+        <div class="audio-player-controls">
+          <button
+            type="button"
+            class="audio-ctrl-btn"
+            id="audio-play-pause-btn"
+            aria-label="Pausar o reanudar lectura"
+            title="Pausar / Reanudar"
+          >
+            ⏸
+          </button>
+          <button
+            type="button"
+            class="audio-ctrl-btn audio-rate-btn"
+            id="audio-rate-btn"
+            aria-label="Cambiar velocidad de lectura"
+            title="Velocidad"
+          >
+            1x
+          </button>
+          <button
+            type="button"
+            class="audio-ctrl-btn hidden"
+            id="audio-next-btn"
+            aria-label="Escuchar siguiente ficha de hoy"
+            title="Siguiente ficha"
+          >
+            ⏭
+          </button>
+          <button
+            type="button"
+            class="audio-ctrl-btn audio-close-btn"
+            id="audio-close-btn"
+            aria-label="Cerrar reproductor de audio"
+            title="Cerrar"
+          >
+            ✕
+          </button>
+        </div>
+      </aside>
+
+      <!-- Barra de navegación inferior móvil con 4 pestañas limpias -->
       <nav class="bottom-nav hidden" id="bottom-nav" aria-label="Navegación principal">
         <button
           type="button"
@@ -511,12 +860,12 @@
           <span class="nav-label">Explorar</span>
         </button>
 
-        <button type="button" class="bottom-nav-item" data-view="ideas">
+        <button type="button" class="bottom-nav-item" data-view="embudo">
           <span class="nav-icon-wrap">
-            <span class="nav-icon" aria-hidden="true">💡</span>
+            <span class="nav-icon" aria-hidden="true">🎯</span>
             <span class="nav-badge hidden" id="ideas-nav-badge">0</span>
           </span>
-          <span class="nav-label">Banco de ideas</span>
+          <span class="nav-label">Embudo</span>
         </button>
 
         <button type="button" class="bottom-nav-item" data-view="ajustes">
@@ -526,7 +875,7 @@
       </nav>
     </div>
 
-    <!-- Modal rápido para guardar una idea -->
+    <!-- Modal rápido para guardar / editar nota y etapa en el Embudo -->
     <div
       class="modal-backdrop hidden"
       id="idea-modal"
@@ -537,7 +886,7 @@
       <div class="modal-sheet">
         <div class="modal-handle" aria-hidden="true"></div>
         <div class="modal-header">
-          <h2 class="modal-title" id="idea-modal-title">Guardar idea</h2>
+          <h2 class="modal-title" id="idea-modal-title">Guardar en Embudo</h2>
           <button
             type="button"
             class="icon-close-btn"
@@ -551,6 +900,21 @@
         <p class="modal-paper-ref" id="idea-modal-paper-ref"></p>
 
         <form id="idea-form">
+          <div class="modal-stage-picker" role="group" aria-label="Etapa del embudo">
+            <label class="form-label">Etapa de estudio</label>
+            <div class="modal-stage-pills" id="idea-stage-pills">
+              <button type="button" class="stage-pill active" data-modal-stage="guardado">
+                📥 Guardado
+              </button>
+              <button type="button" class="stage-pill" data-modal-stage="favorito">
+                ⭐ Favorito
+              </button>
+              <button type="button" class="stage-pill" data-modal-stage="finalista">
+                🎓 Finalista
+              </button>
+            </div>
+          </div>
+
           <label for="idea-note-input" class="form-label">
             Tu nota en 1 línea (¿qué probarías o qué te dejó este paper?)
           </label>
@@ -563,7 +927,7 @@
             required
           ></textarea>
           <div class="textarea-meta">
-            <span class="tiny-note">Se guarda localmente en tu Banco de ideas.</span>
+            <span class="tiny-note">Se guarda localmente en tu Embudo de estudio.</span>
             <span class="char-count" id="idea-char-count">0 / 280</span>
           </div>
 
@@ -579,10 +943,121 @@
               Cancelar
             </button>
             <button type="submit" class="btn btn-primary" id="save-idea-submit-btn">
-              Guardar idea
+              Guardar
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Hoja rápida "Compartir / Citar" (bottom sheet) -->
+    <div
+      class="modal-backdrop hidden"
+      id="share-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="share-modal-title"
+    >
+      <div class="modal-sheet">
+        <div class="modal-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 class="modal-title" id="share-modal-title">Compartir / Citar</h2>
+          <button
+            type="button"
+            class="icon-close-btn"
+            id="close-share-modal-btn"
+            aria-label="Cerrar hoja de compartir"
+          >
+            ✕
+          </button>
+        </div>
+
+        <p class="modal-paper-ref" id="share-modal-paper-ref"></p>
+
+        <div class="share-actions-grid">
+          <button type="button" class="share-action-btn" id="share-copy-apa-btn">
+            <span class="share-action-icon" aria-hidden="true">📝</span>
+            <span class="share-action-body">
+              <strong>Copiar cita APA (7ª ed.)</strong>
+              <span>Autores, año, título, revista y DOI listos para pegar</span>
+            </span>
+          </button>
+
+          <button type="button" class="share-action-btn" id="share-copy-bibtex-btn">
+            <span class="share-action-icon" aria-hidden="true">📚</span>
+            <span class="share-action-body">
+              <strong>Copiar cita BibTeX</strong>
+              <span>Formato <code>@article</code> para Zotero, Mendeley o LaTeX</span>
+            </span>
+          </button>
+
+          <button type="button" class="share-action-btn share-action-whatsapp" id="share-whatsapp-btn">
+            <span class="share-action-icon" aria-hidden="true">💬</span>
+            <span class="share-action-body">
+              <strong>Compartir por WhatsApp</strong>
+              <span>Título, dato duro y enlace directo a esta ficha</span>
+            </span>
+          </button>
+
+          <button type="button" class="share-action-btn share-action-image" id="share-download-card-btn">
+            <span class="share-action-icon" aria-hidden="true">🖼️</span>
+            <span class="share-action-body">
+              <strong>Descargar tarjeta visual (PNG)</strong>
+              <span>Imagen 1080×1350 lista para enviar o presentar</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de comparador lado a lado (2 o 3 artículos del Embudo) -->
+    <div
+      class="modal-backdrop hidden"
+      id="compare-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="compare-modal-title"
+    >
+      <div class="modal-sheet modal-sheet-wide">
+        <div class="modal-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 class="modal-title" id="compare-modal-title">⚖️ Comparador de artículos</h2>
+          <button
+            type="button"
+            class="icon-close-btn"
+            id="close-compare-modal-btn"
+            aria-label="Cerrar comparador"
+          >
+            ✕
+          </button>
+        </div>
+        <p class="tiny-note compare-hint">Desliza horizontalmente para comparar columnas.</p>
+        <div class="compare-columns-scroll" id="compare-columns"></div>
+      </div>
+    </div>
+
+    <!-- Modal de ficha directa (?paper=...&fecha=...) -->
+    <div
+      class="modal-backdrop hidden"
+      id="paper-detail-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="paper-detail-modal-title"
+    >
+      <div class="modal-sheet modal-sheet-tall">
+        <div class="modal-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 class="modal-title" id="paper-detail-modal-title">Ficha compartida</h2>
+          <button
+            type="button"
+            class="icon-close-btn"
+            id="close-paper-detail-modal-btn"
+            aria-label="Cerrar ficha compartida"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="paper-detail-modal-body" id="paper-detail-modal-stage"></div>
       </div>
     </div>
 

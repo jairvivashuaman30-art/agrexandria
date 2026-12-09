@@ -1,11 +1,13 @@
 /* ==========================================================================
-   Agrexandria · Biblioteca abierta de agronomía (PWA estática v2 en JS puro)
+   Agrexandria · Biblioteca abierta de agronomía (PWA estática v3 en JS puro)
    ========================================================================== */
 
 (() => {
   "use strict";
 
   const DATA_URL = "./data/hoy.json";
+  const INDEX_URL = "./data/indice.json";
+  const ARCHIVE_BASE_URL = "./data/archivo/";
 
   // Constantes públicas para Web Push nativo (VAPID) y almacén de suscripciones en Supabase
   const SUPABASE_URL = "https://hcclqrdksuotilqephkn.supabase.co";
@@ -13,18 +15,20 @@
   const VAPID_PUBLIC_KEY =
     "BE480afbdhIdSjJP4YOqARNSdvBDlCQPDZ6IbByC_rj7Q2MGNWZnv5gTdxjbwiocdqkkJWlXscWmP-EhF4c-mfE";
 
-  // Claves de almacenamiento local:
-  // - Conserva IDEAS y THEME de v1 para no perder notas ni apariencia del usuario.
-  // - Usa PREFS_V2 y migra de forma segura desde PREFS_V1 si existen áreas antiguas.
+  // Claves de almacenamiento local (100% compatibles hacia atrás con v1 y v2)
   const STORAGE_KEYS = {
     PREFS_V2: "agrexandria_prefs_v2",
     PREFS_V1: "paperDelDia_prefs_v1",
     IDEAS: "paperDelDia_ideas_v1",
     THEME: "paperDelDia_theme_v1",
     PUSH_BANNER_DISMISSED: "agrexandria_push_banner_dismissed_v1",
+    APPEARANCE: "agrexandria_appearance_v3",
+    AREA_WEIGHTS: "agrexandria_area_weights_v3",
+    CARD_FEEDBACK: "agrexandria_card_feedback_v3",
+    READING_STATS: "agrexandria_reading_stats_v3",
   };
 
-  // Las 15 áreas exactas definidas en scripts/fetch_openalex.py (Agrexandria v2)
+  // Las 15 áreas exactas definidas en scripts/fetch_openalex.py
   const AREAS_CATALOG = [
     {
       name: "Fitomejoramiento y genética cuantitativa",
@@ -32,7 +36,7 @@
       color: "#4F46E5",
       softLight: "#EEF0FF",
       softDark: "rgba(79, 70, 229, 0.24)",
-      border: "rgba(79, 70, 229, 0.32)",
+      border: "rgba(79, 70, 229, 0.34)",
     },
     {
       name: "Genómica, marcadores y edición génica",
@@ -40,7 +44,7 @@
       color: "#7C3AED",
       softLight: "#F3ECFF",
       softDark: "rgba(124, 58, 237, 0.24)",
-      border: "rgba(124, 58, 237, 0.32)",
+      border: "rgba(124, 58, 237, 0.34)",
     },
     {
       name: "Ecofisiología vegetal y estrés abiótico",
@@ -48,7 +52,7 @@
       color: "#168A4A",
       softLight: "#E7F7EE",
       softDark: "rgba(22, 138, 74, 0.24)",
-      border: "rgba(22, 138, 74, 0.32)",
+      border: "rgba(22, 138, 74, 0.34)",
     },
     {
       name: "Fitopatología agrícola",
@@ -56,7 +60,7 @@
       color: "#DC2645",
       softLight: "#FEECEF",
       softDark: "rgba(220, 38, 69, 0.24)",
-      border: "rgba(220, 38, 69, 0.32)",
+      border: "rgba(220, 38, 69, 0.34)",
     },
     {
       name: "Entomología agrícola y ácaros",
@@ -64,7 +68,7 @@
       color: "#B91C1C",
       softLight: "#FDECEC",
       softDark: "rgba(185, 28, 28, 0.24)",
-      border: "rgba(185, 28, 28, 0.32)",
+      border: "rgba(185, 28, 28, 0.34)",
     },
     {
       name: "Control químico y resistencia",
@@ -72,7 +76,7 @@
       color: "#C026D3",
       softLight: "#FCEBFF",
       softDark: "rgba(192, 38, 211, 0.24)",
-      border: "rgba(192, 38, 211, 0.32)",
+      border: "rgba(192, 38, 211, 0.34)",
     },
     {
       name: "Control biológico, MIP y malezas",
@@ -80,7 +84,7 @@
       color: "#65A30D",
       softLight: "#F1F9E2",
       softDark: "rgba(101, 163, 13, 0.24)",
-      border: "rgba(101, 163, 13, 0.32)",
+      border: "rgba(101, 163, 13, 0.34)",
     },
     {
       name: "Fertilidad y nutrición vegetal",
@@ -88,7 +92,7 @@
       color: "#D97706",
       softLight: "#FEF4E1",
       softDark: "rgba(217, 119, 6, 0.24)",
-      border: "rgba(217, 119, 6, 0.32)",
+      border: "rgba(217, 119, 6, 0.34)",
     },
     {
       name: "Física, química y conservación de suelos",
@@ -96,7 +100,7 @@
       color: "#9A5226",
       softLight: "#FAEEE6",
       softDark: "rgba(154, 82, 38, 0.25)",
-      border: "rgba(154, 82, 38, 0.32)",
+      border: "rgba(154, 82, 38, 0.34)",
     },
     {
       name: "Riego y manejo hídrico",
@@ -104,7 +108,7 @@
       color: "#0891B2",
       softLight: "#E6F7FB",
       softDark: "rgba(8, 145, 178, 0.24)",
-      border: "rgba(8, 145, 178, 0.32)",
+      border: "rgba(8, 145, 178, 0.34)",
     },
     {
       name: "Horticultura",
@@ -112,7 +116,7 @@
       color: "#0D9488",
       softLight: "#E6F7F5",
       softDark: "rgba(13, 148, 136, 0.24)",
-      border: "rgba(13, 148, 136, 0.32)",
+      border: "rgba(13, 148, 136, 0.34)",
     },
     {
       name: "Fruticultura",
@@ -120,7 +124,7 @@
       color: "#E11D6D",
       softLight: "#FDEBF3",
       softDark: "rgba(225, 29, 109, 0.24)",
-      border: "rgba(225, 29, 109, 0.32)",
+      border: "rgba(225, 29, 109, 0.34)",
     },
     {
       name: "Poscosecha y calidad",
@@ -128,7 +132,7 @@
       color: "#EA580C",
       softLight: "#FFF0E5",
       softDark: "rgba(234, 88, 12, 0.24)",
-      border: "rgba(234, 88, 12, 0.32)",
+      border: "rgba(234, 88, 12, 0.34)",
     },
     {
       name: "Agroecología y sistemas sostenibles",
@@ -136,7 +140,7 @@
       color: "#059669",
       softLight: "#E6F8F1",
       softDark: "rgba(5, 150, 105, 0.24)",
-      border: "rgba(5, 150, 105, 0.32)",
+      border: "rgba(5, 150, 105, 0.34)",
     },
     {
       name: "Agricultura digital y fenotipado",
@@ -144,42 +148,17 @@
       color: "#2563EB",
       softLight: "#EAF1FF",
       softDark: "rgba(37, 99, 235, 0.25)",
-      border: "rgba(37, 99, 235, 0.32)",
+      border: "rgba(37, 99, 235, 0.34)",
     },
   ];
 
   // Los 6 grupos de cultivos exactos usados por scripts/generate_daily.py
   const CROP_GROUPS = [
-    {
-      tag: "tuberosas y raices",
-      label: "Tuberosas y raíces",
-      examples: "Papa, yuca, camote",
-      emoji: "🥔",
-    },
-    {
-      tag: "cereales y granos",
-      label: "Cereales y granos",
-      examples: "Maíz, trigo, arroz, cebada",
-      emoji: "🌾",
-    },
-    {
-      tag: "frutales y berries",
-      label: "Frutales y berries",
-      examples: "Cítricos, arándano, uva, palto",
-      emoji: "🫐",
-    },
-    {
-      tag: "hortalizas",
-      label: "Hortalizas",
-      examples: "Tomate, pimiento, cebolla, lechuga",
-      emoji: "🍅",
-    },
-    {
-      tag: "leguminosas",
-      label: "Leguminosas",
-      examples: "Soya, frijol, lenteja, arveja",
-      emoji: "🫘",
-    },
+    { tag: "tuberosas y raices", label: "Tuberosas y raíces", examples: "Papa, yuca, camote", emoji: "🥔" },
+    { tag: "cereales y granos", label: "Cereales y granos", examples: "Maíz, trigo, arroz, cebada", emoji: "🌾" },
+    { tag: "frutales y berries", label: "Frutales y berries", examples: "Cítricos, arándano, uva, palto", emoji: "🫐" },
+    { tag: "hortalizas", label: "Hortalizas", examples: "Tomate, pimiento, cebolla, lechuga", emoji: "🍅" },
+    { tag: "leguminosas", label: "Leguminosas", examples: "Soya, frijol, lenteja, arveja", emoji: "🫘" },
     {
       tag: "industriales y agroexportacion",
       label: "Industriales y agroexportación",
@@ -188,71 +167,57 @@
     },
   ];
 
-  // Catálogos de metadatos v2 (tipo_estudio y entorno_ensayo)
   const STUDY_TYPES = [
-    {
-      value: "investigacion",
-      label: "Investigación",
-      emoji: "🔬",
-      badgeClass: "badge-study",
-    },
-    {
-      value: "revision",
-      label: "Revisión",
-      emoji: "📚",
-      badgeClass: "badge-study-review",
-    },
+    { value: "investigacion", label: "Investigación", emoji: "🔬", badgeClass: "badge-study" },
+    { value: "revision", label: "Revisión", emoji: "📚", badgeClass: "badge-study-review" },
   ];
 
   const TRIAL_ENVIRONMENTS = [
-    {
-      value: "campo",
-      label: "Campo",
-      emoji: "🌾",
-      badgeClass: "badge-env-campo",
-      chipClass: "filter-chip-campo",
-    },
-    {
-      value: "invernadero",
-      label: "Invernadero",
-      emoji: "🏡",
-      badgeClass: "badge-env",
-      chipClass: "",
-    },
-    {
-      value: "maceta",
-      label: "Maceta",
-      emoji: "🪴",
-      badgeClass: "badge-env",
-      chipClass: "",
-    },
-    {
-      value: "laboratorio",
-      label: "Laboratorio",
-      emoji: "🧪",
-      badgeClass: "badge-env",
-      chipClass: "",
-    },
-    {
-      value: "simulacion",
-      label: "Simulación",
-      emoji: "💻",
-      badgeClass: "badge-env",
-      chipClass: "",
-    },
-    {
-      value: "revision/mixto",
-      label: "Revisión / Mixto",
-      emoji: "🔀",
-      badgeClass: "badge-env",
-      chipClass: "",
-    },
+    { value: "campo", label: "Campo", emoji: "🌾", badgeClass: "badge-env-campo", chipClass: "filter-chip-campo" },
+    { value: "invernadero", label: "Invernadero", emoji: "🏡", badgeClass: "badge-env", chipClass: "" },
+    { value: "maceta", label: "Maceta", emoji: "🪴", badgeClass: "badge-env", chipClass: "" },
+    { value: "laboratorio", label: "Laboratorio", emoji: "🧪", badgeClass: "badge-env", chipClass: "" },
+    { value: "simulacion", label: "Simulación", emoji: "💻", badgeClass: "badge-env", chipClass: "" },
+    { value: "revision/mixto", label: "Revisión / Mixto", emoji: "🔀", badgeClass: "badge-env", chipClass: "" },
   ];
+
+  const FUNNEL_STAGES = [
+    { key: "guardado", label: "Guardados", shortLabel: "📥 Guardado" },
+    { key: "favorito", label: "Favoritos de la semana", shortLabel: "⭐ Favorito" },
+    { key: "finalista", label: "Finalistas de tesis", shortLabel: "🎓 Finalista" },
+  ];
+
+  const VALID_THEMES = new Set(["botanico", "cientifico", "neon", "espacial"]);
+  const NATIVE_DARK_THEMES = new Set(["neon", "espacial"]);
+  const VALID_MODES = new Set(["light", "dark"]);
+  const VALID_FONTS = new Set(["moderna", "editorial", "amigable", "tecnica"]);
+  const VALID_BGS = new Set(["liso", "galaxia", "cuadricula", "botanico", "aura"]);
+  const VALID_STAGES = new Set(["guardado", "favorito", "finalista"]);
+
+  const THEME_LABELS = {
+    botanico: "Botánico",
+    cientifico: "Científico",
+    neon: "Neón",
+    espacial: "Espacial",
+  };
+
+  const THEME_META_COLORS = {
+    botanico_light: "#FAF9F5",
+    botanico_dark: "#131821",
+    cientifico_light: "#F6F3EC",
+    cientifico_dark: "#151619",
+    neon_dark: "#090B10",
+    espacial_dark: "#06091A",
+  };
+
+  const AUDIO_RATES = [1, 1.25, 1.5];
+  const EXPLORE_PAGE_SIZE = 40;
 
   const AREA_MAP = new Map(AREAS_CATALOG.map((item) => [item.name, item]));
   const CROP_MAP = new Map(CROP_GROUPS.map((item) => [item.tag, item]));
   const STUDY_TYPE_MAP = new Map(STUDY_TYPES.map((item) => [item.value, item]));
   const ENV_MAP = new Map(TRIAL_ENVIRONMENTS.map((item) => [item.value, item]));
+  const STAGE_MAP = new Map(FUNNEL_STAGES.map((item) => [item.key, item]));
 
   const DEFAULT_AREA_STYLE = {
     name: "Agronomía",
@@ -263,7 +228,10 @@
     border: "rgba(21, 128, 61, 0.3)",
   };
 
-  // Respaldo en memoria por si localStorage falla (navegación privada restrictiva, etc.)
+  // Cachés en memoria para archivo histórico bajo demanda
+  const archiveDayCache = new Map(); // fecha -> Array<card>
+
+  // Respaldo en memoria si localStorage está bloqueado
   const memoryStorage = new Map();
 
   function safeStorageGet(key) {
@@ -296,38 +264,81 @@
 
   // Estado global de la aplicación
   const state = {
-    theme: "light",
+    appearance: {
+      theme: "botanico",
+      mode: "light",
+      font: "moderna",
+      bg: "liso",
+    },
     batchDate: "",
     allCards: [],
     dailyPicks: [], // [{ card, isSurprise, score }]
     currentPickIndex: 0,
-    activeView: "hoy", // "hoy" | "explorar" | "ideas" | "ajustes"
+    activeView: "hoy", // "hoy" | "explorar" | "embudo" | "ajustes"
     prefs: null, // { areas: string[3], crops: string[0..3] }
     needsAreaMigration: false,
     migratedCrops: [],
     migratedAreas: [],
+    // Embudo / Banco de ideas
     ideas: [],
+    funnelStage: "guardado", // "guardado" | "favorito" | "finalista"
     ideasSearch: "",
-    // Estado de la pestaña Explorar (filtros combinables + detalle)
-    exploreArea: "todas", // "todas" | "mis_areas" | <areaName>
-    exploreEnv: "todos", // "todos" | "campo" | ...
-    exploreStudyType: "todos", // "todos" | "investigacion" | "revision"
+    compareIds: [],
+    // Aprendizaje local (pesos por área y feedback por tarjeta)
+    areaWeights: {},
+    cardFeedback: {},
+    // Radar agronómico (días activos y lecturas por área)
+    readingStats: {
+      days: [],
+      areaReads: {},
+      readIds: {},
+    },
+    // Pestaña Explorar unificada (Hoy vs Histórico)
+    exploreScope: "hoy", // "hoy" | "historico"
+    historyIndex: null, // { actualizado, total_articulos, fechas_disponibles, articulos }
+    historyLoading: false,
+    historyError: "",
+    exploreArea: "todas",
+    exploreEnv: "todos",
+    exploreStudyType: "todos",
+    exploreLatamOnly: false,
+    explorePdfOnly: false,
+    exploreCcByOnly: false,
     exploreSearch: "",
     exploreActiveMicrotema: "",
+    exploreLimit: EXPLORE_PAGE_SIZE,
     exploreSelectedCard: null,
+    exploreSelectedDate: "",
     exploreScrollY: 0,
-    // Estado temporal del onboarding
+    // Onboarding
     onboardingEditing: false,
     onboardingStep: 1,
     draftAreas: [],
     draftCrops: [],
-    // Modal de idea
+    // Modales
     modalCard: null,
-    // Notificaciones Web Push (VAPID)
+    modalStage: "guardado",
+    shareCard: null,
+    shareCardDate: "",
+    detailModalCard: null,
+    detailModalDate: "",
+    // Notificaciones Web Push (VAPID + Supabase)
     push: {
-      status: "checking", // "checking" | "ios_install" | "unsupported" | "blocked" | "subscribed" | "unsubscribed"
+      status: "checking",
       busy: false,
       bannerDismissed: false,
+    },
+    // Mini reproductor de audio (Web Speech API)
+    audio: {
+      active: false,
+      playing: false,
+      paused: false,
+      rateIndex: 0,
+      card: null,
+      cardId: "",
+      source: "other", // "hoy" | "other"
+      segments: [],
+      segmentIndex: 0,
     },
   };
 
@@ -337,6 +348,7 @@
     batchDate: document.getElementById("batch-date"),
     themeToggleBtn: document.getElementById("theme-toggle-btn"),
     themeToggleIcon: document.getElementById("theme-toggle-icon"),
+    mainContent: document.getElementById("main-content"),
     loadingState: document.getElementById("loading-state"),
     errorState: document.getElementById("error-state"),
     errorTitle: document.getElementById("error-title"),
@@ -366,10 +378,7 @@
     pushBannerDesc: document.getElementById("push-banner-desc"),
     pushBannerEnableBtn: document.getElementById("push-banner-enable-btn"),
     pushBannerDismissBtn: document.getElementById("push-banner-dismiss-btn"),
-    dailyProgressPanel: document.getElementById("daily-progress-panel"),
-    progressLabel: document.getElementById("progress-label"),
-    progressTrack: document.getElementById("progress-track"),
-    progressFill: document.getElementById("progress-fill"),
+    dailyLabel: document.getElementById("daily-label"),
     dailyTabs: document.getElementById("daily-tabs"),
     cardStage: document.getElementById("card-stage"),
     cardNavControls: document.getElementById("card-nav-controls"),
@@ -381,37 +390,75 @@
     exploreBrowsePanel: document.getElementById("explore-browse-panel"),
     exploreCountLabel: document.getElementById("explore-count-label"),
     exploreClearFiltersBtn: document.getElementById("explore-clear-filters-btn"),
+    exploreScopeSwitch: document.getElementById("explore-scope-switch"),
+    exploreScopeHoyBtn: document.getElementById("explore-scope-hoy-btn"),
+    exploreScopeHistBtn: document.getElementById("explore-scope-hist-btn"),
     exploreSearchInput: document.getElementById("explore-search-input"),
     exploreSearchClearBtn: document.getElementById("explore-search-clear-btn"),
     exploreAreaSelect: document.getElementById("explore-area-select"),
+    exploreQuickFilters: document.getElementById("explore-quick-filters"),
     exploreEnvFilters: document.getElementById("explore-env-filters"),
-    exploreStudyFilters: document.getElementById("explore-study-filters"),
     exploreActiveTagBar: document.getElementById("explore-active-tag-bar"),
     exploreActiveTagText: document.getElementById("explore-active-tag-text"),
     exploreClearTagBtn: document.getElementById("explore-clear-tag-btn"),
     exploreList: document.getElementById("explore-list"),
+    exploreLoadMoreWrap: document.getElementById("explore-load-more-wrap"),
+    exploreLoadMoreBtn: document.getElementById("explore-load-more-btn"),
     exploreDetailPanel: document.getElementById("explore-detail-panel"),
     exploreBackBtn: document.getElementById("explore-back-btn"),
     exploreDetailContext: document.getElementById("explore-detail-context"),
     exploreCardStage: document.getElementById("explore-card-stage"),
 
-    viewIdeas: document.getElementById("view-ideas"),
+    viewEmbudo: document.getElementById("view-embudo"),
     ideasSubtitle: document.getElementById("ideas-subtitle"),
+    radarStreakText: document.getElementById("radar-streak-text"),
+    radarStreakPill: document.getElementById("radar-streak-pill"),
+    radarWeekDots: document.getElementById("radar-week-dots"),
+    radarAreas: document.getElementById("radar-areas"),
+    funnelStagesBar: document.getElementById("funnel-stages-bar"),
+    funnelCountGuardado: document.getElementById("funnel-count-guardado"),
+    funnelCountFavorito: document.getElementById("funnel-count-favorito"),
+    funnelCountFinalista: document.getElementById("funnel-count-finalista"),
+    compareBar: document.getElementById("compare-bar"),
+    compareBarText: document.getElementById("compare-bar-text"),
+    compareClearBtn: document.getElementById("compare-clear-btn"),
+    compareOpenBtn: document.getElementById("compare-open-btn"),
     ideasSearchInput: document.getElementById("ideas-search-input"),
+    exportBibBtn: document.getElementById("export-bib-btn"),
+    exportRisBtn: document.getElementById("export-ris-btn"),
     copyIdeasBtn: document.getElementById("copy-ideas-btn"),
     exportIdeasBtn: document.getElementById("export-ideas-btn"),
+    exportBackupBtn: document.getElementById("export-backup-btn"),
+    importBackupBtn: document.getElementById("import-backup-btn"),
+    importBackupInput: document.getElementById("import-backup-input"),
     ideasList: document.getElementById("ideas-list"),
 
     viewAjustes: document.getElementById("view-ajustes"),
+    studioActiveSummary: document.getElementById("studio-active-summary"),
+    studioThemeGrid: document.getElementById("studio-theme-grid"),
+    studioModeNote: document.getElementById("studio-mode-note"),
+    studioModeSwitch: document.getElementById("studio-mode-switch"),
+    studioModeLightBtn: document.getElementById("studio-mode-light-btn"),
+    studioModeDarkBtn: document.getElementById("studio-mode-dark-btn"),
+    studioFontGrid: document.getElementById("studio-font-grid"),
+    studioBgGrid: document.getElementById("studio-bg-grid"),
     settingsAreasPills: document.getElementById("settings-areas-pills"),
     settingsCropsPills: document.getElementById("settings-crops-pills"),
     editPrefsBtn: document.getElementById("edit-prefs-btn"),
     pushStatusBadge: document.getElementById("push-status-badge"),
     pushStatusHelp: document.getElementById("push-status-help"),
     pushToggleBtn: document.getElementById("push-toggle-btn"),
-    settingsThemeSwitch: document.getElementById("settings-theme-switch"),
     settingsBatchInfo: document.getElementById("settings-batch-info"),
     reloadBatchBtn: document.getElementById("reload-batch-btn"),
+
+    audioPlayerBar: document.getElementById("audio-player-bar"),
+    audioWaveIcon: document.getElementById("audio-wave-icon"),
+    audioPlayerStatus: document.getElementById("audio-player-status"),
+    audioPlayerTitle: document.getElementById("audio-player-title"),
+    audioPlayPauseBtn: document.getElementById("audio-play-pause-btn"),
+    audioRateBtn: document.getElementById("audio-rate-btn"),
+    audioNextBtn: document.getElementById("audio-next-btn"),
+    audioCloseBtn: document.getElementById("audio-close-btn"),
 
     bottomNav: document.getElementById("bottom-nav"),
     bottomNavItems: document.querySelectorAll(".bottom-nav-item"),
@@ -421,17 +468,36 @@
     ideaModal: document.getElementById("idea-modal"),
     ideaModalTitle: document.getElementById("idea-modal-title"),
     ideaModalPaperRef: document.getElementById("idea-modal-paper-ref"),
+    ideaStagePills: document.getElementById("idea-stage-pills"),
     closeIdeaModalBtn: document.getElementById("close-idea-modal-btn"),
     cancelIdeaModalBtn: document.getElementById("cancel-idea-modal-btn"),
     deleteIdeaModalBtn: document.getElementById("delete-idea-modal-btn"),
     ideaForm: document.getElementById("idea-form"),
     ideaNoteInput: document.getElementById("idea-note-input"),
     ideaCharCount: document.getElementById("idea-char-count"),
+
+    shareModal: document.getElementById("share-modal"),
+    shareModalPaperRef: document.getElementById("share-modal-paper-ref"),
+    closeShareModalBtn: document.getElementById("close-share-modal-btn"),
+    shareCopyApaBtn: document.getElementById("share-copy-apa-btn"),
+    shareCopyBibtexBtn: document.getElementById("share-copy-bibtex-btn"),
+    shareWhatsappBtn: document.getElementById("share-whatsapp-btn"),
+    shareDownloadCardBtn: document.getElementById("share-download-card-btn"),
+
+    compareModal: document.getElementById("compare-modal"),
+    closeCompareModalBtn: document.getElementById("close-compare-modal-btn"),
+    compareColumns: document.getElementById("compare-columns"),
+
+    paperDetailModal: document.getElementById("paper-detail-modal"),
+    paperDetailModalTitle: document.getElementById("paper-detail-modal-title"),
+    closePaperDetailModalBtn: document.getElementById("close-paper-detail-modal-btn"),
+    paperDetailModalStage: document.getElementById("paper-detail-modal-stage"),
+
     toast: document.getElementById("toast"),
   };
 
   /* ========================================================================
-     UTILIDADES
+     UTILIDADES GENERALES
      ======================================================================== */
 
   function escapeHtml(value) {
@@ -459,12 +525,17 @@
     return "";
   }
 
+  function isEffectiveDarkMode() {
+    if (NATIVE_DARK_THEMES.has(state.appearance.theme)) return true;
+    return state.appearance.mode === "dark";
+  }
+
   function getAreaMeta(areaName) {
     return AREA_MAP.get(areaName) || DEFAULT_AREA_STYLE;
   }
 
   function getAreaSoftColor(areaMeta) {
-    return state.theme === "dark" ? areaMeta.softDark : areaMeta.softLight;
+    return isEffectiveDarkMode() ? areaMeta.softDark : areaMeta.softLight;
   }
 
   function normalizeStudyType(value) {
@@ -488,6 +559,17 @@
     return "";
   }
 
+  function normalizeLicenseLabel(raw) {
+    const clean = String(raw || "").trim();
+    if (!clean) return "";
+    return clean.toUpperCase();
+  }
+
+  function isCcByLicense(raw) {
+    const clean = String(raw || "").trim().toLowerCase();
+    return clean.startsWith("cc-by");
+  }
+
   function getCardMicrotemas(card) {
     if (!card || !Array.isArray(card.microtemas)) return [];
     const seen = new Set();
@@ -504,10 +586,36 @@
   }
 
   function getCardId(card) {
-    return String(card.id_openalex || card.doi || card.titulo_original || "").trim();
+    if (!card) return "";
+    return String(card.id_openalex || card.id || card.doi || card.titulo_original || "").trim();
   }
 
-  // Hash FNV-1a 32-bit determinístico para desempates estables en el mismo día
+  function getShortOpenAlexId(idStr) {
+    const raw = String(idStr || "").trim();
+    const match = raw.match(/openalex\.org\/(W\d+)/i);
+    return match ? match[1] : raw;
+  }
+
+  function cardMatchesPaperParam(card, rawParam) {
+    if (!card || !rawParam) return false;
+    const target = String(rawParam).trim().toLowerCase();
+    const targetShort = getShortOpenAlexId(target).toLowerCase();
+    const id = String(card.id_openalex || card.id || "").trim().toLowerCase();
+    const idShort = getShortOpenAlexId(id).toLowerCase();
+    const doi = String(card.doi || "").trim().toLowerCase();
+    return (
+      (id && (id === target || idShort === targetShort)) ||
+      (doi && doi === target)
+    );
+  }
+
+  function getLocalIsoDate(dt = new Date()) {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, "0");
+    const d = String(dt.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
+
   function hashString(input) {
     let hash = 0x811c9dc5;
     const str = String(input);
@@ -566,6 +674,34 @@
     );
   }
 
+  async function copyTextSafe(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+    const tmp = document.createElement("textarea");
+    tmp.value = text;
+    tmp.style.position = "fixed";
+    tmp.style.opacity = "0";
+    document.body.appendChild(tmp);
+    tmp.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(tmp);
+    return ok;
+  }
+
+  function downloadTextFile(filename, content, mimeType) {
+    const blob = new Blob([content], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
   let toastTimer = null;
   function showToast(message) {
     if (!els.toast) return;
@@ -578,66 +714,149 @@
   }
 
   /* ========================================================================
-     TEMA CLARO / MODO OSCURO SUAVE
+     ESTUDIO DE APARIENCIA (data-theme, data-mode, data-font, data-bg)
      ======================================================================== */
 
-  function loadTheme() {
-    const saved = safeStorageGet(STORAGE_KEYS.THEME);
-    if (saved === "dark" || saved === "light") {
-      applyTheme(saved, false);
+  function loadAppearance() {
+    const saved = safeJsonParse(safeStorageGet(STORAGE_KEYS.APPEARANCE), null);
+    if (saved && typeof saved === "object") {
+      state.appearance = {
+        theme: VALID_THEMES.has(saved.theme) ? saved.theme : "botanico",
+        mode: VALID_MODES.has(saved.mode) ? saved.mode : "light",
+        font: VALID_FONTS.has(saved.font) ? saved.font : "moderna",
+        bg: VALID_BGS.has(saved.bg) ? saved.bg : "liso",
+      };
+      applyAppearance({}, false);
       return;
     }
-    const prefersDark =
-      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    applyTheme(prefersDark ? "dark" : "light", false);
+
+    // Migración transparente desde STORAGE_KEYS.THEME (v1/v2)
+    const legacyTheme = safeStorageGet(STORAGE_KEYS.THEME);
+    let initialMode = "light";
+    if (legacyTheme === "dark" || legacyTheme === "light") {
+      initialMode = legacyTheme;
+    } else if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+      initialMode = "dark";
+    }
+    state.appearance = {
+      theme: "botanico",
+      mode: initialMode,
+      font: "moderna",
+      bg: "liso",
+    };
+    applyAppearance({}, false);
   }
 
-  function applyTheme(theme, persist = true) {
-    state.theme = theme === "dark" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", state.theme);
+  function applyAppearance(patch = {}, persist = true) {
+    if (patch.theme && VALID_THEMES.has(patch.theme)) {
+      state.appearance.theme = patch.theme;
+    }
+    if (patch.mode && VALID_MODES.has(patch.mode)) {
+      state.appearance.mode = patch.mode;
+    }
+    if (patch.font && VALID_FONTS.has(patch.font)) {
+      state.appearance.font = patch.font;
+    }
+    if (patch.bg && VALID_BGS.has(patch.bg)) {
+      state.appearance.bg = patch.bg;
+    }
+
+    const { theme, mode, font, bg } = state.appearance;
+    const effectiveMode = NATIVE_DARK_THEMES.has(theme) ? "dark" : mode;
+    const root = document.documentElement;
+
+    root.setAttribute("data-theme", theme);
+    root.setAttribute("data-mode", effectiveMode);
+    root.setAttribute("data-font", font);
+    root.setAttribute("data-bg", bg);
 
     if (els.metaThemeColor) {
+      const metaKey = `${theme}_${effectiveMode}`;
       els.metaThemeColor.setAttribute(
         "content",
-        state.theme === "dark" ? "#141922" : "#FAF9F5"
+        THEME_META_COLORS[metaKey] || (effectiveMode === "dark" ? "#131821" : "#FAF9F5")
       );
-    }
-    if (els.themeToggleIcon) {
-      els.themeToggleIcon.textContent = state.theme === "dark" ? "☀️" : "🌙";
-    }
-    if (els.settingsThemeSwitch) {
-      els.settingsThemeSwitch.setAttribute(
-        "aria-checked",
-        state.theme === "dark" ? "true" : "false"
-      );
-    }
-    if (persist) {
-      safeStorageSet(STORAGE_KEYS.THEME, state.theme);
     }
 
-    // Actualiza tonos suaves dependientes del tema si ya hay vistas renderizadas
+    if (els.themeToggleIcon) {
+      els.themeToggleIcon.textContent = NATIVE_DARK_THEMES.has(theme)
+        ? "🎨"
+        : effectiveMode === "dark"
+        ? "☀️"
+        : "🌙";
+    }
+
+    if (persist) {
+      safeStorageSet(STORAGE_KEYS.APPEARANCE, JSON.stringify(state.appearance));
+      safeStorageSet(STORAGE_KEYS.THEME, effectiveMode);
+    }
+
+    renderAppearanceStudioUI();
+
     if (state.allCards.length > 0 && state.prefs) {
       renderTodayView();
       renderExploreView();
-      renderIdeasView();
+      renderEmbudoView();
       renderSettingsView();
     }
-    if (!els.onboardingView.classList.contains("hidden")) {
+    if (els.onboardingView && !els.onboardingView.classList.contains("hidden")) {
       renderOnboardingChoices();
     }
   }
 
+  function renderAppearanceStudioUI() {
+    const { theme, mode, font, bg } = state.appearance;
+    const isNativeDark = NATIVE_DARK_THEMES.has(theme);
+    const effectiveMode = isNativeDark ? "dark" : mode;
+
+    if (els.studioActiveSummary) {
+      const modeText = isNativeDark ? "Oscuro nativo" : effectiveMode === "dark" ? "Oscuro" : "Claro";
+      els.studioActiveSummary.textContent = `${THEME_LABELS[theme] || "Botánico"} · ${modeText}`;
+    }
+
+    if (els.studioThemeGrid) {
+      els.studioThemeGrid.querySelectorAll("[data-set-theme]").forEach((btn) => {
+        const active = btn.dataset.setTheme === theme;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    if (els.studioModeNote) {
+      els.studioModeNote.classList.toggle("hidden", !isNativeDark);
+    }
+    if (els.studioModeLightBtn && els.studioModeDarkBtn) {
+      els.studioModeLightBtn.disabled = isNativeDark;
+      els.studioModeDarkBtn.disabled = isNativeDark;
+      els.studioModeLightBtn.classList.toggle("active", effectiveMode === "light");
+      els.studioModeDarkBtn.classList.toggle("active", effectiveMode === "dark");
+    }
+
+    if (els.studioFontGrid) {
+      els.studioFontGrid.querySelectorAll("[data-set-font]").forEach((btn) => {
+        const active = btn.dataset.setFont === font;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+
+    if (els.studioBgGrid) {
+      els.studioBgGrid.querySelectorAll("[data-set-bg]").forEach((btn) => {
+        const active = btn.dataset.setBg === bg;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
+  }
+
   /* ========================================================================
-     PREFERENCIAS, MIGRACIÓN SEGURA DESDE V1 E IDEAS EN LOCALSTORAGE
+     PREFERENCIAS, EMBUDO (MIGRACIÓN v1/v2), PESOS Y RADAR EN LOCALSTORAGE
      ======================================================================== */
 
   function loadPreferencesWithMigration() {
-    // 1. Intentar leer preferencias v2
     const parsedV2 = safeJsonParse(safeStorageGet(STORAGE_KEYS.PREFS_V2), null);
     if (parsedV2 && Array.isArray(parsedV2.areas)) {
-      const validAreas = Array.from(
-        new Set(parsedV2.areas.filter((a) => AREA_MAP.has(a)))
-      );
+      const validAreas = Array.from(new Set(parsedV2.areas.filter((a) => AREA_MAP.has(a))));
       const validCrops = Array.isArray(parsedV2.crops)
         ? Array.from(new Set(parsedV2.crops.filter((c) => CROP_MAP.has(c)))).slice(0, 3)
         : [];
@@ -651,12 +870,9 @@
       }
     }
 
-    // 2. Fallback seguro a preferencias v1 (conservando Banco de ideas y cultivos)
     const parsedV1 = safeJsonParse(safeStorageGet(STORAGE_KEYS.PREFS_V1), null);
     if (parsedV1 && Array.isArray(parsedV1.areas) && parsedV1.areas.length > 0) {
-      const validAreas = Array.from(
-        new Set(parsedV1.areas.filter((a) => AREA_MAP.has(a)))
-      ).slice(0, 3);
+      const validAreas = Array.from(new Set(parsedV1.areas.filter((a) => AREA_MAP.has(a)))).slice(0, 3);
       const validCrops = Array.isArray(parsedV1.crops)
         ? Array.from(new Set(parsedV1.crops.filter((c) => CROP_MAP.has(c)))).slice(0, 3)
         : [];
@@ -672,8 +888,6 @@
         };
       }
 
-      // Áreas v1 ya no coinciden con el catálogo de 15 áreas:
-      // solicitar reelegir 3 áreas sin errores y manteniendo intacto el Banco de ideas.
       return {
         prefs: null,
         needsMigration: true,
@@ -700,15 +914,43 @@
     state.migratedCrops = [];
     safeStorageSet(STORAGE_KEYS.PREFS_V2, JSON.stringify(state.prefs));
     if (state.push.status === "subscribed") {
-      pushHelper.syncAreas(state.prefs.areas).catch(() => {
-        // Sincronización silenciosa de áreas favoritas
-      });
+      pushHelper.syncAreas(state.prefs.areas).catch(() => {});
     }
+  }
+
+  function normalizeIdeaRecord(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const etapa = VALID_STAGES.has(raw.etapa) ? raw.etapa : "guardado";
+    return {
+      ...raw,
+      id: String(raw.id || raw.id_openalex || raw.doi || raw.titulo_original || "").trim(),
+      etapa,
+      cultivos_relacionados: Array.isArray(raw.cultivos_relacionados)
+        ? raw.cultivos_relacionados
+        : [],
+      microtemas: Array.isArray(raw.microtemas) ? raw.microtemas : [],
+      nota: String(raw.nota || ""),
+    };
   }
 
   function loadIdeas() {
     const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.IDEAS), []);
-    state.ideas = Array.isArray(parsed) ? parsed : [];
+    let needsPersist = false;
+    const list = Array.isArray(parsed)
+      ? parsed
+          .map((item) => {
+            if (item && !VALID_STAGES.has(item.etapa)) {
+              needsPersist = true;
+            }
+            return normalizeIdeaRecord(item);
+          })
+          .filter((item) => item && item.id)
+      : [];
+
+    state.ideas = list;
+    if (needsPersist && list.length > 0) {
+      safeStorageSet(STORAGE_KEYS.IDEAS, JSON.stringify(state.ideas));
+    }
     updateIdeasBadge();
   }
 
@@ -720,6 +962,106 @@
   function findIdeaForCard(card) {
     const id = getCardId(card);
     return state.ideas.find((item) => item.id === id) || null;
+  }
+
+  function loadAreaLearning() {
+    const weights = safeJsonParse(safeStorageGet(STORAGE_KEYS.AREA_WEIGHTS), {});
+    const feedback = safeJsonParse(safeStorageGet(STORAGE_KEYS.CARD_FEEDBACK), {});
+    state.areaWeights = weights && typeof weights === "object" && !Array.isArray(weights) ? weights : {};
+    state.cardFeedback = feedback && typeof feedback === "object" && !Array.isArray(feedback) ? feedback : {};
+  }
+
+  function persistAreaLearning() {
+    safeStorageSet(STORAGE_KEYS.AREA_WEIGHTS, JSON.stringify(state.areaWeights));
+    safeStorageSet(STORAGE_KEYS.CARD_FEEDBACK, JSON.stringify(state.cardFeedback));
+  }
+
+  function applyCardFeedback(card, direction) {
+    if (!card || !card.area) return;
+    const id = getCardId(card);
+    const prev = state.cardFeedback[id] || "";
+    let delta = 0;
+
+    if (prev === direction) {
+      // Revertir voto
+      delete state.cardFeedback[id];
+      delta = direction === "up" ? -1 : 1;
+    } else {
+      state.cardFeedback[id] = direction;
+      if (prev === "up" && direction === "down") delta = -2;
+      else if (prev === "down" && direction === "up") delta = 2;
+      else delta = direction === "up" ? 1 : -1;
+    }
+
+    const currentWeight = Number(state.areaWeights[card.area] || 0);
+    const nextWeight = Math.max(-4, Math.min(4, currentWeight + delta));
+    state.areaWeights[card.area] = nextWeight;
+    persistAreaLearning();
+
+    if (state.cardFeedback[id] === "up") {
+      showToast("Anotado 👍 Priorizaremos más de esta área");
+    } else if (state.cardFeedback[id] === "down") {
+      showToast("Anotado 👎 Reduciremos esta área en tu selección");
+    } else {
+      showToast("Preferencia restablecida");
+    }
+
+    if (state.activeView === "hoy") renderTodayView();
+    if (state.activeView === "explorar" && state.exploreSelectedCard) renderExploreView();
+    if (state.detailModalCard) {
+      renderCardIntoStage(els.paperDetailModalStage, state.detailModalCard, false, {
+        cardDate: state.detailModalDate,
+        source: "modal",
+      });
+    }
+  }
+
+  function loadReadingStats() {
+    const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.READING_STATS), null);
+    if (parsed && typeof parsed === "object") {
+      state.readingStats = {
+        days: Array.isArray(parsed.days) ? parsed.days : [],
+        areaReads:
+          parsed.areaReads && typeof parsed.areaReads === "object" ? parsed.areaReads : {},
+        readIds: parsed.readIds && typeof parsed.readIds === "object" ? parsed.readIds : {},
+      };
+    }
+  }
+
+  function persistReadingStats() {
+    safeStorageSet(STORAGE_KEYS.READING_STATS, JSON.stringify(state.readingStats));
+  }
+
+  function recordCardRead(card) {
+    if (!card || !card.area) return;
+    const id = getCardId(card);
+    if (!id) return;
+    const todayIso = getLocalIsoDate();
+
+    let changed = false;
+    if (!state.readingStats.days.includes(todayIso)) {
+      state.readingStats.days.push(todayIso);
+      if (state.readingStats.days.length > 60) {
+        state.readingStats.days = state.readingStats.days.slice(-60);
+      }
+      changed = true;
+    }
+
+    if (state.readingStats.readIds[id] !== todayIso) {
+      state.readingStats.readIds[id] = todayIso;
+      state.readingStats.areaReads[card.area] =
+        Number(state.readingStats.areaReads[card.area] || 0) + 1;
+
+      const keys = Object.keys(state.readingStats.readIds);
+      if (keys.length > 500) {
+        delete state.readingStats.readIds[keys[0]];
+      }
+      changed = true;
+    }
+
+    if (changed) {
+      persistReadingStats();
+    }
   }
 
   function updateIdeasBadge() {
@@ -743,7 +1085,7 @@
   }
 
   /* ========================================================================
-     CARGA DE ./data/hoy.json
+     CARGA DE ./data/hoy.json, ./data/indice.json Y ./data/archivo/<fecha>.json
      ======================================================================== */
 
   async function loadTodayBatch() {
@@ -752,7 +1094,7 @@
     els.onboardingView.classList.add("hidden");
     els.viewHoy.classList.add("hidden");
     els.viewExplorar.classList.add("hidden");
-    els.viewIdeas.classList.add("hidden");
+    els.viewEmbudo.classList.add("hidden");
     els.viewAjustes.classList.add("hidden");
     els.bottomNav.classList.add("hidden");
 
@@ -763,7 +1105,6 @@
       }
       const data = await response.json();
       const rawCards = Array.isArray(data?.tarjetas) ? data.tarjetas : [];
-      // Filtro defensivo por si llegara alguna tarjeta con es_pertinente: false
       const validCards = rawCards.filter((card) => card && card.es_pertinente !== false);
 
       if (validCards.length === 0) {
@@ -772,6 +1113,9 @@
 
       state.batchDate = String(data.fecha_generacion || "");
       state.allCards = validCards;
+      if (state.batchDate) {
+        archiveDayCache.set(state.batchDate, validCards);
+      }
       state.exploreSelectedCard = null;
       els.batchDate.textContent = formatBatchDateShort(state.batchDate);
       els.batchDate.title = formatBatchDateLong(state.batchDate);
@@ -785,6 +1129,9 @@
         computeDailyRecommendations();
         showMainApp();
       }
+
+      // Verificar si la URL trae enlace directo (?paper=...&fecha=...)
+      await checkDeepLinkOnLoad();
     } catch (error) {
       els.loadingState.classList.add("hidden");
       els.batchDate.textContent = "Sin lote";
@@ -805,8 +1152,50 @@
     }
   }
 
+  async function ensureHistoryIndexLoaded() {
+    if (state.historyIndex) return state.historyIndex;
+    if (state.historyLoading) return null;
+
+    state.historyLoading = true;
+    state.historyError = "";
+    renderExploreView();
+
+    try {
+      const response = await fetch(INDEX_URL, { cache: "no-cache" });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} al leer ${INDEX_URL}`);
+      }
+      const data = await response.json();
+      if (!data || !Array.isArray(data.articulos)) {
+        throw new Error("Formato inválido en data/indice.json");
+      }
+      state.historyIndex = data;
+      return data;
+    } catch (err) {
+      state.historyError = err.message || "No se pudo cargar el índice histórico.";
+      return null;
+    } finally {
+      state.historyLoading = false;
+      renderExploreView();
+    }
+  }
+
+  async function loadArchiveDayCards(fecha) {
+    if (!fecha || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return null;
+    if (archiveDayCache.has(fecha)) return archiveDayCache.get(fecha);
+
+    const response = await fetch(`${ARCHIVE_BASE_URL}${fecha}.json`, { cache: "no-cache" });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} al leer ${fecha}.json`);
+    }
+    const data = await response.json();
+    const cards = Array.isArray(data?.tarjetas) ? data.tarjetas : [];
+    archiveDayCache.set(fecha, cards);
+    return cards;
+  }
+
   /* ========================================================================
-     MOTOR DE RECOMENDACIÓN EN EL CLIENTE (2 + 1 DETERMINÍSTICO)
+     MOTOR DE RECOMENDACIÓN EN EL CLIENTE (2 + 1 CON PESOS LOCALES)
      ======================================================================== */
 
   function computeDailyRecommendations() {
@@ -822,7 +1211,7 @@
     const scored = state.allCards.map((card) => {
       let score = 0;
       if (favAreas.has(card.area)) {
-        score += 2;
+        score += 3;
       }
       const cardCrops = Array.isArray(card.cultivos_relacionados)
         ? card.cultivos_relacionados.map((c) => String(c).toLowerCase().trim())
@@ -831,11 +1220,14 @@
         score += 2;
       }
 
+      // Ajuste fino local por aprendizaje ("Me sirvió" / "Menos de esto")
+      const areaWeight = Number(state.areaWeights[card.area] || 0);
+      score += areaWeight * 0.75;
+
       const tieHash = hashString(`${seedDate}|${getCardId(card)}`);
       return { card, score, tieHash };
     });
 
-    // 1) Top 2 tarjetas por puntaje + desempate determinístico (fecha + ID)
     scored.sort((a, b) => {
       if (b.score !== a.score) return b.score - a.score;
       return a.tieHash - b.tieHash;
@@ -849,14 +1241,20 @@
 
     const pickedIds = new Set(topTwo.map((item) => getCardId(item.card)));
 
-    // 2) +1 tarjeta "Fuera de tu zona" de un área NO favorita
+    // +1 tarjeta "Fuera de tu zona" (evitando áreas con peso negativo si hay alternativas)
     const outsideCandidates = state.allCards
       .filter((card) => !pickedIds.has(getCardId(card)) && !favAreas.has(card.area))
       .map((card) => ({
         card,
+        weight: Number(state.areaWeights[card.area] || 0),
         surpriseHash: hashString(`${seedDate}|sorpresa|${getCardId(card)}`),
       }))
-      .sort((a, b) => a.surpriseHash - b.surpriseHash);
+      .sort((a, b) => {
+        const aNeg = a.weight < 0 ? 1 : 0;
+        const bNeg = b.weight < 0 ? 1 : 0;
+        if (aNeg !== bNeg) return aNeg - bNeg;
+        return a.surpriseHash - b.surpriseHash;
+      });
 
     let surprisePick = null;
     if (outsideCandidates.length > 0) {
@@ -904,7 +1302,7 @@
 
     els.viewHoy.classList.add("hidden");
     els.viewExplorar.classList.add("hidden");
-    els.viewIdeas.classList.add("hidden");
+    els.viewEmbudo.classList.add("hidden");
     els.viewAjustes.classList.add("hidden");
     els.bottomNav.classList.add("hidden");
     els.onboardingView.classList.remove("hidden");
@@ -931,7 +1329,6 @@
   }
 
   function renderOnboardingChoices() {
-    // Paso 1: 15 áreas exactas de Agrexandria
     const areasCount = state.draftAreas.length;
     els.areasCounter.textContent = `${areasCount} de 3 seleccionadas${areasCount === 3 ? " ✓" : ""}`;
     els.areasCounter.classList.toggle("complete", areasCount === 3);
@@ -957,7 +1354,6 @@
       `;
     }).join("");
 
-    // Paso 2: 6 grupos de cultivos exactos
     const cropsCount = state.draftCrops.length;
     els.cropsCounter.textContent = `${cropsCount} de 3 seleccionados`;
     els.cropsCounter.classList.toggle("complete", cropsCount > 0);
@@ -1030,20 +1426,19 @@
   }
 
   /* ========================================================================
-     NAVEGACIÓN ENTRE LAS 4 PESTAÑAS PRINCIPALES
+     NAVEGACIÓN ENTRE LAS 4 PESTAÑAS PRINCIPALES (Hoy, Explorar, Embudo, Ajustes)
      ======================================================================== */
 
   function showMainApp() {
     els.bottomNav.classList.remove("hidden");
     renderTodayView();
     renderExploreView();
-    renderIdeasView();
+    renderEmbudoView();
     renderSettingsView();
     switchView(state.activeView, false);
   }
 
   function switchView(viewName, shouldScrollTop = true) {
-    // Si el usuario vuelve a tocar "Explorar" estando en el detalle de un paper, regresa al listado
     if (viewName === "explorar" && state.activeView === "explorar" && state.exploreSelectedCard) {
       closeExploreDetail();
       return;
@@ -1052,7 +1447,7 @@
     state.activeView = viewName;
     els.viewHoy.classList.toggle("hidden", viewName !== "hoy");
     els.viewExplorar.classList.toggle("hidden", viewName !== "explorar");
-    els.viewIdeas.classList.toggle("hidden", viewName !== "ideas");
+    els.viewEmbudo.classList.toggle("hidden", viewName !== "embudo");
     els.viewAjustes.classList.toggle("hidden", viewName !== "ajustes");
 
     els.bottomNavItems.forEach((btn) => {
@@ -1067,7 +1462,7 @@
 
     if (viewName === "hoy") renderTodayView();
     if (viewName === "explorar") renderExploreView();
-    if (viewName === "ideas") renderIdeasView();
+    if (viewName === "embudo") renderEmbudoView();
     if (viewName === "ajustes") renderSettingsView();
 
     if (shouldScrollTop) {
@@ -1076,20 +1471,14 @@
   }
 
   /* ========================================================================
-     TARJETA ENRIQUECIDA REUTILIZABLE (HOY + DETALLE DE EXPLORAR)
+     TARJETA ENRIQUECIDA v3 (HOY, EXPLORAR DETALLE Y MODAL DIRECTO)
      ======================================================================== */
 
-  function buildV2MetaBadgesHtml(card) {
+  function buildMetaBadgesHtml(card) {
     const studyKey = normalizeStudyType(card.tipo_estudio);
     const envKey = normalizeTrialEnv(card.entorno_ensayo);
+    const licenseLabel = normalizeLicenseLabel(card.licencia);
     const badges = [];
-
-    if (studyKey && STUDY_TYPE_MAP.has(studyKey)) {
-      const s = STUDY_TYPE_MAP.get(studyKey);
-      badges.push(
-        `<span class="meta-badge ${s.badgeClass}"><span aria-hidden="true">${s.emoji}</span><span>${escapeHtml(s.label)}</span></span>`
-      );
-    }
 
     if (envKey && ENV_MAP.has(envKey)) {
       const e = ENV_MAP.get(envKey);
@@ -1098,8 +1487,23 @@
       );
     }
 
+    if (studyKey && STUDY_TYPE_MAP.has(studyKey)) {
+      const s = STUDY_TYPE_MAP.get(studyKey);
+      badges.push(
+        `<span class="meta-badge ${s.badgeClass}"><span aria-hidden="true">${s.emoji}</span><span>${escapeHtml(s.label)}</span></span>`
+      );
+    }
+
+    if (card.es_latam === true) {
+      badges.push('<span class="pill pill-latam">🌎 LatAm</span>');
+    }
+
+    if (licenseLabel) {
+      badges.push(`<span class="pill pill-license">${escapeHtml(licenseLabel)}</span>`);
+    }
+
     if (badges.length === 0) return "";
-    return `<div class="card-meta-badges" aria-label="Tipo de estudio y entorno">${badges.join("")}</div>`;
+    return `<div class="card-meta-badges" aria-label="Metadatos rápidos">${badges.join("")}</div>`;
   }
 
   function buildMicrotemasHtml(card, compact = false) {
@@ -1133,13 +1537,18 @@
     `;
   }
 
-  function renderCardIntoStage(stageEl, card, isSurprise) {
+  function renderCardIntoStage(stageEl, card, isSurprise, options = {}) {
     if (!stageEl || !card) return;
     const areaMeta = getAreaMeta(card.area);
     const areaSoft = getAreaSoftColor(areaMeta);
     const savedIdea = findIdeaForCard(card);
     const openUrl = sanitizeUrl(card.enlace_abierto);
+    const pdfUrl = sanitizeUrl(card.url_pdf);
     const doiUrl = sanitizeUrl(card.doi);
+    const cardId = getCardId(card);
+    const cardDate = options.cardDate || card.fecha || state.batchDate || "";
+    const feedback = state.cardFeedback[cardId] || "";
+    const isPlayingThis = state.audio.active && state.audio.cardId === cardId && state.audio.playing;
 
     const cropsPills =
       Array.isArray(card.cultivos_relacionados) && card.cultivos_relacionados.length > 0
@@ -1151,12 +1560,24 @@
             .join("")
         : '<span class="pill pill-neutral">general</span>';
 
-    const metaBadgesHtml = buildV2MetaBadgesHtml(card);
+    const metaBadgesHtml = buildMetaBadgesHtml(card);
     const microtemasHtml = buildMicrotemasHtml(card, false);
+    const countriesText =
+      Array.isArray(card.paises) && card.paises.length > 0 ? card.paises.join(", ") : "";
+    const langText = card.idioma ? String(card.idioma).toUpperCase() : "";
+    const licenseText = normalizeLicenseLabel(card.licencia);
+
+    const hasProblem = Boolean(String(card.problema_real || "").trim());
+    const hasExp = Boolean(String(card.jugada_experimental || "").trim());
+    const hasAi = Boolean(String(card.opinion_ia_limitaciones || "").trim());
+    const hasQuiz = Boolean(String(card.pregunta_criterio || "").trim());
 
     stageEl.innerHTML = `
       <article
         class="paper-card"
+        data-card-id="${escapeHtml(cardId)}"
+        data-card-date="${escapeHtml(cardDate)}"
+        data-card-source="${escapeHtml(options.source || "hoy")}"
         style="--area-color: ${areaMeta.color}; --area-soft: ${areaSoft}; --area-border: ${areaMeta.border};"
       >
         <div class="paper-card-accent" aria-hidden="true"></div>
@@ -1169,11 +1590,7 @@
             <span class="pill pill-neutral">${escapeHtml(card.anio || "Reciente")}</span>
             <span class="pill pill-oa">Open Access</span>
             ${card.en_doaj ? '<span class="pill pill-doaj">DOAJ</span>' : ""}
-            ${
-              isSurprise
-                ? '<span class="pill pill-surprise">✨ Fuera de tu zona</span>'
-                : ""
-            }
+            ${isSurprise ? '<span class="pill pill-surprise">✨ Fuera de tu zona</span>' : ""}
           </div>
 
           ${metaBadgesHtml}
@@ -1182,19 +1599,27 @@
           <p class="paper-title-orig">${escapeHtml(card.titulo_original)}</p>
 
           <div class="card-blocks">
-            <section class="info-block block-problem">
-              <div class="info-block-header">
-                <span class="info-block-label">🎯 El problema real</span>
-              </div>
-              <p class="info-block-text">${escapeHtml(card.problema_real)}</p>
-            </section>
+            ${
+              hasProblem
+                ? `<section class="info-block block-problem">
+                     <div class="info-block-header">
+                       <span class="info-block-label">🎯 El problema real</span>
+                     </div>
+                     <p class="info-block-text">${escapeHtml(card.problema_real)}</p>
+                   </section>`
+                : ""
+            }
 
-            <section class="info-block block-experimental">
-              <div class="info-block-header">
-                <span class="info-block-label">🧪 La jugada experimental</span>
-              </div>
-              <p class="info-block-text">${escapeHtml(card.jugada_experimental)}</p>
-            </section>
+            ${
+              hasExp
+                ? `<section class="info-block block-experimental">
+                     <div class="info-block-header">
+                       <span class="info-block-label">🧪 La jugada experimental</span>
+                     </div>
+                     <p class="info-block-text">${escapeHtml(card.jugada_experimental)}</p>
+                   </section>`
+                : ""
+            }
 
             <section class="info-block block-dato">
               <div class="info-block-header">
@@ -1203,33 +1628,41 @@
               <p class="dato-duro-text">${formatDatoDuroHtml(card.dato_duro)}</p>
             </section>
 
-            <section class="info-block block-ai">
-              <div class="info-block-header">
-                <span class="info-block-label">Posibles limitaciones</span>
-                <span class="ai-explicit-badge">✨ Opinión de la IA</span>
-              </div>
-              <p class="info-block-text">${escapeHtml(card.opinion_ia_limitaciones)}</p>
-            </section>
+            ${
+              hasAi
+                ? `<section class="info-block block-ai">
+                     <div class="info-block-header">
+                       <span class="info-block-label">Posibles limitaciones</span>
+                       <span class="ai-explicit-badge">✨ Opinión de la IA</span>
+                     </div>
+                     <p class="info-block-text">${escapeHtml(card.opinion_ia_limitaciones)}</p>
+                   </section>`
+                : ""
+            }
           </div>
 
-          <details class="quiz-block">
-            <summary class="quiz-summary">
-              <span class="quiz-summary-left">
-                <span aria-hidden="true" style="font-size: 1.25rem;">💭</span>
-                <span>
-                  <span class="quiz-title">Piensa en 10 segundos</span>
-                  <span class="quiz-sub">Toca para abrir la pregunta de criterio</span>
-                </span>
-              </span>
-              <span class="quiz-chevron" aria-hidden="true">▾</span>
-            </summary>
-            <div class="quiz-content">
-              <p class="quiz-question">${escapeHtml(card.pregunta_criterio)}</p>
-              <button type="button" class="quiz-reflect-btn" data-action="open-idea-modal">
-                ✏️ Anotar mi reflexión como idea
-              </button>
-            </div>
-          </details>
+          ${
+            hasQuiz
+              ? `<details class="quiz-block">
+                   <summary class="quiz-summary">
+                     <span class="quiz-summary-left">
+                       <span aria-hidden="true" style="font-size: 1.2rem;">💭</span>
+                       <span>
+                         <span class="quiz-title">Piensa en 10 segundos</span>
+                         <span class="quiz-sub">Toca para abrir la pregunta de criterio</span>
+                       </span>
+                     </span>
+                     <span class="quiz-chevron" aria-hidden="true">▾</span>
+                   </summary>
+                   <div class="quiz-content">
+                     <p class="quiz-question">${escapeHtml(card.pregunta_criterio)}</p>
+                     <button type="button" class="quiz-reflect-btn" data-action="open-idea-modal">
+                       ✏️ Anotar mi reflexión en el Embudo
+                     </button>
+                   </div>
+                 </details>`
+              : ""
+          }
 
           <details class="details-accordion">
             <summary class="details-summary">
@@ -1256,6 +1689,22 @@
                     }
                   </span>
                 </div>
+                ${
+                  countriesText
+                    ? `<div class="meta-row">
+                         <span class="meta-key">Países</span>
+                         <span class="meta-val">${escapeHtml(countriesText)}</span>
+                       </div>`
+                    : ""
+                }
+                ${
+                  langText || licenseText
+                    ? `<div class="meta-row">
+                         <span class="meta-key">Idioma / Licencia</span>
+                         <span class="meta-val">${escapeHtml([langText, licenseText].filter(Boolean).join(" · "))}</span>
+                       </div>`
+                    : ""
+                }
                 <div class="meta-row">
                   <span class="meta-key">Cultivos relacionados</span>
                   <div class="pill-wrap" style="margin-top: 4px;">${cropsPills}</div>
@@ -1263,13 +1712,28 @@
               </div>
               <div class="meta-row">
                 <span class="meta-key">Abstract original</span>
-                <div class="abstract-box">${escapeHtml(card.abstract_original || "No disponible")}</div>
+                <div class="abstract-box">${escapeHtml(card.abstract_original || "No disponible en este resumen.")}</div>
               </div>
             </div>
           </details>
 
           ${microtemasHtml}
 
+          <!-- Acciones rápidas: Audio y Compartir/Citar -->
+          <div class="card-utility-row">
+            <button
+              type="button"
+              class="btn btn-utility ${isPlayingThis ? "active-audio" : ""}"
+              data-action="listen-card"
+            >
+              ${isPlayingThis ? "⏸ Pausar audio" : "🔊 Escuchar"}
+            </button>
+            <button type="button" class="btn btn-utility" data-action="share-card">
+              🔗 Compartir / Citar
+            </button>
+          </div>
+
+          <!-- Acciones principales: Artículo, PDF directo y Embudo -->
           <div class="card-actions">
             ${
               openUrl
@@ -1285,29 +1749,80 @@
                      Sin enlace
                    </button>`
             }
+            ${
+              pdfUrl
+                ? `<a
+                     href="${escapeHtml(pdfUrl)}"
+                     target="_blank"
+                     rel="noopener noreferrer"
+                     class="btn btn-pdf-direct"
+                     title="Abrir PDF directo"
+                   >
+                     📄 PDF
+                   </a>`
+                : ""
+            }
             <button
               type="button"
               class="btn btn-save-idea ${savedIdea ? "saved" : ""}"
               data-action="open-idea-modal"
             >
-              ${savedIdea ? "✓ Idea guardada" : "💡 Guardar idea"}
+              ${savedIdea ? `✓ ${STAGE_MAP.get(savedIdea.etapa)?.shortLabel || "Guardado"}` : "🎯 Guardar"}
             </button>
+          </div>
+
+          <!-- Aprendizaje local discreto -->
+          <div class="card-feedback-row">
+            <span class="feedback-prompt">¿Afinamos tu selección?</span>
+            <div class="feedback-btns">
+              <button
+                type="button"
+                class="feedback-btn ${feedback === "up" ? "active-up" : ""}"
+                data-action="feedback-up"
+                aria-pressed="${feedback === "up"}"
+              >
+                👍 Me sirvió
+              </button>
+              <button
+                type="button"
+                class="feedback-btn ${feedback === "down" ? "active-down" : ""}"
+                data-action="feedback-down"
+                aria-pressed="${feedback === "down"}"
+              >
+                👎 Menos de esto
+              </button>
+            </div>
           </div>
         </div>
       </article>
     `;
   }
 
-  function getActiveDisplayedCard() {
-    if (state.activeView === "explorar" && state.exploreSelectedCard) {
-      return state.exploreSelectedCard;
+  function getCardFromStageContext(stageEl) {
+    if (stageEl === els.paperDetailModalStage && state.detailModalCard) {
+      return {
+        card: state.detailModalCard,
+        cardDate: state.detailModalDate || state.batchDate,
+        source: "modal",
+      };
+    }
+    if (stageEl === els.exploreCardStage && state.exploreSelectedCard) {
+      return {
+        card: state.exploreSelectedCard,
+        cardDate: state.exploreSelectedDate || state.batchDate,
+        source: "explorar",
+      };
     }
     const pick = state.dailyPicks[state.currentPickIndex];
-    return pick ? pick.card : null;
+    return {
+      card: pick ? pick.card : null,
+      cardDate: state.batchDate,
+      source: "hoy",
+    };
   }
 
   /* ========================================================================
-     VISTA 1: HOY (DOSIS DIARIA DE 3 TARJETAS)
+     VISTA 1: HOY (NAVEGACIÓN LIBRE DE 3 TARJETAS, SIN BARRAS DE PROGRESO)
      ======================================================================== */
 
   function renderTodayView() {
@@ -1326,16 +1841,11 @@
     }
 
     const pick = state.dailyPicks[state.currentPickIndex] || state.dailyPicks[0];
-    const areaMeta = getAreaMeta(pick.card.area);
     const stepNum = state.currentPickIndex + 1;
 
-    els.progressLabel.textContent = pick.isSurprise
+    els.dailyLabel.textContent = pick.isSurprise
       ? `${stepNum} de ${totalPicks} · Descubrimiento de hoy`
       : `${stepNum} de ${totalPicks} · Lectura de hoy`;
-    els.progressTrack.setAttribute("aria-valuemax", String(totalPicks));
-    els.progressTrack.setAttribute("aria-valuenow", String(stepNum));
-    els.progressFill.style.width = `${(stepNum / totalPicks) * 100}%`;
-    els.progressFill.style.backgroundColor = areaMeta.color;
 
     els.dailyTabs.innerHTML = state.dailyPicks
       .map((item, idx) => {
@@ -1363,18 +1873,650 @@
     els.nextCardBtn.textContent =
       state.currentPickIndex === totalPicks - 2 ? "Ver sorpresa →" : "Siguiente →";
 
-    renderCardIntoStage(els.cardStage, pick.card, pick.isSurprise);
+    renderCardIntoStage(els.cardStage, pick.card, pick.isSurprise, {
+      cardDate: state.batchDate,
+      source: "hoy",
+    });
+    if (state.activeView === "hoy" && state.prefs) {
+      recordCardRead(pick.card);
+    }
   }
 
   /* ========================================================================
-     VISTA 2: EXPLORAR (HASTA 60 TARJETAS CON FILTROS COMBINABLES)
+     MINI REPRODUCTOR DE AUDIO FLOTANTE (WEB SPEECH API)
      ======================================================================== */
+
+  const audioPlayer = (() => {
+    function isSupported() {
+      return (
+        typeof window !== "undefined" &&
+        "speechSynthesis" in window &&
+        typeof window.SpeechSynthesisUtterance === "function"
+      );
+    }
+
+    function pickSpanishVoice() {
+      if (!isSupported()) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      return (
+        voices.find((v) => /^es[-_](PE|MX|ES|CO|AR|CL|419)/i.test(v.lang)) ||
+        voices.find((v) => /^es/i.test(v.lang)) ||
+        null
+      );
+    }
+
+    function buildSegments(card) {
+      const parts = [];
+      const title = String(card.titulo_es || card.titulo_original || "").trim();
+      if (title) parts.push(title);
+
+      const problem = String(card.problema_real || "").trim();
+      if (problem) parts.push(`Problema real. ${problem}`);
+
+      const exp = String(card.jugada_experimental || "").trim();
+      if (exp) parts.push(`Jugada experimental. ${exp}`);
+
+      const dato = String(card.dato_duro || "").trim();
+      if (dato && dato.toLowerCase() !== "sin cifra en el abstract") {
+        parts.push(`El dato duro. ${dato}`);
+      } else {
+        parts.push("El dato duro. Sin cifra numérica reportada en el abstract.");
+      }
+
+      return parts;
+    }
+
+    function syncUI() {
+      const { active, playing, paused, rateIndex, card, source } = state.audio;
+      els.audioPlayerBar.classList.toggle("hidden", !active);
+      els.mainContent.classList.toggle("has-audio-bar", active);
+      els.toast.classList.toggle("toast-above-audio", active);
+
+      if (!active || !card) return;
+
+      els.audioPlayerTitle.textContent = card.titulo_es || card.titulo_original || "Artículo";
+      els.audioPlayerStatus.textContent = paused
+        ? "En pausa"
+        : playing
+        ? "Escuchando"
+        : "Finalizado";
+      els.audioWaveIcon.textContent = paused ? "🔈" : playing ? "🔊" : "✅";
+      els.audioPlayPauseBtn.textContent = playing ? "⏸" : "▶";
+      els.audioRateBtn.textContent = `${AUDIO_RATES[rateIndex]}x`;
+
+      const canNextHoy =
+        source === "hoy" &&
+        state.dailyPicks.length > 1 &&
+        state.currentPickIndex < state.dailyPicks.length - 1;
+      els.audioNextBtn.classList.toggle("hidden", !canNextHoy);
+
+      // Refrescar botón Escuchar en la vista activa
+      document.querySelectorAll('[data-action="listen-card"]').forEach((btn) => {
+        const art = btn.closest(".paper-card");
+        const isCurrent = art && art.dataset.cardId === state.audio.cardId && state.audio.playing;
+        btn.classList.toggle("active-audio", Boolean(isCurrent));
+        btn.textContent = isCurrent ? "⏸ Pausar audio" : "🔊 Escuchar";
+      });
+    }
+
+    function speakSegment(index) {
+      if (!isSupported() || !state.audio.active) return;
+      if (index >= state.audio.segments.length) {
+        state.audio.playing = false;
+        state.audio.paused = false;
+        state.audio.segmentIndex = 0;
+        syncUI();
+        return;
+      }
+
+      state.audio.segmentIndex = index;
+      const utterance = new window.SpeechSynthesisUtterance(state.audio.segments[index]);
+      utterance.lang = "es-ES";
+      utterance.rate = AUDIO_RATES[state.audio.rateIndex];
+      const voice = pickSpanishVoice();
+      if (voice) utterance.voice = voice;
+
+      utterance.onend = () => {
+        if (!state.audio.active || !state.audio.playing || state.audio.paused) return;
+        speakSegment(index + 1);
+      };
+
+      utterance.onerror = (ev) => {
+        if (ev && (ev.error === "canceled" || ev.error === "interrupted")) return;
+        state.audio.playing = false;
+        state.audio.paused = false;
+        syncUI();
+      };
+
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function playCard(card, source = "other") {
+      if (!card) return;
+      if (!isSupported()) {
+        showToast("Tu navegador no soporta lectura en voz alta.");
+        return;
+      }
+
+      const id = getCardId(card);
+      if (state.audio.active && state.audio.cardId === id) {
+        togglePlayPause();
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      state.audio.active = true;
+      state.audio.playing = true;
+      state.audio.paused = false;
+      state.audio.card = card;
+      state.audio.cardId = id;
+      state.audio.source = source;
+      state.audio.segments = buildSegments(card);
+      state.audio.segmentIndex = 0;
+
+      syncUI();
+      speakSegment(0);
+    }
+
+    function togglePlayPause() {
+      if (!isSupported() || !state.audio.active) return;
+
+      if (state.audio.playing) {
+        state.audio.playing = false;
+        state.audio.paused = true;
+        window.speechSynthesis.cancel();
+        syncUI();
+      } else {
+        state.audio.playing = true;
+        state.audio.paused = false;
+        syncUI();
+        speakSegment(state.audio.segmentIndex || 0);
+      }
+    }
+
+    function cycleRate() {
+      state.audio.rateIndex = (state.audio.rateIndex + 1) % AUDIO_RATES.length;
+      if (state.audio.active && state.audio.playing && isSupported()) {
+        window.speechSynthesis.cancel();
+        speakSegment(state.audio.segmentIndex || 0);
+      }
+      syncUI();
+    }
+
+    function playNextHoy() {
+      if (state.currentPickIndex < state.dailyPicks.length - 1) {
+        state.currentPickIndex += 1;
+        if (state.activeView !== "hoy") {
+          switchView("hoy", false);
+        } else {
+          renderTodayView();
+        }
+        const nextPick = state.dailyPicks[state.currentPickIndex];
+        if (nextPick) {
+          playCard(nextPick.card, "hoy");
+        }
+      }
+    }
+
+    function close() {
+      if (isSupported()) {
+        window.speechSynthesis.cancel();
+      }
+      state.audio.active = false;
+      state.audio.playing = false;
+      state.audio.paused = false;
+      state.audio.card = null;
+      state.audio.cardId = "";
+      state.audio.segments = [];
+      state.audio.segmentIndex = 0;
+      syncUI();
+    }
+
+    return {
+      isSupported,
+      playCard,
+      togglePlayPause,
+      cycleRate,
+      playNextHoy,
+      close,
+      syncUI,
+    };
+  })();
+
+  /* ========================================================================
+     CITAS (APA 7ª, BIBTEX, RIS), WHATSAPP, TARJETA VISUAL <canvas> Y ?paper=
+     ======================================================================== */
+
+  function splitAuthorsList(authorsRaw) {
+    const clean = String(authorsRaw || "").trim();
+    if (!clean || clean.toLowerCase() === "no disponible") return [];
+    const hasEtAl = /\bet\s+al\.?$/i.test(clean);
+    const body = clean.replace(/\s*\bet\s+al\.?$/i, "").trim();
+    const names = body
+      .split(",")
+      .map((n) => n.trim())
+      .filter(Boolean);
+    return { names, hasEtAl };
+  }
+
+  function formatAuthorApa(fullName) {
+    const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+    if (parts.length <= 1) return parts[0] || "";
+    const lastName = parts[parts.length - 1];
+    const initials = parts
+      .slice(0, -1)
+      .map((p) => `${p[0].toUpperCase()}.`)
+      .join(" ");
+    return `${lastName}, ${initials}`;
+  }
+
+  function buildApaCitation(card) {
+    const parsed = splitAuthorsList(card.autores);
+    let authorsPart = "Autor desconocido";
+    if (parsed.names && parsed.names.length > 0) {
+      const formatted = parsed.names.map(formatAuthorApa);
+      if (parsed.hasEtAl) {
+        authorsPart = `${formatted.join(", ")}, et al.`;
+      } else if (formatted.length === 1) {
+        authorsPart = formatted[0];
+      } else {
+        authorsPart = `${formatted.slice(0, -1).join(", ")}, & ${formatted[formatted.length - 1]}`;
+      }
+    }
+
+    const year = card.anio ? String(card.anio) : "s. f.";
+    const title = String(card.titulo_original || card.titulo_es || "Sin título").replace(/\.+$/, "");
+    const journal = String(card.revista || "").trim();
+    const doiUrl = sanitizeUrl(card.doi) || sanitizeUrl(card.enlace_abierto);
+
+    return `${authorsPart} (${year}). ${title}. ${journal ? `${journal}. ` : ""}${doiUrl}`.trim();
+  }
+
+  function buildBibtexKey(card) {
+    const parsed = splitAuthorsList(card.autores);
+    const firstAuthor = parsed.names && parsed.names[0] ? parsed.names[0] : "agrexandria";
+    const lastToken = firstAuthor.split(/\s+/).pop() || "ref";
+    const cleanLast = normalizeSearchText(lastToken).replace(/[^a-z0-9]/g, "") || "ref";
+    const year = String(card.anio || "nd").replace(/[^0-9]/g, "") || "nd";
+    const firstWord =
+      normalizeSearchText(card.titulo_original || card.titulo_es || "")
+        .split(" ")
+        .find((w) => w.length > 3 && /^[a-z0-9]+$/.test(w)) || "paper";
+    return `${cleanLast}${year}${firstWord}`;
+  }
+
+  function buildBibtexEntry(card) {
+    const key = buildBibtexKey(card);
+    const parsed = splitAuthorsList(card.autores);
+    const authorField =
+      parsed.names && parsed.names.length > 0
+        ? `${parsed.names.join(" and ")}${parsed.hasEtAl ? " and others" : ""}`
+        : "Unknown";
+    const doiClean = String(card.doi || "")
+      .replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")
+      .trim();
+    const url = sanitizeUrl(card.enlace_abierto) || sanitizeUrl(card.url_pdf);
+
+    const lines = [
+      `@article{${key},`,
+      `  author = {${authorField}},`,
+      `  title = {${String(card.titulo_original || card.titulo_es || "").replace(/[{}]/g, "")}},`,
+      `  journal = {${String(card.revista || "No disponible").replace(/[{}]/g, "")}},`,
+      `  year = {${card.anio || ""}},`,
+    ];
+    if (doiClean && doiClean.toLowerCase() !== "no disponible") {
+      lines.push(`  doi = {${doiClean}},`);
+    }
+    if (url) {
+      lines.push(`  url = {${url}},`);
+    }
+    lines.push("}");
+    return lines.join("\n");
+  }
+
+  function buildRisEntry(card) {
+    const parsed = splitAuthorsList(card.autores);
+    const doiClean = String(card.doi || "")
+      .replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")
+      .trim();
+    const url = sanitizeUrl(card.enlace_abierto) || sanitizeUrl(card.url_pdf);
+    const lines = ["TY  - JOUR"];
+    lines.push(`TI  - ${card.titulo_original || card.titulo_es || ""}`);
+    if (parsed.names && parsed.names.length > 0) {
+      for (const name of parsed.names) {
+        lines.push(`AU  - ${name}`);
+      }
+    }
+    if (card.revista) lines.push(`JO  - ${card.revista}`);
+    if (card.anio) lines.push(`PY  - ${card.anio}`);
+    if (doiClean && doiClean.toLowerCase() !== "no disponible") lines.push(`DO  - ${doiClean}`);
+    if (url) lines.push(`UR  - ${url}`);
+    if (card.nota) lines.push(`N1  - Nota Agrexandria: ${card.nota}`);
+    lines.push("ER  - ");
+    return lines.join("\n");
+  }
+
+  function buildDirectPaperUrl(card, cardDate) {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = "";
+    const paperParam = getShortOpenAlexId(card.id_openalex || card.id || card.doi || "");
+    if (paperParam) {
+      url.searchParams.set("paper", paperParam);
+    }
+    const fecha = cardDate || card.fecha || state.batchDate;
+    if (fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      url.searchParams.set("fecha", fecha);
+    }
+    return url.toString();
+  }
+
+  function wrapCanvasText(ctx, text, maxWidth, maxLines) {
+    const words = String(text || "").split(/\s+/).filter(Boolean);
+    const lines = [];
+    let current = "";
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        if (current) lines.push(current);
+        current = word;
+        if (lines.length >= maxLines - 1) break;
+      }
+    }
+    if (current && lines.length < maxLines) {
+      lines.push(current);
+    }
+    if (lines.length === maxLines && words.join(" ").length > lines.join(" ").length + 3) {
+      lines[maxLines - 1] = `${lines[maxLines - 1].replace(/[.,;:\s]+$/, "")}…`;
+    }
+    return lines;
+  }
+
+  function drawRoundedRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function downloadVisualCardPng(card) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      showToast("No se pudo generar la imagen en este navegador.");
+      return;
+    }
+
+    const areaMeta = getAreaMeta(card.area);
+    const dark = isEffectiveDarkMode();
+
+    // Fondo editorial limpio con sutil acento del área
+    const bgGrad = ctx.createLinearGradient(0, 0, 1080, 1350);
+    if (dark) {
+      bgGrad.addColorStop(0, "#0F172A");
+      bgGrad.addColorStop(1, "#162033");
+    } else {
+      bgGrad.addColorStop(0, "#FAF9F5");
+      bgGrad.addColorStop(1, "#F0EFE8");
+    }
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    // Franja superior de color del área
+    ctx.fillStyle = areaMeta.color;
+    ctx.fillRect(0, 0, 1080, 24);
+
+    // Contenedor interior de la tarjeta
+    drawRoundedRect(ctx, 56, 72, 968, 1206, 36);
+    ctx.fillStyle = dark ? "#1C2434" : "#FFFFFF";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = dark ? "rgba(255,255,255,0.12)" : "rgba(24,32,44,0.1)";
+    ctx.stroke();
+
+    // Marca Agrexandria
+    ctx.fillStyle = areaMeta.color;
+    ctx.font = "800 28px 'Plus Jakarta Sans', system-ui, sans-serif";
+    ctx.fillText("AGREXANDRIA", 112, 152);
+    ctx.fillStyle = dark ? "#94A3B8" : "#64748B";
+    ctx.font = "600 22px Inter, system-ui, sans-serif";
+    ctx.fillText("Biblioteca abierta de agronomía", 112, 186);
+
+    // Píldora del área
+    const areaText = `${areaMeta.emoji} ${card.area || "Agronomía"}`;
+    ctx.font = "700 24px 'Plus Jakarta Sans', system-ui, sans-serif";
+    const areaW = Math.min(ctx.measureText(areaText).width + 44, 856);
+    drawRoundedRect(ctx, 112, 224, areaW, 52, 26);
+    ctx.fillStyle = dark ? "rgba(255,255,255,0.1)" : areaMeta.softLight;
+    ctx.fill();
+    ctx.fillStyle = dark ? "#F8FAFC" : areaMeta.color;
+    ctx.fillText(areaText, 134, 258);
+
+    // Badges rápidos (Entorno / LatAm / Licencia)
+    const quickTags = [];
+    const envMeta = ENV_MAP.get(normalizeTrialEnv(card.entorno_ensayo));
+    if (envMeta) quickTags.push(`${envMeta.emoji} ${envMeta.label}`);
+    if (card.es_latam) quickTags.push("🌎 LatAm");
+    if (card.licencia) quickTags.push(normalizeLicenseLabel(card.licencia));
+    if (quickTags.length > 0) {
+      ctx.fillStyle = dark ? "#CBD5E1" : "#475569";
+      ctx.font = "700 22px Inter, system-ui, sans-serif";
+      ctx.fillText(quickTags.join("   ·   "), 112, 318);
+    }
+
+    // Título en español
+    ctx.fillStyle = dark ? "#F8FAFC" : "#18202C";
+    ctx.font = "800 44px 'Plus Jakarta Sans', system-ui, sans-serif";
+    const titleLines = wrapCanvasText(ctx, card.titulo_es || card.titulo_original, 856, 5);
+    let y = quickTags.length > 0 ? 388 : 352;
+    for (const line of titleLines) {
+      ctx.fillText(line, 112, y);
+      y += 56;
+    }
+
+    // Bloque destacado: El dato duro
+    y += 28;
+    const datoRaw = String(card.dato_duro || "").trim();
+    const datoDisplay =
+      !datoRaw || datoRaw.toLowerCase() === "sin cifra en el abstract"
+        ? "Sin cifra numérica reportada en el abstract."
+        : datoRaw;
+
+    ctx.font = "700 34px 'Plus Jakarta Sans', system-ui, sans-serif";
+    const datoLines = wrapCanvasText(ctx, datoDisplay, 800, 4);
+    const datoBoxH = 96 + datoLines.length * 46;
+
+    drawRoundedRect(ctx, 112, y, 856, datoBoxH, 22);
+    ctx.fillStyle = dark ? "#1E2D20" : "#F2FAE3";
+    ctx.fill();
+    ctx.fillStyle = areaMeta.color;
+    drawRoundedRect(ctx, 112, y, 12, datoBoxH, 6);
+    ctx.fill();
+
+    ctx.fillStyle = dark ? "#BEF264" : "#245B10";
+    ctx.font = "800 22px 'Plus Jakarta Sans', system-ui, sans-serif";
+    ctx.fillText("📊 EL DATO DURO", 148, y + 44);
+
+    ctx.fillStyle = dark ? "#F8FAFC" : "#18202C";
+    ctx.font = "800 34px 'Plus Jakarta Sans', system-ui, sans-serif";
+    let dy = y + 96;
+    for (const line of datoLines) {
+      ctx.fillText(line, 148, dy);
+      dy += 46;
+    }
+
+    // Problema real breve (si hay espacio)
+    y += datoBoxH + 40;
+    const problemText = String(card.problema_real || "").trim();
+    if (problemText && y < 1020) {
+      ctx.fillStyle = dark ? "#94A3B8" : "#64748B";
+      ctx.font = "800 20px 'Plus Jakarta Sans', system-ui, sans-serif";
+      ctx.fillText("🎯 EL PROBLEMA REAL", 112, y);
+      ctx.fillStyle = dark ? "#E2E8F0" : "#334155";
+      ctx.font = "500 26px Inter, system-ui, sans-serif";
+      const probLines = wrapCanvasText(ctx, problemText, 856, 3);
+      let py = y + 40;
+      for (const line of probLines) {
+        ctx.fillText(line, 112, py);
+        py += 36;
+      }
+    }
+
+    // Pie editorial: Revista, año y Open Access
+    ctx.strokeStyle = dark ? "rgba(255,255,255,0.12)" : "rgba(24,32,44,0.1)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(112, 1150);
+    ctx.lineTo(968, 1150);
+    ctx.stroke();
+
+    ctx.fillStyle = dark ? "#E2E8F0" : "#1E293B";
+    ctx.font = "700 24px 'Plus Jakarta Sans', system-ui, sans-serif";
+    const journalLine = `${card.revista || "Revista científica"}${card.anio ? ` · ${card.anio}` : ""}`;
+    ctx.fillText(wrapCanvasText(ctx, journalLine, 856, 1)[0] || journalLine, 112, 1196);
+
+    ctx.fillStyle = dark ? "#94A3B8" : "#64748B";
+    ctx.font = "600 20px Inter, system-ui, sans-serif";
+    ctx.fillText("Acceso abierto · agrexandria", 112, 1234);
+
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        showToast("No se pudo exportar la imagen PNG.");
+        return;
+      }
+      const slug = buildBibtexKey(card);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `agrexandria-${slug}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast("Tarjeta visual PNG descargada 🖼️");
+    }, "image/png");
+  }
+
+  function openShareModal(card, cardDate = "") {
+    if (!card) return;
+    state.shareCard = card;
+    state.shareCardDate = cardDate || card.fecha || state.batchDate || "";
+    const meta = getAreaMeta(card.area);
+    els.shareModalPaperRef.textContent = `${meta.emoji} ${card.area || "Agronomía"} · ${
+      card.titulo_es || card.titulo_original
+    }`;
+    els.shareModal.classList.remove("hidden");
+  }
+
+  function closeShareModal() {
+    els.shareModal.classList.add("hidden");
+    state.shareCard = null;
+    state.shareCardDate = "";
+  }
+
+  async function checkDeepLinkOnLoad() {
+    const params = new URLSearchParams(window.location.search);
+    const paperParam = (params.get("paper") || "").trim();
+    const fechaParam = (params.get("fecha") || "").trim();
+    if (!paperParam) return;
+
+    // 1. Buscar primero en hoy.json
+    let found = state.allCards.find((c) => cardMatchesPaperParam(c, paperParam)) || null;
+    let foundDate = state.batchDate;
+
+    // 2. Si viene ?fecha=YYYY-MM-DD, cargar ./data/archivo/<fecha>.json bajo demanda
+    if (!found && /^\d{4}-\d{2}-\d{2}$/.test(fechaParam)) {
+      try {
+        const dayCards = await loadArchiveDayCards(fechaParam);
+        found = (dayCards || []).find((c) => cardMatchesPaperParam(c, paperParam)) || null;
+        if (found) foundDate = fechaParam;
+      } catch {
+        // Fallback al índice
+      }
+    }
+
+    // 3. Fallback: buscar en ./data/indice.json y cargar su archivo del día
+    if (!found) {
+      const idxData = await ensureHistoryIndexLoaded();
+      const idxEntry = idxData?.articulos?.find((a) => cardMatchesPaperParam(a, paperParam));
+      if (idxEntry) {
+        foundDate = idxEntry.fecha || "";
+        try {
+          const dayCards = await loadArchiveDayCards(idxEntry.fecha);
+          found = (dayCards || []).find((c) => cardMatchesPaperParam(c, paperParam)) || idxEntry;
+        } catch {
+          found = idxEntry;
+        }
+      }
+    }
+
+    if (found) {
+      openPaperDetailModal(found, foundDate);
+    } else {
+      showToast("No se encontró la ficha solicitada en el archivo.");
+    }
+  }
+
+  function openPaperDetailModal(card, cardDate = "") {
+    if (!card) return;
+    state.detailModalCard = card;
+    state.detailModalDate = cardDate || card.fecha || state.batchDate || "";
+    els.paperDetailModalTitle.textContent = cardDate
+      ? `Ficha · ${formatBatchDateShort(cardDate)}`
+      : "Ficha compartida";
+    renderCardIntoStage(els.paperDetailModalStage, card, false, {
+      cardDate: state.detailModalDate,
+      source: "modal",
+    });
+    recordCardRead(card);
+    els.paperDetailModal.classList.remove("hidden");
+  }
+
+  function closePaperDetailModal() {
+    els.paperDetailModal.classList.add("hidden");
+    state.detailModalCard = null;
+    state.detailModalDate = "";
+    // Limpiar ?paper y ?fecha de la URL sin recargar
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has("paper") || url.searchParams.has("fecha")) {
+        url.searchParams.delete("paper");
+        url.searchParams.delete("fecha");
+        window.history.replaceState({}, "", url.toString());
+      }
+    } catch {
+      // Ignorar si history.replaceState no está disponible
+    }
+  }
+
+  /* ========================================================================
+     VISTA 2: EXPLORAR UNIFICADA (HOY VS. HISTÓRICO ACUMULADO)
+     ======================================================================== */
+
+  function getExploreSourcePool() {
+    if (state.exploreScope === "historico") {
+      return state.historyIndex && Array.isArray(state.historyIndex.articulos)
+        ? state.historyIndex.articulos
+        : [];
+    }
+    return state.allCards;
+  }
 
   function hasActiveExploreFilters() {
     return (
       state.exploreArea !== "todas" ||
       state.exploreEnv !== "todos" ||
       state.exploreStudyType !== "todos" ||
+      state.exploreLatamOnly ||
+      state.explorePdfOnly ||
+      state.exploreCcByOnly ||
       state.exploreSearch.trim() !== ""
     );
   }
@@ -1383,10 +2525,26 @@
     state.exploreArea = "todas";
     state.exploreEnv = "todos";
     state.exploreStudyType = "todos";
+    state.exploreLatamOnly = false;
+    state.explorePdfOnly = false;
+    state.exploreCcByOnly = false;
     state.exploreSearch = "";
     state.exploreActiveMicrotema = "";
+    state.exploreLimit = EXPLORE_PAGE_SIZE;
     els.exploreSearchInput.value = "";
     renderExploreView();
+  }
+
+  function setExploreScope(scope) {
+    if (scope !== "hoy" && scope !== "historico") return;
+    state.exploreScope = scope;
+    state.exploreLimit = EXPLORE_PAGE_SIZE;
+    state.exploreSelectedCard = null;
+    if (scope === "historico" && !state.historyIndex) {
+      ensureHistoryIndexLoaded();
+    } else {
+      renderExploreView();
+    }
   }
 
   function filterExploreByMicrotema(microtema) {
@@ -1396,20 +2554,28 @@
     state.exploreArea = "todas";
     state.exploreEnv = "todos";
     state.exploreStudyType = "todos";
+    state.exploreLatamOnly = false;
+    state.explorePdfOnly = false;
+    state.exploreCcByOnly = false;
     state.exploreSearch = clean;
     state.exploreActiveMicrotema = clean;
+    state.exploreLimit = EXPLORE_PAGE_SIZE;
     state.exploreSelectedCard = null;
     els.exploreSearchInput.value = clean;
 
+    if (!els.paperDetailModal.classList.contains("hidden")) {
+      closePaperDetailModal();
+    }
     switchView("explorar", true);
     showToast(`Filtrando en Explorar por #${clean}`);
   }
 
   function getFilteredExploreCards() {
+    const pool = getExploreSourcePool();
     const favAreas = new Set(state.prefs ? state.prefs.areas : []);
     const query = normalizeSearchText(state.exploreSearch);
 
-    return state.allCards.filter((card) => {
+    return pool.filter((card) => {
       if (state.exploreArea === "mis_areas") {
         if (!favAreas.has(card.area)) return false;
       } else if (state.exploreArea !== "todas") {
@@ -1422,6 +2588,18 @@
 
       if (state.exploreStudyType !== "todos") {
         if (normalizeStudyType(card.tipo_estudio) !== state.exploreStudyType) return false;
+      }
+
+      if (state.exploreLatamOnly && card.es_latam !== true) {
+        return false;
+      }
+
+      if (state.explorePdfOnly && !sanitizeUrl(card.url_pdf)) {
+        return false;
+      }
+
+      if (state.exploreCcByOnly && !isCcByLicense(card.licencia)) {
+        return false;
       }
 
       if (query) {
@@ -1445,28 +2623,88 @@
     });
   }
 
-  function openExploreDetail(card) {
-    if (!card) return;
+  async function openExploreCardItem(cardId, fecha = "") {
+    if (state.exploreScope === "hoy") {
+      const found = state.allCards.find((c) => getCardId(c) === cardId);
+      if (found) {
+        openExploreDetail(found, state.batchDate);
+      }
+      return;
+    }
+
+    // Histórico: cargar bajo demanda ./data/archivo/<fecha>.json
+    const indexItem = (state.historyIndex?.articulos || []).find((a) => getCardId(a) === cardId);
+    const targetDate = fecha || indexItem?.fecha || "";
     state.exploreScrollY = window.scrollY;
+
+    if (targetDate) {
+      els.exploreBrowsePanel.classList.add("hidden");
+      els.exploreDetailPanel.classList.remove("hidden");
+      els.exploreDetailContext.textContent = `Cargando ficha de ${formatBatchDateShort(targetDate)}...`;
+      els.exploreCardStage.innerHTML = `
+        <div class="state-card">
+          <div class="skeleton-bar skeleton-sm"></div>
+          <div class="skeleton-bar skeleton-lg"></div>
+          <div class="skeleton-block"></div>
+          <p class="state-caption">Cargando ficha completa desde el archivo...</p>
+        </div>
+      `;
+
+      try {
+        const dayCards = await loadArchiveDayCards(targetDate);
+        const fullCard = (dayCards || []).find((c) => getCardId(c) === cardId);
+        if (fullCard) {
+          openExploreDetail(fullCard, targetDate);
+          return;
+        }
+      } catch {
+        showToast("Sin conexión para el archivo completo; mostrando vista resumida.");
+      }
+    }
+
+    if (indexItem) {
+      openExploreDetail(indexItem, targetDate);
+    }
+  }
+
+  function openExploreDetail(card, cardDate = "") {
+    if (!card) return;
     state.exploreSelectedCard = card;
+    state.exploreSelectedDate = cardDate || card.fecha || state.batchDate || "";
+    recordCardRead(card);
     renderExploreView();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function closeExploreDetail() {
     state.exploreSelectedCard = null;
+    state.exploreSelectedDate = "";
     renderExploreView();
     window.scrollTo({ top: state.exploreScrollY || 0, behavior: "instant" });
   }
 
   function renderExploreControls() {
-    const total = state.allCards.length;
+    const pool = getExploreSourcePool();
+    const total = pool.length;
     const favAreas = new Set(state.prefs ? state.prefs.areas : []);
-    const favCount = state.allCards.filter((c) => favAreas.has(c.area)).length;
+    const favCount = pool.filter((c) => favAreas.has(c.area)).length;
 
-    // 1. Selector de Área (15 áreas exactas + conteo en el lote actual)
+    // Selector pastilla Hoy (60) | Histórico
+    els.exploreScopeHoyBtn.textContent = `Hoy (${state.allCards.length})`;
+    els.exploreScopeHistBtn.textContent = state.historyIndex
+      ? `Histórico (${state.historyIndex.total_articulos})`
+      : "Histórico";
+    els.exploreScopeHoyBtn.classList.toggle("active", state.exploreScope === "hoy");
+    els.exploreScopeHoyBtn.setAttribute("aria-selected", String(state.exploreScope === "hoy"));
+    els.exploreScopeHistBtn.classList.toggle("active", state.exploreScope === "historico");
+    els.exploreScopeHistBtn.setAttribute(
+      "aria-selected",
+      String(state.exploreScope === "historico")
+    );
+
+    // 1. Selector de Área (15 + áreas heredadas si aparecen en el histórico)
     const countsByArea = new Map();
-    for (const card of state.allCards) {
+    for (const card of pool) {
       countsByArea.set(card.area, (countsByArea.get(card.area) || 0) + 1);
     }
 
@@ -1475,13 +2713,10 @@
       `<option value="mis_areas">⭐ Mis 3 áreas favoritas (${favCount})</option>`,
       ...AREAS_CATALOG.map((area) => {
         const cnt = countsByArea.get(area.name) || 0;
-        return `<option value="${escapeHtml(area.name)}">${area.emoji} ${escapeHtml(
-          area.name
-        )} (${cnt})</option>`;
+        return `<option value="${escapeHtml(area.name)}">${area.emoji} ${escapeHtml(area.name)} (${cnt})</option>`;
       }),
     ];
 
-    // Si existiera un área extra fuera del catálogo, incluirla sin fallar
     for (const [extraArea, cnt] of countsByArea.entries()) {
       if (!AREA_MAP.has(extraArea)) {
         areaOptions.push(
@@ -1491,11 +2726,48 @@
     }
 
     els.exploreAreaSelect.innerHTML = areaOptions.join("");
+    if (
+      state.exploreArea !== "todas" &&
+      state.exploreArea !== "mis_areas" &&
+      !countsByArea.has(state.exploreArea) &&
+      !AREA_MAP.has(state.exploreArea)
+    ) {
+      state.exploreArea = "todas";
+    }
     els.exploreAreaSelect.value = state.exploreArea;
 
-    // 2. Chips de Entorno de ensayo (con conteo y destaque para Campo)
+    // 2. Fila horizontal de filtros rápidos combinables de 1 toque
+    const campoCount = pool.filter((c) => normalizeTrialEnv(c.entorno_ensayo) === "campo").length;
+    const latamCount = pool.filter((c) => c.es_latam === true).length;
+    const pdfCount = pool.filter((c) => Boolean(sanitizeUrl(c.url_pdf))).length;
+    const ccbyCount = pool.filter((c) => isCcByLicense(c.licencia)).length;
+    const invCount = pool.filter((c) => normalizeStudyType(c.tipo_estudio) === "investigacion").length;
+    const revCount = pool.filter((c) => normalizeStudyType(c.tipo_estudio) === "revision").length;
+
+    els.exploreQuickFilters.innerHTML = `
+      <button type="button" class="filter-chip filter-chip-campo ${
+        state.exploreEnv === "campo" ? "active" : ""
+      }" data-quick-filter="campo">🌾 Solo Campo (${campoCount})</button>
+      <button type="button" class="filter-chip filter-chip-latam ${
+        state.exploreLatamOnly ? "active" : ""
+      }" data-quick-filter="latam">🌎 LatAm (${latamCount})</button>
+      <button type="button" class="filter-chip filter-chip-pdf ${
+        state.explorePdfOnly ? "active" : ""
+      }" data-quick-filter="pdf">📄 PDF directo (${pdfCount})</button>
+      <button type="button" class="filter-chip filter-chip-ccby ${
+        state.exploreCcByOnly ? "active" : ""
+      }" data-quick-filter="ccby">⚖️ CC-BY (${ccbyCount})</button>
+      <button type="button" class="filter-chip ${
+        state.exploreStudyType === "investigacion" ? "active" : ""
+      }" data-quick-filter="investigacion">🔬 Investigación (${invCount})</button>
+      <button type="button" class="filter-chip ${
+        state.exploreStudyType === "revision" ? "active" : ""
+      }" data-quick-filter="revision">📚 Revisión (${revCount})</button>
+    `;
+
+    // 3. Chips completos de Entorno de ensayo
     const countsByEnv = new Map();
-    for (const card of state.allCards) {
+    for (const card of pool) {
       const envKey = normalizeTrialEnv(card.entorno_ensayo);
       if (envKey) {
         countsByEnv.set(envKey, (countsByEnv.get(envKey) || 0) + 1);
@@ -1521,39 +2793,9 @@
       }),
     ].join("");
 
-    // 3. Chips de Tipo de estudio
-    const countsByStudy = new Map();
-    for (const card of state.allCards) {
-      const sKey = normalizeStudyType(card.tipo_estudio);
-      if (sKey) {
-        countsByStudy.set(sKey, (countsByStudy.get(sKey) || 0) + 1);
-      }
-    }
-
-    els.exploreStudyFilters.innerHTML = [
-      `<button type="button" class="filter-chip ${
-        state.exploreStudyType === "todos" ? "active" : ""
-      }" data-filter-study="todos">Todos (${total})</button>`,
-      ...STUDY_TYPES.map((st) => {
-        const cnt = countsByStudy.get(st.value) || 0;
-        const active = state.exploreStudyType === st.value;
-        return `
-          <button
-            type="button"
-            class="filter-chip ${active ? "active" : ""}"
-            data-filter-study="${escapeHtml(st.value)}"
-          >
-            ${st.emoji} ${escapeHtml(st.label)} (${cnt})
-          </button>
-        `;
-      }),
-    ].join("");
-
-    // Botones de limpiar búsqueda y limpiar filtros
     els.exploreSearchClearBtn.classList.toggle("hidden", state.exploreSearch.trim() === "");
     els.exploreClearFiltersBtn.classList.toggle("hidden", !hasActiveExploreFilters());
 
-    // Barra de microtema activo si proviene de clic en etiqueta
     const showMicrotemaBar =
       Boolean(state.exploreActiveMicrotema) &&
       normalizeSearchText(state.exploreSearch) ===
@@ -1571,8 +2813,15 @@
 
       const isOutside =
         state.prefs && !state.prefs.areas.includes(state.exploreSelectedCard.area);
-      els.exploreDetailContext.textContent = state.exploreSelectedCard.area || "Lote de hoy";
-      renderCardIntoStage(els.exploreCardStage, state.exploreSelectedCard, isOutside);
+      const dateSuffix =
+        state.exploreSelectedDate && state.exploreSelectedDate !== state.batchDate
+          ? ` · ${formatBatchDateShort(state.exploreSelectedDate)}`
+          : "";
+      els.exploreDetailContext.textContent = `${state.exploreSelectedCard.area || "Lote"}${dateSuffix}`;
+      renderCardIntoStage(els.exploreCardStage, state.exploreSelectedCard, isOutside, {
+        cardDate: state.exploreSelectedDate,
+        source: "explorar",
+      });
       return;
     }
 
@@ -1581,21 +2830,63 @@
 
     renderExploreControls();
 
-    const filtered = getFilteredExploreCards();
-    const total = state.allCards.length;
+    if (state.exploreScope === "historico" && state.historyLoading) {
+      els.exploreCountLabel.textContent = "Cargando índice histórico acumulado...";
+      els.exploreLoadMoreWrap.classList.add("hidden");
+      els.exploreList.innerHTML = `
+        <div class="state-card">
+          <div class="skeleton-bar skeleton-sm"></div>
+          <div class="skeleton-bar skeleton-lg"></div>
+          <div class="skeleton-block"></div>
+          <p class="state-caption">Cargando archivo histórico desde ./data/indice.json...</p>
+        </div>
+      `;
+      return;
+    }
 
-    els.exploreCountLabel.textContent =
-      filtered.length === total
-        ? `${total} artículos disponibles en el lote de hoy.`
-        : `Mostrando ${filtered.length} de ${total} artículos de hoy.`;
+    if (state.exploreScope === "historico" && state.historyError) {
+      els.exploreCountLabel.textContent = "Error al cargar el histórico.";
+      els.exploreLoadMoreWrap.classList.add("hidden");
+      els.exploreList.innerHTML = `
+        <div class="state-card">
+          <div class="state-emoji" aria-hidden="true">📡</div>
+          <h3 class="state-title">No se pudo cargar el histórico</h3>
+          <p class="state-desc">${escapeHtml(state.historyError)}</p>
+          <button type="button" class="btn btn-primary btn-sm" data-action="retry-history-index">
+            Reintentar
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    const pool = getExploreSourcePool();
+    const filtered = getFilteredExploreCards();
+    const total = pool.length;
+
+    if (state.exploreScope === "historico" && state.historyIndex) {
+      const daysCount = Array.isArray(state.historyIndex.fechas_disponibles)
+        ? state.historyIndex.fechas_disponibles.length
+        : 0;
+      els.exploreCountLabel.textContent =
+        filtered.length === total
+          ? `${total} artículos acumulados en ${daysCount} día(s).`
+          : `Mostrando ${filtered.length} de ${total} artículos (${daysCount} días).`;
+    } else {
+      els.exploreCountLabel.textContent =
+        filtered.length === total
+          ? `${total} artículos disponibles en el lote de hoy.`
+          : `Mostrando ${filtered.length} de ${total} artículos de hoy.`;
+    }
 
     if (filtered.length === 0) {
+      els.exploreLoadMoreWrap.classList.add("hidden");
       els.exploreList.innerHTML = `
         <div class="state-card">
           <div class="state-emoji" aria-hidden="true">🔎</div>
           <h3 class="state-title">Sin artículos con esos filtros</h3>
           <p class="state-desc">
-            Prueba ampliando el área, el entorno de ensayo o borrando el término de búsqueda.
+            Prueba quitando algún filtro (LatAm, PDF, CC-BY o entorno) o borrando la búsqueda.
           </p>
           <button type="button" class="btn btn-soft btn-sm" data-action="reset-explore-filters">
             Limpiar todos los filtros
@@ -1605,17 +2896,29 @@
       return;
     }
 
-    els.exploreList.innerHTML = filtered
+    const visibleItems = filtered.slice(0, state.exploreLimit);
+    const hasMore = filtered.length > visibleItems.length;
+    els.exploreLoadMoreWrap.classList.toggle("hidden", !hasMore);
+    if (hasMore) {
+      els.exploreLoadMoreBtn.textContent = `Mostrar más (${filtered.length - visibleItems.length} restantes)`;
+    }
+
+    els.exploreList.innerHTML = visibleItems
       .map((card) => {
         const meta = getAreaMeta(card.area);
         const soft = getAreaSoftColor(meta);
         const cardId = getCardId(card);
-        const isSaved = Boolean(findIdeaForCard(card));
+        const savedIdea = findIdeaForCard(card);
         const studyKey = normalizeStudyType(card.tipo_estudio);
         const envKey = normalizeTrialEnv(card.entorno_ensayo);
         const studyMeta = STUDY_TYPE_MAP.get(studyKey);
         const envMeta = ENV_MAP.get(envKey);
+        const hasPdf = Boolean(sanitizeUrl(card.url_pdf));
+        const licLabel = normalizeLicenseLabel(card.licencia);
         const microtemasHtml = buildMicrotemasHtml(card, true);
+        const itemDate = card.fecha || state.batchDate || "";
+        const datoText = String(card.dato_duro || "").trim();
+        const showDato = datoText && datoText.toLowerCase() !== "sin cifra en el abstract";
 
         return `
           <div
@@ -1623,30 +2926,35 @@
             role="button"
             tabindex="0"
             data-open-card-id="${escapeHtml(cardId)}"
+            data-open-card-date="${escapeHtml(itemDate)}"
             style="--area-color: ${meta.color}; --area-soft: ${soft}; --area-border: ${meta.border};"
           >
             <div class="card-pills" style="margin-bottom: 0;">
               <span class="pill pill-area">${meta.emoji} ${escapeHtml(card.area)}</span>
               ${
                 envMeta
-                  ? `<span class="meta-badge ${envMeta.badgeClass}">${envMeta.emoji} ${escapeHtml(
-                      envMeta.label
-                    )}</span>`
+                  ? `<span class="meta-badge ${envMeta.badgeClass}">${envMeta.emoji} ${escapeHtml(envMeta.label)}</span>`
                   : ""
               }
               ${
                 studyMeta
-                  ? `<span class="meta-badge ${studyMeta.badgeClass}">${studyMeta.emoji} ${escapeHtml(
-                      studyMeta.label
-                    )}</span>`
+                  ? `<span class="meta-badge ${studyMeta.badgeClass}">${studyMeta.emoji} ${escapeHtml(studyMeta.label)}</span>`
                   : ""
               }
-              ${isSaved ? '<span class="pill pill-oa">💡 Guardado</span>' : ""}
+              ${card.es_latam === true ? '<span class="pill pill-latam">🌎 LatAm</span>' : ""}
+              ${hasPdf ? '<span class="pill pill-pdf">📄 PDF</span>' : ""}
+              ${licLabel ? `<span class="pill pill-license">${escapeHtml(licLabel)}</span>` : ""}
+              ${savedIdea ? '<span class="pill pill-oa">🎯 En Embudo</span>' : ""}
             </div>
             <p class="explorer-item-title">${escapeHtml(card.titulo_es || card.titulo_original)}</p>
+            ${showDato ? `<p class="explorer-item-dato">📊 ${escapeHtml(datoText)}</p>` : ""}
             ${microtemasHtml}
             <div class="explorer-item-meta">
-              <span>${escapeHtml(card.revista || "")}${card.anio ? ` · ${escapeHtml(card.anio)}` : ""}</span>
+              <span>${escapeHtml(card.revista || "")}${card.anio ? ` · ${escapeHtml(card.anio)}` : ""}${
+                state.exploreScope === "historico" && itemDate
+                  ? ` · ${escapeHtml(formatBatchDateShort(itemDate))}`
+                  : ""
+              }</span>
               <span class="explorer-item-read">Leer →</span>
             </div>
           </div>
@@ -1656,24 +2964,33 @@
   }
 
   /* ========================================================================
-     MODAL GUARDAR / EDITAR IDEA
+     MODAL GUARDAR / EDITAR EN EL EMBUDO
      ======================================================================== */
 
-  function openIdeaModal(card) {
+  function openIdeaModal(card, cardDate = "") {
     if (!card) return;
-    state.modalCard = card;
+    state.modalCard = { ...card, fecha: cardDate || card.fecha || state.batchDate || "" };
     const existing = findIdeaForCard(card);
+    state.modalStage = existing && VALID_STAGES.has(existing.etapa) ? existing.etapa : "guardado";
 
-    els.ideaModalTitle.textContent = existing ? "Editar idea guardada" : "Guardar idea";
+    els.ideaModalTitle.textContent = existing ? "Editar en Embudo" : "Guardar en Embudo";
     els.ideaModalPaperRef.textContent = `${getAreaMeta(card.area).emoji} ${card.area} · ${
       card.titulo_es || card.titulo_original
     }`;
     els.ideaNoteInput.value = existing ? existing.nota : "";
     els.ideaCharCount.textContent = `${els.ideaNoteInput.value.length} / 280`;
     els.deleteIdeaModalBtn.classList.toggle("hidden", !existing);
+    syncIdeaModalStagePills();
 
     els.ideaModal.classList.remove("hidden");
     window.setTimeout(() => els.ideaNoteInput.focus(), 60);
+  }
+
+  function syncIdeaModalStagePills() {
+    if (!els.ideaStagePills) return;
+    els.ideaStagePills.querySelectorAll("[data-modal-stage]").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.modalStage === state.modalStage);
+    });
   }
 
   function closeIdeaModal() {
@@ -1693,27 +3010,42 @@
 
     const card = state.modalCard;
     const id = getCardId(card);
-    const nowIso = new Date().toISOString().slice(0, 10);
+    const nowIso = getLocalIsoDate();
+    const existingIdx = state.ideas.findIndex((item) => item.id === id);
+    const prev = existingIdx >= 0 ? state.ideas[existingIdx] : {};
 
     const record = {
+      ...prev,
       id,
-      id_openalex: card.id_openalex || "",
-      doi: card.doi || "",
-      titulo_es: card.titulo_es || card.titulo_original || "",
-      titulo_original: card.titulo_original || "",
-      area: card.area || "",
-      revista: card.revista || "",
-      anio: card.anio || "",
-      enlace_abierto: card.enlace_abierto || "",
+      id_openalex: card.id_openalex || prev.id_openalex || "",
+      doi: card.doi || prev.doi || "",
+      titulo_es: card.titulo_es || card.titulo_original || prev.titulo_es || "",
+      titulo_original: card.titulo_original || prev.titulo_original || "",
+      area: card.area || prev.area || "",
+      revista: card.revista || prev.revista || "",
+      anio: card.anio || prev.anio || "",
+      autores: card.autores || prev.autores || "",
+      enlace_abierto: card.enlace_abierto || prev.enlace_abierto || "",
+      url_pdf: card.url_pdf || prev.url_pdf || "",
+      licencia: card.licencia || prev.licencia || "",
+      idioma: card.idioma || prev.idioma || "",
+      paises: Array.isArray(card.paises) ? card.paises : prev.paises || [],
+      es_latam: typeof card.es_latam === "boolean" ? card.es_latam : Boolean(prev.es_latam),
+      entorno_ensayo: card.entorno_ensayo || prev.entorno_ensayo || "",
+      tipo_estudio: card.tipo_estudio || prev.tipo_estudio || "",
+      jugada_experimental: card.jugada_experimental || prev.jugada_experimental || "",
+      dato_duro: card.dato_duro || prev.dato_duro || "",
+      opinion_ia_limitaciones: card.opinion_ia_limitaciones || prev.opinion_ia_limitaciones || "",
       cultivos_relacionados: Array.isArray(card.cultivos_relacionados)
         ? card.cultivos_relacionados
-        : [],
-      microtemas: getCardMicrotemas(card),
+        : prev.cultivos_relacionados || [],
+      microtemas: getCardMicrotemas(card).length > 0 ? getCardMicrotemas(card) : prev.microtemas || [],
+      fecha: card.fecha || prev.fecha || state.batchDate || "",
       nota: note,
-      fecha_guardado: nowIso,
+      etapa: state.modalStage,
+      fecha_guardado: prev.fecha_guardado || nowIso,
     };
 
-    const existingIdx = state.ideas.findIndex((item) => item.id === id);
     if (existingIdx >= 0) {
       state.ideas[existingIdx] = record;
     } else {
@@ -1724,41 +3056,270 @@
     closeIdeaModal();
     renderTodayView();
     renderExploreView();
-    renderIdeasView();
-    showToast(existingIdx >= 0 ? "Idea actualizada ✓" : "Idea guardada en tu Banco ✓");
+    renderEmbudoView();
+    if (state.detailModalCard) {
+      renderCardIntoStage(els.paperDetailModalStage, state.detailModalCard, false, {
+        cardDate: state.detailModalDate,
+        source: "modal",
+      });
+    }
+    showToast(existingIdx >= 0 ? "Artículo actualizado en tu Embudo ✓" : "Guardado en tu Embudo ✓");
+  }
+
+  function moveIdeaStage(ideaId, newStage) {
+    if (!VALID_STAGES.has(newStage)) return;
+    const item = state.ideas.find((i) => i.id === ideaId);
+    if (!item || item.etapa === newStage) return;
+    item.etapa = newStage;
+    persistIdeas();
+    renderTodayView();
+    renderExploreView();
+    renderEmbudoView();
+    showToast(`Movido a ${STAGE_MAP.get(newStage)?.label || newStage}`);
   }
 
   function deleteIdeaById(ideaId) {
     state.ideas = state.ideas.filter((item) => item.id !== ideaId);
+    state.compareIds = state.compareIds.filter((id) => id !== ideaId);
     persistIdeas();
     renderTodayView();
     renderExploreView();
-    renderIdeasView();
-    showToast("Idea eliminada");
+    renderEmbudoView();
+    showToast("Artículo eliminado del Embudo");
   }
 
   /* ========================================================================
-     VISTA 3: BANCO DE IDEAS + EXPORTAR / COPIAR MARKDOWN
+     VISTA 3: EMBUDO (RADAR + 3 ETAPAS + COMPARADOR + EXPORTACIONES + BACKUP)
      ======================================================================== */
 
-  function renderIdeasView() {
+  function renderRadarCard() {
+    const dayLetters = ["D", "L", "M", "X", "J", "V", "S"];
+    const activeDaySet = new Set(state.readingStats.days || []);
+    const last7 = [];
+    let activeThisWeek = 0;
+
+    for (let offset = 6; offset >= 0; offset -= 1) {
+      const dt = new Date();
+      dt.setDate(dt.getDate() - offset);
+      const iso = getLocalIsoDate(dt);
+      const active = activeDaySet.has(iso);
+      if (active) activeThisWeek += 1;
+      last7.push({ label: dayLetters[dt.getDay()], active, iso });
+    }
+
+    els.radarStreakPill.textContent = `${activeThisWeek} / 7 días`;
+    els.radarStreakText.textContent =
+      activeThisWeek === 0
+        ? "Lee tu primer artículo de hoy para encender la racha semanal."
+        : `🔥 ${activeThisWeek} ${activeThisWeek === 1 ? "día activo" : "días activos"} en los últimos 7 días.`;
+
+    els.radarWeekDots.innerHTML = last7
+      .map(
+        (d) => `
+          <div class="radar-day-dot ${d.active ? "active" : ""}" title="${escapeHtml(d.iso)}">
+            <span>${d.label}</span>
+            <span class="dot-mark"></span>
+          </div>
+        `
+      )
+      .join("");
+
+    const areaEntries = Object.entries(state.readingStats.areaReads || {})
+      .filter(([, count]) => Number(count) > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4);
+
+    if (areaEntries.length === 0) {
+      els.radarAreas.innerHTML =
+        '<p class="radar-empty">Aquí verás qué áreas agronómicas estás leyendo más.</p>';
+      return;
+    }
+
+    const maxCount = areaEntries[0][1] || 1;
+    els.radarAreas.innerHTML = areaEntries
+      .map(([areaName, count]) => {
+        const meta = getAreaMeta(areaName);
+        const pct = Math.max(12, Math.round((count / maxCount) * 100));
+        return `
+          <div class="radar-area-row">
+            <span class="radar-area-name">${meta.emoji} ${escapeHtml(areaName)}</span>
+            <span class="radar-area-count">${count}</span>
+            <div class="radar-area-track">
+              <div class="radar-area-fill" style="width: ${pct}%; background: ${meta.color};"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function getExportScopeIdeas() {
+    const stageItems = state.ideas.filter((item) => item.etapa === state.funnelStage);
+    return stageItems.length > 0 ? stageItems : state.ideas;
+  }
+
+  function renderCompareBar() {
+    const count = state.compareIds.length;
+    els.compareBar.classList.toggle("hidden", count === 0);
+    if (count === 0) return;
+
+    els.compareBarText.textContent =
+      count === 1
+        ? "1 seleccionado · marca 1 o 2 más para comparar"
+        : `${count} artículos listos para comparar`;
+    els.compareOpenBtn.disabled = count < 2;
+    els.compareOpenBtn.textContent = `⚖️ Comparar (${count})`;
+  }
+
+  function toggleCompareSelection(ideaId) {
+    const idx = state.compareIds.indexOf(ideaId);
+    if (idx >= 0) {
+      state.compareIds.splice(idx, 1);
+    } else {
+      if (state.compareIds.length >= 3) {
+        showToast("Puedes comparar máximo 3 artículos a la vez.");
+        return;
+      }
+      state.compareIds.push(ideaId);
+    }
+    renderEmbudoView();
+  }
+
+  async function openCompareModal() {
+    if (state.compareIds.length < 2) return;
+    const selected = state.compareIds
+      .map((id) => state.ideas.find((item) => item.id === id))
+      .filter(Boolean);
+
+    if (selected.length < 2) return;
+
+    // Hidratar campos completos si faltan en ideas migradas de v1/v2
+    const hydrated = await Promise.all(
+      selected.map(async (item) => {
+        if (item.jugada_experimental && item.dato_duro && item.opinion_ia_limitaciones) {
+          return item;
+        }
+        const fromToday = state.allCards.find((c) => getCardId(c) === item.id);
+        if (fromToday) return { ...fromToday, ...item, jugada_experimental: item.jugada_experimental || fromToday.jugada_experimental, dato_duro: item.dato_duro || fromToday.dato_duro, opinion_ia_limitaciones: item.opinion_ia_limitaciones || fromToday.opinion_ia_limitaciones, entorno_ensayo: item.entorno_ensayo || fromToday.entorno_ensayo };
+
+        if (item.fecha && /^\d{4}-\d{2}-\d{2}$/.test(item.fecha)) {
+          try {
+            const dayCards = await loadArchiveDayCards(item.fecha);
+            const fromArchive = (dayCards || []).find((c) => getCardId(c) === item.id);
+            if (fromArchive) {
+              return {
+                ...fromArchive,
+                ...item,
+                jugada_experimental: item.jugada_experimental || fromArchive.jugada_experimental,
+                dato_duro: item.dato_duro || fromArchive.dato_duro,
+                opinion_ia_limitaciones: item.opinion_ia_limitaciones || fromArchive.opinion_ia_limitaciones,
+                entorno_ensayo: item.entorno_ensayo || fromArchive.entorno_ensayo,
+              };
+            }
+          } catch {
+            // Seguir con los campos disponibles localmente
+          }
+        }
+        return item;
+      })
+    );
+
+    els.compareColumns.innerHTML = hydrated
+      .map((item) => {
+        const meta = getAreaMeta(item.area);
+        const envMeta = ENV_MAP.get(normalizeTrialEnv(item.entorno_ensayo));
+        const envLabel = envMeta ? `${envMeta.emoji} ${envMeta.label}` : "No especificado";
+        return `
+          <article class="compare-col" style="--area-color: ${meta.color};">
+            <span class="pill pill-area" style="--area-soft: ${getAreaSoftColor(meta)}; --area-border: ${meta.border};">
+              ${meta.emoji} ${escapeHtml(item.area)}
+            </span>
+            <h3 class="compare-col-title">${escapeHtml(item.titulo_es || item.titulo_original)}</h3>
+            <span class="tiny-note">${escapeHtml(item.revista || "")}${item.anio ? ` · ${escapeHtml(item.anio)}` : ""}</span>
+
+            <div class="compare-field">
+              <span class="compare-field-label">Entorno de ensayo</span>
+              <p class="compare-field-val">${escapeHtml(envLabel)}</p>
+            </div>
+
+            <div class="compare-field">
+              <span class="compare-field-label">🧪 Jugada experimental</span>
+              <p class="compare-field-val">${escapeHtml(item.jugada_experimental || "No disponible en guardado previo.")}</p>
+            </div>
+
+            <div class="compare-field">
+              <span class="compare-field-label">📊 El dato duro</span>
+              <p class="compare-field-val compare-field-dato">${escapeHtml(item.dato_duro || "No disponible en guardado previo.")}</p>
+            </div>
+
+            <div class="compare-field">
+              <span class="compare-field-label">✨ Limitaciones (IA)</span>
+              <p class="compare-field-val">${escapeHtml(item.opinion_ia_limitaciones || "No disponible en guardado previo.")}</p>
+            </div>
+
+            <div class="compare-field">
+              <span class="compare-field-label">📝 Tu nota personal</span>
+              <p class="compare-field-val compare-field-note">“${escapeHtml(item.nota || "")}”</p>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+
+    els.compareModal.classList.remove("hidden");
+  }
+
+  function closeCompareModal() {
+    els.compareModal.classList.add("hidden");
+  }
+
+  function renderEmbudoView() {
+    renderRadarCard();
+
     const total = state.ideas.length;
+    const countGuardado = state.ideas.filter((i) => i.etapa === "guardado").length;
+    const countFavorito = state.ideas.filter((i) => i.etapa === "favorito").length;
+    const countFinalista = state.ideas.filter((i) => i.etapa === "finalista").length;
+
+    els.funnelCountGuardado.textContent = String(countGuardado);
+    els.funnelCountFavorito.textContent = String(countFavorito);
+    els.funnelCountFinalista.textContent = String(countFinalista);
+
+    els.funnelStagesBar.querySelectorAll("[data-funnel-stage]").forEach((btn) => {
+      const active = btn.dataset.funnelStage === state.funnelStage;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
     els.ideasSubtitle.textContent =
       total === 0
-        ? "Guarda notas de 1 línea desde cualquier paper para construir tu libreta."
-        : `${total} ${total === 1 ? "idea guardada" : "ideas guardadas"} en este dispositivo.`;
+        ? "Guarda papers desde Hoy o Explorar para curar tus finalistas."
+        : `${total} ${total === 1 ? "artículo" : "artículos"} en tu embudo (${countFinalista} finalistas).`;
 
-    els.copyIdeasBtn.disabled = total === 0;
-    els.exportIdeasBtn.disabled = total === 0;
+    const exportList = getExportScopeIdeas();
+    const disableExports = exportList.length === 0;
+    els.exportBibBtn.disabled = disableExports;
+    els.exportRisBtn.disabled = disableExports;
+    els.copyIdeasBtn.disabled = disableExports;
+    els.exportIdeasBtn.disabled = disableExports;
 
-    if (total === 0) {
+    renderCompareBar();
+
+    const stageItems = state.ideas.filter((item) => item.etapa === state.funnelStage);
+    if (stageItems.length === 0) {
+      const stageMeta = STAGE_MAP.get(state.funnelStage);
       els.ideasList.innerHTML = `
         <div class="state-card">
-          <div class="state-emoji" aria-hidden="true">💡</div>
-          <h3 class="state-title">Tu Banco de ideas está vacío</h3>
+          <div class="state-emoji" aria-hidden="true">${
+            state.funnelStage === "finalista" ? "🎓" : state.funnelStage === "favorito" ? "⭐" : "📥"
+          }</div>
+          <h3 class="state-title">Sin artículos en ${escapeHtml(stageMeta?.label || "esta etapa")}</h3>
           <p class="state-desc">
-            Cuando leas un paper en <strong>Hoy</strong> o <strong>Explorar</strong>, toca
-            <strong>Guardar idea</strong> para anotar qué probarías en campo o laboratorio.
+            ${
+              total === 0
+                ? "Toca <strong>Guardar</strong> en cualquier tarjeta para anotar tus ideas y comenzar tu embudo."
+                : "Mueve artículos entre etapas con un toque para priorizar tus favoritos y finalistas de tesis."
+            }
           </p>
         </div>
       `;
@@ -1767,7 +3328,7 @@
 
     const q = normalizeSearchText(state.ideasSearch);
     const filtered = q
-      ? state.ideas.filter((item) => {
+      ? stageItems.filter((item) => {
           const haystack = normalizeSearchText(
             [
               item.nota,
@@ -1781,14 +3342,14 @@
           );
           return haystack.includes(q);
         })
-      : state.ideas;
+      : stageItems;
 
     if (filtered.length === 0) {
       els.ideasList.innerHTML = `
         <div class="state-card">
           <div class="state-emoji" aria-hidden="true">🔎</div>
-          <h3 class="state-title">Sin coincidencias</h3>
-          <p class="state-desc">Prueba con otra palabra clave, cultivo, microtema o área.</p>
+          <h3 class="state-title">Sin coincidencias en esta etapa</h3>
+          <p class="state-desc">Prueba con otra palabra clave o cambia de etapa arriba.</p>
         </div>
       `;
       return;
@@ -1799,18 +3360,44 @@
         const meta = getAreaMeta(item.area);
         const soft = getAreaSoftColor(meta);
         const openUrl = sanitizeUrl(item.enlace_abierto);
+        const isCompared = state.compareIds.includes(item.id);
         return `
           <article
             class="idea-card"
             style="--area-color: ${meta.color}; --area-soft: ${soft}; --area-border: ${meta.border};"
           >
-            <div class="card-pills" style="margin-bottom: 0;">
-              <span class="pill pill-area">${meta.emoji} ${escapeHtml(item.area)}</span>
-              ${item.anio ? `<span class="pill pill-neutral">${escapeHtml(item.anio)}</span>` : ""}
+            <div class="idea-card-top">
+              <div class="card-pills" style="margin-bottom: 0;">
+                <span class="pill pill-area">${meta.emoji} ${escapeHtml(item.area)}</span>
+                ${item.anio ? `<span class="pill pill-neutral">${escapeHtml(item.anio)}</span>` : ""}
+              </div>
+              <button
+                type="button"
+                class="compare-toggle-btn ${isCompared ? "selected" : ""}"
+                data-toggle-compare="${escapeHtml(item.id)}"
+                aria-pressed="${isCompared}"
+              >
+                ${isCompared ? "✓ Comparando" : "⚖️ Comparar"}
+              </button>
             </div>
 
             <p class="idea-note-bubble">“${escapeHtml(item.nota)}”</p>
             <h3 class="idea-paper-title">${escapeHtml(item.titulo_es || item.titulo_original)}</h3>
+
+            <div class="idea-stage-row" role="group" aria-label="Cambiar etapa">
+              ${FUNNEL_STAGES.map(
+                (st) => `
+                  <button
+                    type="button"
+                    class="stage-pill ${item.etapa === st.key ? "active" : ""}"
+                    data-move-idea="${escapeHtml(item.id)}"
+                    data-target-stage="${st.key}"
+                  >
+                    ${st.shortLabel}
+                  </button>
+                `
+              ).join("")}
+            </div>
 
             <div class="idea-card-footer">
               <span class="idea-date">Guardado: ${escapeHtml(item.fecha_guardado || "")}</span>
@@ -1820,6 +3407,9 @@
                     ? `<a href="${escapeHtml(openUrl)}" target="_blank" rel="noopener noreferrer" class="tiny-action-btn">Abrir ↗</a>`
                     : ""
                 }
+                <button type="button" class="tiny-action-btn" data-share-idea="${escapeHtml(item.id)}">
+                  Citar
+                </button>
                 <button type="button" class="tiny-action-btn" data-edit-idea="${escapeHtml(item.id)}">
                   Editar
                 </button>
@@ -1834,15 +3424,16 @@
       .join("");
   }
 
-  function buildIdeasMarkdown() {
+  function buildIdeasMarkdown(items) {
+    const stageLabel = STAGE_MAP.get(state.funnelStage)?.label || "Embudo";
     const header = [
-      "# Banco de ideas · Agrexandria",
-      `Exportado: ${new Date().toISOString().slice(0, 10)}`,
-      `Total de ideas: ${state.ideas.length}`,
+      `# Embudo de estudio (${stageLabel}) · Agrexandria`,
+      `Exportado: ${getLocalIsoDate()}`,
+      `Total de artículos: ${items.length}`,
       "",
     ];
 
-    const body = state.ideas.map((item, idx) => {
+    const body = items.map((item, idx) => {
       const crops =
         item.cultivos_relacionados && item.cultivos_relacionados.length > 0
           ? item.cultivos_relacionados.join(", ")
@@ -1853,7 +3444,8 @@
           : "";
       return [
         `## ${idx + 1}. ${item.titulo_es || item.titulo_original}`,
-        `- **Mi idea:** ${item.nota}`,
+        `- **Etapa:** ${STAGE_MAP.get(item.etapa)?.label || item.etapa}`,
+        `- **Mi nota:** ${item.nota}`,
         `- **Área:** ${item.area} (${item.anio || "s/f"})`,
         `- **Revista:** ${item.revista || "No disponible"}`,
         `- **Cultivos:** ${crops}${microtemas}`,
@@ -1867,40 +3459,133 @@
   }
 
   async function copyIdeasToClipboard() {
-    if (state.ideas.length === 0) return;
-    const md = buildIdeasMarkdown();
+    const items = getExportScopeIdeas();
+    if (items.length === 0) return;
+    const md = buildIdeasMarkdown(items);
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(md);
-      } else {
-        const tmp = document.createElement("textarea");
-        tmp.value = md;
-        tmp.style.position = "fixed";
-        tmp.style.opacity = "0";
-        document.body.appendChild(tmp);
-        tmp.select();
-        document.execCommand("copy");
-        document.body.removeChild(tmp);
-      }
-      showToast("Ideas copiadas en formato Markdown 📋");
+      await copyTextSafe(md);
+      showToast(`Copiados ${items.length} artículo(s) en Markdown 📋`);
     } catch {
       showToast("No se pudo copiar automáticamente; usa Exportar .md");
     }
   }
 
   function downloadIdeasMarkdown() {
-    if (state.ideas.length === 0) return;
-    const md = buildIdeasMarkdown();
-    const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `agrexandria-ideas-${new Date().toISOString().slice(0, 10)}.md`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    const items = getExportScopeIdeas();
+    if (items.length === 0) return;
+    downloadTextFile(
+      `agrexandria-${state.funnelStage}-${getLocalIsoDate()}.md`,
+      buildIdeasMarkdown(items),
+      "text/markdown;charset=utf-8"
+    );
     showToast("Archivo .md descargado ⬇️");
+  }
+
+  function downloadStageBibtex() {
+    const items = getExportScopeIdeas();
+    if (items.length === 0) return;
+    const content = items.map(buildBibtexEntry).join("\n\n") + "\n";
+    downloadTextFile(
+      `agrexandria-${state.funnelStage}-${getLocalIsoDate()}.bib`,
+      content,
+      "application/x-bibtex;charset=utf-8"
+    );
+    showToast(`Exportados ${items.length} artículo(s) en .bib 📚`);
+  }
+
+  function downloadStageRis() {
+    const items = getExportScopeIdeas();
+    if (items.length === 0) return;
+    const content = items.map(buildRisEntry).join("\n\n") + "\n";
+    downloadTextFile(
+      `agrexandria-${state.funnelStage}-${getLocalIsoDate()}.ris`,
+      content,
+      "application/x-research-info-systems;charset=utf-8"
+    );
+    showToast(`Exportados ${items.length} artículo(s) en .ris 🗂️`);
+  }
+
+  function exportFullBackupJson() {
+    const payload = {
+      app: "Agrexandria",
+      version: 3,
+      exportedAt: new Date().toISOString(),
+      prefs: state.prefs,
+      ideas: state.ideas,
+      appearance: state.appearance,
+      areaWeights: state.areaWeights,
+      cardFeedback: state.cardFeedback,
+      readingStats: state.readingStats,
+      pushBannerDismissed: state.push.bannerDismissed,
+    };
+    downloadTextFile(
+      `agrexandria-respaldo-${getLocalIsoDate()}.json`,
+      JSON.stringify(payload, null, 2) + "\n",
+      "application/json;charset=utf-8"
+    );
+    showToast("Respaldo completo .json descargado 💾");
+  }
+
+  async function importFullBackupJson(file) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (!data || typeof data !== "object") {
+        throw new Error("Archivo JSON no válido.");
+      }
+
+      if (data.prefs && Array.isArray(data.prefs.areas)) {
+        const validAreas = Array.from(new Set(data.prefs.areas.filter((a) => AREA_MAP.has(a))));
+        const validCrops = Array.isArray(data.prefs.crops)
+          ? Array.from(new Set(data.prefs.crops.filter((c) => CROP_MAP.has(c)))).slice(0, 3)
+          : [];
+        if (validAreas.length === 3) {
+          savePreferences({ areas: validAreas, crops: validCrops });
+        }
+      }
+
+      if (Array.isArray(data.ideas)) {
+        state.ideas = data.ideas.map(normalizeIdeaRecord).filter((item) => item && item.id);
+        persistIdeas();
+      }
+
+      if (data.areaWeights && typeof data.areaWeights === "object" && !Array.isArray(data.areaWeights)) {
+        state.areaWeights = data.areaWeights;
+      }
+      if (data.cardFeedback && typeof data.cardFeedback === "object" && !Array.isArray(data.cardFeedback)) {
+        state.cardFeedback = data.cardFeedback;
+      }
+      persistAreaLearning();
+
+      if (data.readingStats && typeof data.readingStats === "object") {
+        state.readingStats = {
+          days: Array.isArray(data.readingStats.days) ? data.readingStats.days : [],
+          areaReads:
+            data.readingStats.areaReads && typeof data.readingStats.areaReads === "object"
+              ? data.readingStats.areaReads
+              : {},
+          readIds:
+            data.readingStats.readIds && typeof data.readingStats.readIds === "object"
+              ? data.readingStats.readIds
+              : {},
+        };
+        persistReadingStats();
+      }
+
+      if (data.appearance && typeof data.appearance === "object") {
+        applyAppearance(data.appearance, true);
+      }
+
+      computeDailyRecommendations();
+      renderTodayView();
+      renderExploreView();
+      renderEmbudoView();
+      renderSettingsView();
+      showToast("Respaldo importado correctamente ✓");
+    } catch {
+      showToast("El archivo no es un respaldo válido de Agrexandria.");
+    }
   }
 
   /* ========================================================================
@@ -1908,6 +3593,8 @@
      ======================================================================== */
 
   function renderSettingsView() {
+    renderAppearanceStudioUI();
+
     if (!state.prefs) return;
 
     els.settingsAreasPills.innerHTML = state.prefs.areas
@@ -1940,15 +3627,18 @@
     }
 
     const presentAreasCount = new Set(state.allCards.map((c) => c.area)).size;
+    const histNote = state.historyIndex
+      ? ` · Histórico: ${state.historyIndex.total_articulos} artículos.`
+      : "";
     els.settingsBatchInfo.textContent = `Fecha del lote: ${state.batchDate || "—"} · ${
       state.allCards.length
-    } artículos en ${presentAreasCount} áreas disponibles hoy.`;
+    } artículos en ${presentAreasCount} áreas hoy${histNote}`;
 
     renderPushSettings();
   }
 
   /* ========================================================================
-     NOTIFICACIONES WEB PUSH NATIVAS (VAPID + SUPABASE)
+     NOTIFICACIONES WEB PUSH NATIVAS (VAPID + SUPABASE — 100% CONSERVADO)
      ======================================================================== */
 
   let swRegistrationPromise = null;
@@ -2091,7 +3781,7 @@
           return "subscribed";
         }
       } catch {
-        // Ignorar errores transitorios al inspeccionar suscripción
+        // Ignorar errores transitorios
       }
       return "unsubscribed";
     }
@@ -2293,7 +3983,6 @@
       return;
     }
 
-    // Estado por defecto: "unsubscribed"
     badge.classList.add("push-status-inactive");
     badge.textContent = "Desactivadas";
     help.textContent =
@@ -2432,19 +4121,33 @@
   }
 
   /* ========================================================================
-     DELEGACIÓN COMPARTIDA PARA TARJETAS PROTAGONISTAS
+     DELEGACIÓN COMPARTIDA PARA TARJETAS (HOY, EXPLORAR Y MODAL COMPARTIDO)
      ======================================================================== */
 
-  function handleCardStageClick(event) {
+  function handleCardStageClick(stageEl, event) {
     const microtemaBtn = event.target.closest("[data-microtema]");
     if (microtemaBtn) {
       filterExploreByMicrotema(microtemaBtn.dataset.microtema);
       return;
     }
 
-    const trigger = event.target.closest('[data-action="open-idea-modal"]');
-    if (trigger) {
-      openIdeaModal(getActiveDisplayedCard());
+    const actionEl = event.target.closest("[data-action]");
+    if (!actionEl) return;
+
+    const { card, cardDate, source } = getCardFromStageContext(stageEl);
+    if (!card) return;
+
+    const action = actionEl.dataset.action;
+    if (action === "open-idea-modal") {
+      openIdeaModal(card, cardDate);
+    } else if (action === "listen-card") {
+      audioPlayer.playCard(card, source);
+    } else if (action === "share-card") {
+      openShareModal(card, cardDate);
+    } else if (action === "feedback-up") {
+      applyCardFeedback(card, "up");
+    } else if (action === "feedback-down") {
+      applyCardFeedback(card, "down");
     }
   }
 
@@ -2453,17 +4156,45 @@
      ======================================================================== */
 
   function bindEvents() {
-    // Tema claro / oscuro suave
+    // Botón rápido en top-bar: alterna claro/oscuro o lleva al Estudio si es oscuro nativo
     els.themeToggleBtn.addEventListener("click", () => {
-      applyTheme(state.theme === "dark" ? "light" : "dark", true);
+      if (NATIVE_DARK_THEMES.has(state.appearance.theme)) {
+        if (state.prefs) {
+          switchView("ajustes", true);
+        }
+        showToast(`${THEME_LABELS[state.appearance.theme]} es oscuro nativo · Edítalo en Apariencia`);
+        return;
+      }
+      applyAppearance({ mode: state.appearance.mode === "dark" ? "light" : "dark" }, true);
     });
-    els.settingsThemeSwitch.addEventListener("click", () => {
-      applyTheme(state.theme === "dark" ? "light" : "dark", true);
+
+    // Estudio de Apariencia en Ajustes
+    els.studioThemeGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-set-theme]");
+      if (btn) applyAppearance({ theme: btn.dataset.setTheme }, true);
+    });
+
+    els.studioModeSwitch.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-set-mode]");
+      if (!btn || btn.disabled) return;
+      applyAppearance({ mode: btn.dataset.setMode }, true);
+    });
+
+    els.studioFontGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-set-font]");
+      if (btn) applyAppearance({ font: btn.dataset.setFont }, true);
+    });
+
+    els.studioBgGrid.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-set-bg]");
+      if (btn) applyAppearance({ bg: btn.dataset.setBg }, true);
     });
 
     // Reintentar / recargar lote
     els.retryLoadBtn.addEventListener("click", loadTodayBatch);
     els.reloadBatchBtn.addEventListener("click", () => {
+      state.historyIndex = null;
+      archiveDayCache.clear();
       loadTodayBatch();
       showToast("Recargando lote de hoy...");
     });
@@ -2500,7 +4231,7 @@
 
     els.onboardingFinishBtn.addEventListener("click", finishOnboarding);
 
-    // Pestañas y botones de las 3 tarjetas de Hoy
+    // Hoy: navegación libre entre 3 tarjetas
     els.dailyTabs.addEventListener("click", (e) => {
       const tab = e.target.closest("[data-pick-index]");
       if (!tab) return;
@@ -2524,30 +4255,33 @@
       }
     });
 
-    // CTA en Hoy -> lleva directo a la pestaña Explorar
     els.exploreAllBtn.addEventListener("click", () => {
       state.exploreSelectedCard = null;
+      state.exploreScope = "hoy";
       switchView("explorar", true);
     });
 
     // Banner discreto y controles de notificaciones Web Push
-    if (els.pushBannerEnableBtn) {
-      els.pushBannerEnableBtn.addEventListener("click", handlePushEnable);
-    }
-    if (els.pushBannerDismissBtn) {
-      els.pushBannerDismissBtn.addEventListener("click", dismissPushBanner);
-    }
-    if (els.pushToggleBtn) {
-      els.pushToggleBtn.addEventListener("click", handlePushToggle);
-    }
+    if (els.pushBannerEnableBtn) els.pushBannerEnableBtn.addEventListener("click", handlePushEnable);
+    if (els.pushBannerDismissBtn) els.pushBannerDismissBtn.addEventListener("click", dismissPushBanner);
+    if (els.pushToggleBtn) els.pushToggleBtn.addEventListener("click", handlePushToggle);
 
-    // Delegación en tarjetas protagonistas (Hoy + Explorar detalle)
-    els.cardStage.addEventListener("click", handleCardStageClick);
-    els.exploreCardStage.addEventListener("click", handleCardStageClick);
+    // Delegación en tarjetas protagonistas (Hoy, Explorar detalle y Modal compartido)
+    els.cardStage.addEventListener("click", (e) => handleCardStageClick(els.cardStage, e));
+    els.exploreCardStage.addEventListener("click", (e) => handleCardStageClick(els.exploreCardStage, e));
+    els.paperDetailModalStage.addEventListener("click", (e) =>
+      handleCardStageClick(els.paperDetailModalStage, e)
+    );
 
-    // Filtros combinables en Explorar
+    // Explorar unificada: Hoy vs Histórico + filtros combinables
+    els.exploreScopeSwitch.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-explore-scope]");
+      if (btn) setExploreScope(btn.dataset.exploreScope);
+    });
+
     els.exploreSearchInput.addEventListener("input", (e) => {
       state.exploreSearch = e.target.value;
+      state.exploreLimit = EXPLORE_PAGE_SIZE;
       if (
         normalizeSearchText(state.exploreSearch) !==
         normalizeSearchText(state.exploreActiveMicrotema)
@@ -2560,6 +4294,7 @@
     els.exploreSearchClearBtn.addEventListener("click", () => {
       state.exploreSearch = "";
       state.exploreActiveMicrotema = "";
+      state.exploreLimit = EXPLORE_PAGE_SIZE;
       els.exploreSearchInput.value = "";
       renderExploreView();
       els.exploreSearchInput.focus();
@@ -2567,6 +4302,26 @@
 
     els.exploreAreaSelect.addEventListener("change", (e) => {
       state.exploreArea = e.target.value;
+      state.exploreLimit = EXPLORE_PAGE_SIZE;
+      renderExploreView();
+    });
+
+    els.exploreQuickFilters.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-quick-filter]");
+      if (!chip) return;
+      const key = chip.dataset.quickFilter;
+      state.exploreLimit = EXPLORE_PAGE_SIZE;
+      if (key === "campo") {
+        state.exploreEnv = state.exploreEnv === "campo" ? "todos" : "campo";
+      } else if (key === "latam") {
+        state.exploreLatamOnly = !state.exploreLatamOnly;
+      } else if (key === "pdf") {
+        state.explorePdfOnly = !state.explorePdfOnly;
+      } else if (key === "ccby") {
+        state.exploreCcByOnly = !state.exploreCcByOnly;
+      } else if (key === "investigacion" || key === "revision") {
+        state.exploreStudyType = state.exploreStudyType === key ? "todos" : key;
+      }
       renderExploreView();
     });
 
@@ -2574,13 +4329,7 @@
       const chip = e.target.closest("[data-filter-env]");
       if (!chip) return;
       state.exploreEnv = chip.dataset.filterEnv;
-      renderExploreView();
-    });
-
-    els.exploreStudyFilters.addEventListener("click", (e) => {
-      const chip = e.target.closest("[data-filter-study]");
-      if (!chip) return;
-      state.exploreStudyType = chip.dataset.filterStudy;
+      state.exploreLimit = EXPLORE_PAGE_SIZE;
       renderExploreView();
     });
 
@@ -2592,11 +4341,21 @@
       renderExploreView();
     });
 
-    // Lista de Explorar (abrir detalle, filtrar por microtema o limpiar filtros)
+    els.exploreLoadMoreBtn.addEventListener("click", () => {
+      state.exploreLimit += EXPLORE_PAGE_SIZE;
+      renderExploreView();
+    });
+
     els.exploreList.addEventListener("click", (e) => {
       const resetBtn = e.target.closest('[data-action="reset-explore-filters"]');
       if (resetBtn) {
         resetExploreFilters();
+        return;
+      }
+
+      const retryHistBtn = e.target.closest('[data-action="retry-history-index"]');
+      if (retryHistBtn) {
+        ensureHistoryIndexLoaded();
         return;
       }
 
@@ -2609,8 +4368,7 @@
 
       const item = e.target.closest("[data-open-card-id]");
       if (!item) return;
-      const found = state.allCards.find((c) => getCardId(c) === item.dataset.openCardId);
-      if (found) openExploreDetail(found);
+      openExploreCardItem(item.dataset.openCardId, item.dataset.openCardDate || "");
     });
 
     els.exploreList.addEventListener("keydown", (e) => {
@@ -2618,8 +4376,7 @@
       const item = e.target.closest("[data-open-card-id]");
       if (!item || e.target.closest("[data-microtema]")) return;
       e.preventDefault();
-      const found = state.allCards.find((c) => getCardId(c) === item.dataset.openCardId);
-      if (found) openExploreDetail(found);
+      openExploreCardItem(item.dataset.openCardId, item.dataset.openCardDate || "");
     });
 
     els.exploreBackBtn.addEventListener("click", closeExploreDetail);
@@ -2629,16 +4386,59 @@
       btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
 
-    // Banco de ideas
-    els.ideasSearchInput.addEventListener("input", (e) => {
-      state.ideasSearch = e.target.value;
-      renderIdeasView();
+    // Embudo: etapas, búsqueda, comparador, exportaciones y respaldo
+    els.funnelStagesBar.addEventListener("click", (e) => {
+      const tab = e.target.closest("[data-funnel-stage]");
+      if (!tab) return;
+      state.funnelStage = tab.dataset.funnelStage;
+      renderEmbudoView();
     });
 
+    els.ideasSearchInput.addEventListener("input", (e) => {
+      state.ideasSearch = e.target.value;
+      renderEmbudoView();
+    });
+
+    els.compareClearBtn.addEventListener("click", () => {
+      state.compareIds = [];
+      renderEmbudoView();
+    });
+    els.compareOpenBtn.addEventListener("click", openCompareModal);
+
+    els.exportBibBtn.addEventListener("click", downloadStageBibtex);
+    els.exportRisBtn.addEventListener("click", downloadStageRis);
     els.copyIdeasBtn.addEventListener("click", copyIdeasToClipboard);
     els.exportIdeasBtn.addEventListener("click", downloadIdeasMarkdown);
+    els.exportBackupBtn.addEventListener("click", exportFullBackupJson);
+    els.importBackupBtn.addEventListener("click", () => els.importBackupInput.click());
+    els.importBackupInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) {
+        importFullBackupJson(file);
+        e.target.value = "";
+      }
+    });
 
     els.ideasList.addEventListener("click", (e) => {
+      const compareBtn = e.target.closest("[data-toggle-compare]");
+      if (compareBtn) {
+        toggleCompareSelection(compareBtn.dataset.toggleCompare);
+        return;
+      }
+
+      const moveBtn = e.target.closest("[data-move-idea]");
+      if (moveBtn) {
+        moveIdeaStage(moveBtn.dataset.moveIdea, moveBtn.dataset.targetStage);
+        return;
+      }
+
+      const shareBtn = e.target.closest("[data-share-idea]");
+      if (shareBtn) {
+        const idea = state.ideas.find((item) => item.id === shareBtn.dataset.shareIdea);
+        if (idea) openShareModal(idea, idea.fecha || "");
+        return;
+      }
+
       const deleteBtn = e.target.closest("[data-delete-idea]");
       if (deleteBtn) {
         deleteIdeaById(deleteBtn.dataset.deleteIdea);
@@ -2649,20 +4449,8 @@
       if (editBtn) {
         const idea = state.ideas.find((item) => item.id === editBtn.dataset.editIdea);
         if (idea) {
-          const matchedCard =
-            state.allCards.find((c) => getCardId(c) === idea.id) || {
-              id_openalex: idea.id_openalex || idea.id,
-              doi: idea.doi,
-              titulo_es: idea.titulo_es,
-              titulo_original: idea.titulo_original,
-              area: idea.area,
-              revista: idea.revista,
-              anio: idea.anio,
-              enlace_abierto: idea.enlace_abierto,
-              cultivos_relacionados: idea.cultivos_relacionados,
-              microtemas: idea.microtemas || [],
-            };
-          openIdeaModal(matchedCard);
+          const matchedCard = state.allCards.find((c) => getCardId(c) === idea.id) || idea;
+          openIdeaModal(matchedCard, idea.fecha || "");
         }
       }
     });
@@ -2670,7 +4458,20 @@
     // Ajustes -> cambiar preferencias
     els.editPrefsBtn.addEventListener("click", () => openOnboarding(true));
 
-    // Modal Guardar idea
+    // Mini reproductor de audio
+    els.audioPlayPauseBtn.addEventListener("click", audioPlayer.togglePlayPause);
+    els.audioRateBtn.addEventListener("click", audioPlayer.cycleRate);
+    els.audioNextBtn.addEventListener("click", audioPlayer.playNextHoy);
+    els.audioCloseBtn.addEventListener("click", audioPlayer.close);
+
+    // Modal Guardar en Embudo
+    els.ideaStagePills.addEventListener("click", (e) => {
+      const pill = e.target.closest("[data-modal-stage]");
+      if (!pill) return;
+      state.modalStage = pill.dataset.modalStage;
+      syncIdeaModalStagePills();
+    });
+
     els.ideaNoteInput.addEventListener("input", () => {
       els.ideaCharCount.textContent = `${els.ideaNoteInput.value.length} / 280`;
     });
@@ -2685,20 +4486,91 @@
         deleteIdeaById(id);
       }
     });
-
     els.ideaModal.addEventListener("click", (e) => {
       if (e.target === els.ideaModal) closeIdeaModal();
     });
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !els.ideaModal.classList.contains("hidden")) {
-        closeIdeaModal();
+    // Modal Compartir / Citar
+    els.closeShareModalBtn.addEventListener("click", closeShareModal);
+    els.shareModal.addEventListener("click", (e) => {
+      if (e.target === els.shareModal) closeShareModal();
+    });
+
+    els.shareCopyApaBtn.addEventListener("click", async () => {
+      if (!state.shareCard) return;
+      try {
+        await copyTextSafe(buildApaCitation(state.shareCard));
+        showToast("Cita APA (7ª ed.) copiada 📝");
+        closeShareModal();
+      } catch {
+        showToast("No se pudo copiar la cita APA.");
       }
+    });
+
+    els.shareCopyBibtexBtn.addEventListener("click", async () => {
+      if (!state.shareCard) return;
+      try {
+        await copyTextSafe(buildBibtexEntry(state.shareCard));
+        showToast("Cita BibTeX copiada 📚");
+        closeShareModal();
+      } catch {
+        showToast("No se pudo copiar la cita BibTeX.");
+      }
+    });
+
+    els.shareWhatsappBtn.addEventListener("click", () => {
+      if (!state.shareCard) return;
+      const card = state.shareCard;
+      const directUrl = buildDirectPaperUrl(card, state.shareCardDate);
+      const datoRaw = String(card.dato_duro || "").trim();
+      const datoLine =
+        datoRaw && datoRaw.toLowerCase() !== "sin cifra en el abstract"
+          ? `\n\n📊 *Dato duro:* ${datoRaw}`
+          : "";
+      const journalLine = card.revista
+        ? `\n📚 ${card.revista}${card.anio ? ` (${card.anio})` : ""}`
+        : "";
+      const text = `🌿 *${card.titulo_es || card.titulo_original}*${datoLine}${journalLine}\n\nLee la ficha completa en Agrexandria:\n${directUrl}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+      closeShareModal();
+    });
+
+    els.shareDownloadCardBtn.addEventListener("click", () => {
+      if (!state.shareCard) return;
+      downloadVisualCardPng(state.shareCard);
+      closeShareModal();
+    });
+
+    // Modal Comparador
+    els.closeCompareModalBtn.addEventListener("click", closeCompareModal);
+    els.compareModal.addEventListener("click", (e) => {
+      if (e.target === els.compareModal) closeCompareModal();
+    });
+
+    // Modal Ficha Directa (?paper=...)
+    els.closePaperDetailModalBtn.addEventListener("click", closePaperDetailModal);
+    els.paperDetailModal.addEventListener("click", (e) => {
+      if (e.target === els.paperDetailModal) closePaperDetailModal();
+    });
+
+    // Tecla Escape cierra modales abiertos
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (!els.shareModal.classList.contains("hidden")) closeShareModal();
+      else if (!els.ideaModal.classList.contains("hidden")) closeIdeaModal();
+      else if (!els.compareModal.classList.contains("hidden")) closeCompareModal();
+      else if (!els.paperDetailModal.classList.contains("hidden")) closePaperDetailModal();
     });
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible" && !state.push.busy) {
         refreshPushStatus();
+      }
+    });
+
+    window.addEventListener("beforeunload", () => {
+      if (audioPlayer.isSupported()) {
+        window.speechSynthesis.cancel();
       }
     });
 
@@ -2732,7 +4604,7 @@
   }
 
   function init() {
-    loadTheme();
+    loadAppearance();
     const prefState = loadPreferencesWithMigration();
     state.prefs = prefState.prefs;
     state.needsAreaMigration = prefState.needsMigration;
@@ -2740,6 +4612,8 @@
     state.migratedCrops = prefState.migratedCrops;
     state.push.bannerDismissed = safeStorageGet(STORAGE_KEYS.PUSH_BANNER_DISMISSED) === "1";
     loadIdeas();
+    loadAreaLearning();
+    loadReadingStats();
     bindEvents();
     registerServiceWorker();
     refreshPushStatus();

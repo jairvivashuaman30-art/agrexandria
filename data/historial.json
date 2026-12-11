@@ -2698,5 +2698,305 @@
     "id_openalex": "https://openalex.org/W7136050390",
     "doi": "https://doi.org/10.1080/23311916.2026.2640677",
     "fecha": "2026-12-10"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7167635827",
+    "doi": "https://doi.org/10.3389/fpls.2026.1885434",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7154946504",
+    "doi": "https://doi.org/10.1590/1413-7054202650020225",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W3210008035",
+    "doi": "https://doi.org/10.37992/2021.1203.139",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7163581263",
+    "doi": "https://doi.org/10.1186/s12870-026-09175-5",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7212187325",
+    "doi": "https://doi.org/10.3390/plants15182766",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7166675087",
+    "doi": "https://doi.org/10.15835/nbha54215238",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7166540163",
+    "doi": "https://doi.org/10.1186/s12870-026-09308-w",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7166572364",
+    "doi": "https://doi.org/10.1186/s12870-026-09386-w",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7164401428",
+    "doi": "https://doi.org/10.1186/s12870-026-09001-y",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7163140082",
+    "doi": "https://doi.org/10.1016/j.cpb.2026.100631",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7203734286",
+    "doi": "https://doi.org/10.1016/j.indcrop.2026.124218",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7163556014",
+    "doi": "https://doi.org/10.13925/j.cnki.gsxb.20250387",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7126118021",
+    "doi": "https://doi.org/10.3390/agronomy16030334",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7235547879",
+    "doi": "https://doi.org/10.3389/fmicb.2026.1956208",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7138396603",
+    "doi": "https://doi.org/10.3389/fevo.2026.1772986",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7164844489",
+    "doi": "https://doi.org/10.1128/msystems.00055-26",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7136253674",
+    "doi": "https://doi.org/10.21273/hortsci19264-26",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7161581200",
+    "doi": "https://doi.org/10.3390/plants15101537",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7160160217",
+    "doi": "https://doi.org/10.3390/insects17050462",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7138831679",
+    "doi": "https://doi.org/10.21608/ijesr.2026.489430",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7139923655",
+    "doi": "https://doi.org/10.1016/j.ecoenv.2026.120012",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7141949949",
+    "doi": "https://doi.org/10.1186/s43088-026-00751-0",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7171069912",
+    "doi": "https://doi.org/10.1038/s41467-026-75811-1",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7160184097",
+    "doi": "https://doi.org/10.3390/agronomy16090867",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7140083958",
+    "doi": "https://doi.org/10.1590/1808-1657000022024",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7223401968",
+    "doi": "https://doi.org/10.5281/zenodo.23603353",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W4410598267",
+    "doi": "https://doi.org/10.1017/wet.2026.10100",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7117480452",
+    "doi": "https://doi.org/10.1038/s41598-025-29022-1",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7124133454",
+    "doi": "https://doi.org/10.3389/fsufs.2025.1699269",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7162665236",
+    "doi": "https://doi.org/10.1186/s12870-026-08956-2",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7123348477",
+    "doi": "https://doi.org/10.28936/jmracpc17.3.2025.(9)",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7225896948",
+    "doi": "https://doi.org/10.16819/j.1001-7216.2026.250206",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7223023072",
+    "doi": "https://doi.org/10.1016/j.iswcr.2026.100740",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7224624164",
+    "doi": "https://doi.org/10.1007/s42773-026-00660-6",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7130504278",
+    "doi": "https://doi.org/10.1038/s41598-026-40176-4",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7131094746",
+    "doi": "https://doi.org/10.1007/s44447-026-00138-8",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7128308250",
+    "doi": "https://doi.org/10.1016/j.scienta.2026.114652",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7235901059",
+    "doi": "https://doi.org/10.3390/agriculture16222538",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7170168846",
+    "doi": "https://doi.org/10.1371/journal.pone.0351125",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7117476404",
+    "doi": "https://doi.org/10.3390/horticulturae12010028",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7167078980",
+    "doi": "https://doi.org/10.1038/s41598-026-59383-0",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7165898458",
+    "doi": "https://doi.org/10.3390/agriengineering8070257",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7148656536",
+    "doi": "https://doi.org/10.3303/cet26123017",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7165794978",
+    "doi": "https://doi.org/10.3390/plants15131949",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7155398479",
+    "doi": "https://doi.org/10.1016/j.scienta.2026.114839",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7239424717",
+    "doi": "https://doi.org/10.38211/joarps.2026.08.374",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7154832172",
+    "doi": "https://doi.org/10.13925/j.cnki.gsxb.20250302",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7160239151",
+    "doi": "https://doi.org/10.3390/horticulturae12050528",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7161632062",
+    "doi": "https://doi.org/10.1038/s41598-026-52586-5",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7154747560",
+    "doi": "https://doi.org/10.1590/2447-536x.v32.e322988",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7223342546",
+    "doi": "https://doi.org/10.1093/fqsafe/fyag087",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7164748393",
+    "doi": "https://doi.org/10.3390/foods15122147",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7140164241",
+    "doi": "https://doi.org/10.21273/hortsci19263-26",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7138882594",
+    "doi": "https://doi.org/10.3389/fpls.2026.1770790",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W4417422505",
+    "doi": "https://doi.org/10.3389/fmicb.2025.1711104",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7128442733",
+    "doi": "https://doi.org/10.1093/jpe/rtag020",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7116776189",
+    "doi": "https://doi.org/10.1038/s41598-025-32568-9",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7117964151",
+    "doi": "https://doi.org/10.3389/fpls.2025.1670593",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7131801306",
+    "doi": "https://doi.org/10.1007/s44196-026-01152-y",
+    "fecha": "2026-12-11"
+  },
+  {
+    "id_openalex": "https://openalex.org/W7160924229",
+    "doi": "https://doi.org/10.1109/access.2026.3692379",
+    "fecha": "2026-12-11"
   }
 ]

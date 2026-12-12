@@ -135,6 +135,7 @@ def load_today_cards(hoy_path: Path = HOY_PATH) -> list[dict[str, Any]]:
 def build_notification_payload(
     cards: list[dict[str, Any]],
     subscriber_areas: Any = None,
+    batch_date: str = "",
 ) -> dict[str, str]:
     """Arma el payload en español con el conteo del lote y un titulo_es destacado."""
     total = len(cards)
@@ -163,11 +164,14 @@ def build_notification_payload(
     noun = "artículo nuevo" if total == 1 else "artículos nuevos"
     body = f"{total} {noun} hoy. Destacado: {featured_title}"
 
-    return {
+    payload = {
         "title": PUSH_TITLE,
         "body": body,
         "url": APP_PUBLIC_URL,
     }
+    if batch_date:
+        payload["fecha"] = batch_date
+    return payload
 
 
 def fetch_subscriptions(
@@ -260,6 +264,12 @@ def main() -> int:
         return 1
 
     try:
+        raw_hoy = json.loads(HOY_PATH.read_text(encoding="utf-8")) if HOY_PATH.exists() else {}
+        batch_date = (
+            str(raw_hoy.get("fecha_generacion") or "").strip()
+            if isinstance(raw_hoy, dict)
+            else ""
+        )
         cards = load_today_cards(HOY_PATH)
     except Exception as exc:
         print(f"[error] No se pudo leer {HOY_PATH}: {exc}")
@@ -309,7 +319,7 @@ def main() -> int:
                 "auth": auth,
             },
         }
-        payload = build_notification_payload(cards, sub.get("areas"))
+        payload = build_notification_payload(cards, sub.get("areas"), batch_date=batch_date)
         payload_json = json.dumps(payload, ensure_ascii=False)
         host = endpoint_host_label(endpoint)
 

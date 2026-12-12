@@ -515,36 +515,76 @@
 }
 
 /* ==========================================================================
-   5 FONDOS AMBIENTALES EN CSS/SVG PURO LIVIANO (data-bg)
+   FONDOS AMBIENTALES HD (.webp), CSS PURO Y FOTO PROPIA (data-bg)
    ========================================================================== */
-body::before {
+body::before,
+body::after {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: -1;
   pointer-events: none;
+}
+
+body::before {
+  z-index: -2;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
   transition: opacity 0.25s ease;
+}
+
+body::after {
+  z-index: -1;
+  background: transparent;
+  transition: background 0.25s ease, opacity 0.25s ease;
 }
 
 [data-bg="liso"] body::before {
   background: none;
 }
 
+/* Fondos fotográficos HD (.webp) con respaldo CSS limpio */
+[data-bg="botanico"] body::before {
+  background-image:
+    url("./assets/backgrounds/botanico.webp"),
+    radial-gradient(ellipse 70% 60% at 50% 45%, #1c3a24, #0a140d 80%);
+  background-size: cover;
+  background-position: center;
+}
+
+[data-bg="paisaje"] body::before {
+  background-image:
+    url("./assets/backgrounds/paisaje.webp"),
+    linear-gradient(180deg, #64748b 0%, #334155 48%, #1e293b 100%);
+  background-size: cover;
+  background-position: center;
+}
+
+[data-bg="nebulosa"] body::before {
+  background-image:
+    url("./assets/backgrounds/nebulosa.webp"),
+    radial-gradient(ellipse 68% 58% at 48% 40%, #9a5b2c, #24193a 55%, #0b1024 100%);
+  background-size: cover;
+  background-position: center;
+}
+
 [data-bg="galaxia"] body::before {
   background-image:
-    radial-gradient(ellipse 65% 45% at 15% 12%, var(--bg-aura-1), transparent 65%),
-    radial-gradient(ellipse 60% 45% at 85% 78%, var(--bg-aura-2), transparent 65%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='%2394a3b8' fill-opacity='0.38'%3E%3Ccircle cx='24' cy='32' r='1.1'/%3E%3Ccircle cx='96' cy='18' r='1.5'/%3E%3Ccircle cx='182' cy='46' r='1'/%3E%3Ccircle cx='216' cy='112' r='1.4'/%3E%3Ccircle cx='54' cy='118' r='1.2'/%3E%3Ccircle cx='138' cy='96' r='0.9'/%3E%3Ccircle cx='30' cy='198' r='1.5'/%3E%3Ccircle cx='118' cy='186' r='1.1'/%3E%3Ccircle cx='196' cy='210' r='1.3'/%3E%3Ccircle cx='164' cy='154' r='1'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 100% 100%, 100% 100%, 240px 240px;
+    url("./assets/backgrounds/galaxia.webp"),
+    radial-gradient(ellipse 65% 48% at 50% 48%, #4c1d95, #0f172a 65%, #050712 100%);
+  background-size: cover;
+  background-position: center;
 }
 
-[data-bg="galaxia"][data-mode="dark"] body::before {
+[data-bg="propia"] body::before {
   background-image:
-    radial-gradient(ellipse 68% 48% at 18% 14%, rgba(99, 102, 241, 0.24), transparent 66%),
-    radial-gradient(ellipse 62% 48% at 86% 78%, rgba(34, 211, 238, 0.16), transparent 66%),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240' viewBox='0 0 240 240'%3E%3Cg fill='%23e2e8f0' fill-opacity='0.48'%3E%3Ccircle cx='24' cy='32' r='1.1'/%3E%3Ccircle cx='96' cy='18' r='1.6'/%3E%3Ccircle cx='182' cy='46' r='1'/%3E%3Ccircle cx='216' cy='112' r='1.4'/%3E%3Ccircle cx='54' cy='118' r='1.2'/%3E%3Ccircle cx='138' cy='96' r='0.9'/%3E%3Ccircle cx='30' cy='198' r='1.5'/%3E%3Ccircle cx='118' cy='186' r='1.1'/%3E%3Ccircle cx='196' cy='210' r='1.4'/%3E%3Ccircle cx='164' cy='154' r='1'/%3E%3C/g%3E%3C/svg%3E");
+    var(--custom-bg-image, none),
+    linear-gradient(135deg, var(--surface-subtle), var(--bg));
+  background-size: cover;
+  background-position: center;
 }
 
+/* Fondos en CSS puro */
 [data-bg="cuadricula"] body::before {
   background-image:
     linear-gradient(to right, var(--bg-pattern-strong) 1px, transparent 1px),
@@ -552,21 +592,107 @@ body::before {
     linear-gradient(to right, var(--bg-pattern-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--bg-pattern-line) 1px, transparent 1px);
   background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
-}
-
-[data-bg="botanico"] body::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%2315803d' stroke-opacity='0.11' stroke-width='1.2'%3E%3Cpath d='M22 46 C22 24 38 14 54 14 C54 32 42 46 22 46 Z'/%3E%3Cpath d='M22 46 L48 20'/%3E%3Cpath d='M98 96 C98 76 84 66 68 66 C68 84 80 96 98 96 Z'/%3E%3Cpath d='M98 96 L74 72'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 120px 120px;
-}
-
-[data-bg="botanico"][data-mode="dark"] body::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cg fill='none' stroke='%234ade80' stroke-opacity='0.12' stroke-width='1.2'%3E%3Cpath d='M22 46 C22 24 38 14 54 14 C54 32 42 46 22 46 Z'/%3E%3Cpath d='M22 46 L48 20'/%3E%3Cpath d='M98 96 C98 76 84 66 68 66 C68 84 80 96 98 96 Z'/%3E%3Cpath d='M98 96 L74 72'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat;
 }
 
 [data-bg="aura"] body::before {
   background-image:
     radial-gradient(circle 420px at 88% 8%, var(--bg-aura-1), transparent 72%),
     radial-gradient(circle 460px at 10% 88%, var(--bg-aura-2), transparent 72%);
+  background-size: 100% 100%;
+}
+
+/* Velo de contraste equilibrado (protege nubes luminosas y núcleos brillantes) */
+[data-mode="light"]:is([data-bg="botanico"], [data-bg="propia"]) body::after {
+  background: rgba(250, 249, 245, 0.62);
+}
+
+[data-mode="light"][data-bg="paisaje"] body::after {
+  background: linear-gradient(
+    180deg,
+    rgba(250, 249, 245, 0.78) 0%,
+    rgba(250, 249, 245, 0.56) 52%,
+    rgba(250, 249, 245, 0.62) 100%
+  );
+}
+
+[data-mode="light"][data-bg="nebulosa"] body::after {
+  background: radial-gradient(
+    ellipse 70% 56% at 46% 38%,
+    rgba(250, 249, 245, 0.8),
+    rgba(250, 249, 245, 0.6) 72%
+  );
+}
+
+[data-mode="light"][data-bg="galaxia"] body::after {
+  background: radial-gradient(
+    ellipse 64% 48% at 50% 48%,
+    rgba(250, 249, 245, 0.76),
+    rgba(250, 249, 245, 0.58) 74%
+  );
+}
+
+[data-mode="dark"][data-bg="botanico"] body::after {
+  background: rgba(9, 14, 18, 0.46);
+}
+
+[data-mode="dark"][data-bg="paisaje"] body::after {
+  background: linear-gradient(
+    180deg,
+    rgba(10, 14, 24, 0.74) 0%,
+    rgba(10, 14, 24, 0.54) 48%,
+    rgba(10, 14, 24, 0.44) 100%
+  );
+}
+
+[data-mode="dark"][data-bg="nebulosa"] body::after {
+  background: radial-gradient(
+    ellipse 68% 54% at 46% 38%,
+    rgba(10, 12, 26, 0.72),
+    rgba(8, 10, 22, 0.48) 72%
+  );
+}
+
+[data-mode="dark"][data-bg="galaxia"] body::after {
+  background: radial-gradient(
+    ellipse 60% 46% at 50% 48%,
+    rgba(8, 10, 24, 0.68),
+    rgba(6, 9, 20, 0.44) 72%
+  );
+}
+
+[data-mode="dark"][data-bg="propia"] body::after {
+  background: rgba(10, 14, 24, 0.58);
+}
+
+/* Superficies con legibilidad AA/AAA cuando hay fondo fotográfico activo */
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .paper-card,
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .settings-card,
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .explore-filters-panel,
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .explorer-item,
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .idea-card,
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .radar-card,
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .onboarding-card,
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .state-card,
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .push-banner {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+html[data-theme="espacial"]:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) {
+  --surface: rgba(14, 20, 46, 0.85);
+}
+
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .daily-header-panel,
+html:is([data-bg="botanico"], [data-bg="paisaje"], [data-bg="nebulosa"], [data-bg="galaxia"], [data-bg="propia"]) .view-header {
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 10px 12px;
+  border-radius: var(--radius-block);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-soft);
 }
 
 /* ==========================================================================
@@ -2888,15 +3014,15 @@ a {
 
 .studio-bg-row {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 7px;
 }
 
 .studio-bg-chip {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding: 7px 4px;
   border-radius: calc(var(--radius-block) - 4px);
   border: 1.5px solid var(--border);
@@ -2906,6 +3032,11 @@ a {
   font-size: 0.67rem;
   font-weight: 700;
   cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.studio-bg-chip:active {
+  transform: scale(0.96);
 }
 
 .studio-bg-chip.active {
@@ -2915,15 +3046,42 @@ a {
 }
 
 .bg-swatch {
-  width: 28px;
-  height: 22px;
+  width: 34px;
+  height: 24px;
   border-radius: 6px;
   border: 1px solid var(--border-strong);
   background-color: var(--bg);
+  background-size: cover;
+  background-position: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  overflow: hidden;
+}
+
+.bg-swatch-botanico {
+  background-image:
+    url("./assets/backgrounds/botanico.webp"),
+    linear-gradient(135deg, #275332, #0d1a11);
+}
+
+.bg-swatch-paisaje {
+  background-image:
+    url("./assets/backgrounds/paisaje.webp"),
+    linear-gradient(180deg, #94a3b8 0%, #334155 100%);
+}
+
+.bg-swatch-nebulosa {
+  background-image:
+    url("./assets/backgrounds/nebulosa.webp"),
+    radial-gradient(circle at 45% 40%, #f59e0b, #4c1d95 75%);
 }
 
 .bg-swatch-galaxia {
-  background: radial-gradient(circle at 30% 30%, #818cf8, #0f172a 75%);
+  background-image:
+    url("./assets/backgrounds/galaxia.webp"),
+    radial-gradient(circle at 45% 45%, #c084fc, #0f172a 75%);
 }
 
 .bg-swatch-cuadricula {
@@ -2933,12 +3091,44 @@ a {
   background-size: 7px 7px;
 }
 
-.bg-swatch-botanico {
-  background: linear-gradient(135deg, var(--env-campo-bg), var(--surface));
-}
-
 .bg-swatch-aura {
   background: radial-gradient(circle at 75% 25%, var(--brand), var(--bg) 75%);
+}
+
+.bg-swatch-propia {
+  background: linear-gradient(135deg, var(--surface-subtle), var(--surface-hover));
+}
+
+.bg-swatch-propia.has-custom-photo {
+  background-image: var(--custom-bg-image, none);
+  background-size: cover;
+  background-position: center;
+  color: transparent;
+}
+
+.custom-bg-bar {
+  margin-top: 10px;
+  padding: 9px 11px;
+  border-radius: calc(var(--radius-block) - 2px);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.custom-bg-meta {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.custom-bg-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Alertas diarias (Ajustes + Banner en Hoy) */
@@ -3058,7 +3248,7 @@ a {
 }
 
 /* ==========================================================================
-   MINI REPRODUCTOR DE AUDIO FLOTANTE
+   MINI REPRODUCTOR DE AUDIO NEURONAL FLOTANTE (HTML5 Audio)
    ========================================================================== */
 .audio-player-bar {
   position: fixed;
@@ -3069,16 +3259,23 @@ a {
   max-width: 460px;
   z-index: 45;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 11px;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px 8px;
   border-radius: var(--radius-block);
   background: var(--surface-glass);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border: 1.5px solid color-mix(in srgb, var(--brand) 42%, var(--border));
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+}
+
+.audio-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
 }
 
 .audio-player-info {
@@ -3090,28 +3287,44 @@ a {
 }
 
 .audio-wave {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   flex-shrink: 0;
 }
 
 .audio-player-text {
   min-width: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
 }
 
+.audio-player-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
 .audio-player-status {
   font-family: var(--font-display);
-  font-size: 0.67rem;
+  font-size: 0.66rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--brand);
 }
 
+.audio-player-time {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
 .audio-player-title {
   font-family: var(--font-display);
-  font-size: 0.81rem;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--text);
   white-space: nowrap;
@@ -3150,6 +3363,28 @@ a {
 .audio-rate-btn {
   font-size: 0.72rem;
   min-width: 40px;
+}
+
+.audio-progress-track {
+  position: relative;
+  width: 100%;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--border-strong) 55%, transparent);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.audio-progress-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  transition: width 0.14s linear;
+}
+
+.btn-utility.audio-unavailable {
+  opacity: 0.72;
 }
 
 /* ==========================================================================

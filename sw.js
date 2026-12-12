@@ -1,4 +1,4 @@
-const CACHE_VERSION = "agrexandria-v4";
+const CACHE_VERSION = "agrexandria-v5";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -11,6 +11,10 @@ const APP_SHELL_ASSETS = [
   "./assets/icon.svg",
   "./assets/icon-192.png",
   "./assets/icon-512.png",
+  "./assets/backgrounds/botanico.webp",
+  "./assets/backgrounds/paisaje.webp",
+  "./assets/backgrounds/nebulosa.webp",
+  "./assets/backgrounds/galaxia.webp",
 ];
 
 self.addEventListener("install", (event) => {
@@ -74,7 +78,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Cache-first con actualización en segundo plano para el shell de la app.
+  // Cache-first con actualización en segundo plano para el shell de la app y fondos .webp.
   event.respondWith(
     caches.match(request, { ignoreSearch: request.mode === "navigate" }).then((cachedResponse) => {
       const fetchPromise = fetch(request)
@@ -97,6 +101,8 @@ self.addEventListener("push", (event) => {
     title: "Agrexandria · Nuevos papers de hoy",
     body: "Ya está listo el nuevo lote diario de agronomía para leer en menos de 2 minutos.",
     url: "./",
+    fecha: "",
+    tag: "",
   };
 
   let payload = { ...defaultPayload };
@@ -118,6 +124,14 @@ self.addEventListener("push", (event) => {
             typeof parsed.url === "string" && parsed.url.trim()
               ? parsed.url.trim()
               : defaultPayload.url,
+          fecha:
+            typeof parsed.fecha === "string" && parsed.fecha.trim()
+              ? parsed.fecha.trim()
+              : "",
+          tag:
+            typeof parsed.tag === "string" && parsed.tag.trim()
+              ? parsed.tag.trim()
+              : "",
         };
       }
     } catch {
@@ -132,12 +146,19 @@ self.addEventListener("push", (event) => {
     }
   }
 
+  const batchDate = payload.fecha || new Date().toISOString().slice(0, 10);
+  const dynamicTag = payload.tag || `agrexandria-${batchDate}-${Date.now()}`;
+
   const options = {
     body: payload.body,
     icon: "./assets/icon-192.png",
     badge: "./assets/icon-192.png",
+    tag: dynamicTag,
+    renotify: true,
+    vibrate: [200, 100, 200],
     data: {
       url: payload.url || "./",
+      fecha: batchDate,
     },
   };
 

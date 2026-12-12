@@ -60,6 +60,12 @@
 - **Hoja rápida Compartir / Citar y enlaces directos (`?paper=...&fecha=...`)**: citas APA (7ª ed.) y BibTeX en 1 toque, compartir por WhatsApp y generación de tarjeta visual PNG (1080×1350) en HTML5 `<canvas>`.
 - **Modo audio (Web Speech API)** y **aprendizaje local**: mini reproductor flotante (Play/Pausa, 1x/1.25x/1.5x, siguiente ficha) y botones discretos *Me sirvió / Menos de esto* para ajustar pesos locales del motor 2+1.
 
+### v3.1 — Audio neuronal Edge TTS, fondos HD `.webp` y refuerzo push Android *(Completada)*
+- **Audio neuronal en español con Edge TTS y Supabase Storage**: generación paralela (`asyncio.Semaphore(4)`) de guiones hablados concisos en MP3 con `es-PE-CamilaNeural` (respaldo `es-MX-DaliaNeural`) mediante `scripts/generate_audio.py`, subida pública al bucket `agrexandria-audio` (`<YYYY-MM-DD>/<slug>.mp3`) integrada en `scripts/generate_daily.py` (con bandera `--sin-audio` y tolerancia a fallos), campo `url_audio` en `data/hoy.json` y `data/archivo/*.json`, y rotación automática de 2 días (conservando hoy y ayer).
+- **Reproductor HTML5 Audio real**: reemplazo completo de `window.speechSynthesis` por `new Audio()` con barra de progreso interactiva, velocidad (`1x`/`1.25x`/`1.5x`), siguiente ficha y aviso limpio para lotes históricos fuera de la ventana de 2 días.
+- **Fondos HD `.webp` y "Tu foto"**: incorporación de fondos fotográficos optimizados (`botanico.webp`, `paisaje.webp`, `nebulosa.webp`, `galaxia.webp`) en capa fija con velo de contraste equilibrado AA/AAA, más carga de foto propia comprimida en el cliente con `<canvas>` y guardada solo en `localStorage`.
+- **Refuerzo Web Push Android y caché PWA (`agrexandria-v5`)**: `renotify: true`, `vibrate: [200, 100, 200]`, `tag` dinámico con fecha del lote en `sw.js` y precaché ligero de los fondos `.webp`.
+
 ---
 
 ## v4 – v5 — Plataforma en la nube y lectura profunda de evidencia

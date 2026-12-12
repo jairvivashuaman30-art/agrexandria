@@ -42,6 +42,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.build_index import INDICE_PATH, build_index  # noqa: E402
+from scripts.generate_audio import generate_audio_for_cards  # noqa: E402
 from scripts.fetch_openalex import (  # noqa: E402
     AGRONOMY_AREAS,
     build_http_session,
@@ -583,6 +584,7 @@ def build_combined_card(article: dict[str, Any], gemini_card: TarjetaGemini) -> 
         "dato_duro": gemini_card.dato_duro,
         "pregunta_criterio": gemini_card.pregunta_criterio,
         "opinion_ia_limitaciones": gemini_card.opinion_ia_limitaciones,
+        "url_audio": "",
     }
 
 
@@ -609,6 +611,11 @@ def parse_args() -> argparse.Namespace:
             f"Modelo Gemini a usar (por defecto: variable GEMINI_MODEL o '{GEMINI_MODEL}', "
             f"con fallback automático ante 404)."
         ),
+    )
+    parser.add_argument(
+        "--sin-audio",
+        action="store_true",
+        help="Omite la generación de audios neuronales (Edge TTS) y deja url_audio vacío.",
     )
     return parser.parse_args()
 
@@ -812,6 +819,23 @@ def main() -> None:
                 }
             )
 
+    # Paso 2.5: Generar audios neuronales (Edge TTS -> Supabase Storage) antes de guardar JSON.
+    audio_summary: dict[str, Any] | None = None
+    if tarjetas:
+        if args.sin_audio:
+            print("\n[Audio Neuronal] Omitido por bandera --sin-audio (url_audio='').")
+            for card in tarjetas:
+                card["url_audio"] = ""
+        else:
+            audio_summary = generate_audio_for_cards(
+                tarjetas,
+                today_str,
+                test_mode=bool(args.prueba),
+                verify_urls=bool(args.prueba),
+                cleanup_test_files=True,
+                rotate_old_batches=not args.prueba,
+            )
+
     # Paso 3: Guardar JSON del día, copia histórica y actualizar historial si hubo éxito.
     index_summary: dict[str, Any] | None = None
     if tarjetas:
@@ -844,6 +868,17 @@ def main() -> None:
     print(f"Tarjetas generadas:   {len(tarjetas)} / {target_total}")
     print(f"Capa 2 descartados:   {total_capa2_discarded} (lista negra Python)")
     print(f"Capa 3 descartados:   {len(capa3_rejected)} (es_pertinente=false en Gemini)")
+    if args.sin_audio:
+        print("Audio neuronal:       Omitido (--sin-audio)")
+    elif audio_summary is not None:
+        audio_mode = "prueba (2 tarjetas)" if audio_summary.get("test_mode") else "lote completo"
+        print(
+            f"Audio neuronal:       {audio_summary.get('uploaded_count', 0)}/"
+            f"{audio_summary.get('target_count', 0)} subidos "
+            f"(generados: {audio_summary.get('generated_count', 0)}, "
+            f"fallidos: {audio_summary.get('failed_count', 0)}, {audio_mode}, "
+            f"{audio_summary.get('elapsed_seconds', 0):.1f}s)"
+        )
     print()
 
     for _, cfg in selected_areas:

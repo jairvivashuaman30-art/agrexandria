@@ -26,6 +26,7 @@
     AREA_WEIGHTS: "agrexandria_area_weights_v3",
     CARD_FEEDBACK: "agrexandria_card_feedback_v3",
     READING_STATS: "agrexandria_reading_stats_v3",
+    CUSTOM_BG: "agrexandria_custom_bg_v31",
   };
 
   // Las 15 áreas exactas definidas en scripts/fetch_openalex.py
@@ -191,8 +192,18 @@
   const NATIVE_DARK_THEMES = new Set(["neon", "espacial"]);
   const VALID_MODES = new Set(["light", "dark"]);
   const VALID_FONTS = new Set(["moderna", "editorial", "amigable", "tecnica"]);
-  const VALID_BGS = new Set(["liso", "galaxia", "cuadricula", "botanico", "aura"]);
+  const VALID_BGS = new Set([
+    "liso",
+    "botanico",
+    "paisaje",
+    "nebulosa",
+    "galaxia",
+    "cuadricula",
+    "aura",
+    "propia",
+  ]);
   const VALID_STAGES = new Set(["guardado", "favorito", "finalista"]);
+  const AUDIO_UNAVAILABLE_MSG = "Audio neuronal disponible para los lotes de los últimos 2 días";
 
   const THEME_LABELS = {
     botanico: "Botánico",
@@ -253,6 +264,15 @@
     }
   }
 
+  function safeStorageRemove(key) {
+    memoryStorage.delete(key);
+    try {
+      window.localStorage.removeItem(key);
+    } catch {
+      // Ignora si localStorage no está disponible
+    }
+  }
+
   function safeJsonParse(raw, fallback) {
     if (!raw) return fallback;
     try {
@@ -270,6 +290,7 @@
       font: "moderna",
       bg: "liso",
     },
+    customBgDataUrl: "",
     batchDate: "",
     allCards: [],
     dailyPicks: [], // [{ card, isSurprise, score }]
@@ -328,17 +349,21 @@
       busy: false,
       bannerDismissed: false,
     },
-    // Mini reproductor de audio (Web Speech API)
+    // Mini reproductor de audio neuronal (HTML5 Audio)
     audio: {
       active: false,
+      loading: false,
       playing: false,
       paused: false,
+      ended: false,
+      currentTime: 0,
+      duration: 0,
       rateIndex: 0,
       card: null,
       cardId: "",
+      url: "",
       source: "other", // "hoy" | "other"
-      segments: [],
-      segmentIndex: 0,
+      unavailableUrls: new Set(),
     },
   };
 
@@ -442,6 +467,12 @@
     studioModeDarkBtn: document.getElementById("studio-mode-dark-btn"),
     studioFontGrid: document.getElementById("studio-font-grid"),
     studioBgGrid: document.getElementById("studio-bg-grid"),
+    studioCustomBgSwatch: document.getElementById("studio-custom-bg-swatch"),
+    studioCustomBgInput: document.getElementById("studio-custom-bg-input"),
+    studioCustomBgBar: document.getElementById("studio-custom-bg-bar"),
+    studioCustomBgMeta: document.getElementById("studio-custom-bg-meta"),
+    studioCustomBgChangeBtn: document.getElementById("studio-custom-bg-change-btn"),
+    studioCustomBgRemoveBtn: document.getElementById("studio-custom-bg-remove-btn"),
     settingsAreasPills: document.getElementById("settings-areas-pills"),
     settingsCropsPills: document.getElementById("settings-crops-pills"),
     editPrefsBtn: document.getElementById("edit-prefs-btn"),
@@ -454,11 +485,14 @@
     audioPlayerBar: document.getElementById("audio-player-bar"),
     audioWaveIcon: document.getElementById("audio-wave-icon"),
     audioPlayerStatus: document.getElementById("audio-player-status"),
+    audioPlayerTime: document.getElementById("audio-player-time"),
     audioPlayerTitle: document.getElementById("audio-player-title"),
     audioPlayPauseBtn: document.getElementById("audio-play-pause-btn"),
     audioRateBtn: document.getElementById("audio-rate-btn"),
     audioNextBtn: document.getElementById("audio-next-btn"),
     audioCloseBtn: document.getElementById("audio-close-btn"),
+    audioProgressTrack: document.getElementById("audio-progress-track"),
+    audioProgressFill: document.getElementById("audio-progress-fill"),
 
     bottomNav: document.getElementById("bottom-nav"),
     bottomNavItems: document.querySelectorAll(".bottom-nav-item"),
@@ -714,17 +748,46 @@
   }
 
   /* ========================================================================
-     ESTUDIO DE APARIENCIA (data-theme, data-mode, data-font, data-bg)
+     ESTUDIO DE APARIENCIA (data-theme, data-mode, data-font, data-bg + Tu foto)
      ======================================================================== */
 
+  function estimateDataUrlBytes(dataUrl) {
+    if (!dataUrl || typeof dataUrl !== "string") return 0;
+    const commaIdx = dataUrl.indexOf(",");
+    if (commaIdx === -1) return dataUrl.length;
+    const base64 = dataUrl.slice(commaIdx + 1);
+    const padding = base64.endsWith("==") ? 2 : base64.endsWith("=") ? 1 : 0;
+    return Math.max(0, Math.floor((base64.length * 3) / 4) - padding);
+  }
+
+  function applyCustomBgCssVar() {
+    const root = document.documentElement;
+    if (state.customBgDataUrl) {
+      root.style.setProperty("--custom-bg-image", `url("${state.customBgDataUrl}")`);
+    } else {
+      root.style.removeProperty("--custom-bg-image");
+    }
+  }
+
   function loadAppearance() {
+    const savedCustomBg = safeStorageGet(STORAGE_KEYS.CUSTOM_BG);
+    state.customBgDataUrl =
+      typeof savedCustomBg === "string" && savedCustomBg.startsWith("data:image/")
+        ? savedCustomBg
+        : "";
+    applyCustomBgCssVar();
+
     const saved = safeJsonParse(safeStorageGet(STORAGE_KEYS.APPEARANCE), null);
     if (saved && typeof saved === "object") {
+      let savedBg = VALID_BGS.has(saved.bg) ? saved.bg : "liso";
+      if (savedBg === "propia" && !state.customBgDataUrl) {
+        savedBg = "liso";
+      }
       state.appearance = {
         theme: VALID_THEMES.has(saved.theme) ? saved.theme : "botanico",
         mode: VALID_MODES.has(saved.mode) ? saved.mode : "light",
         font: VALID_FONTS.has(saved.font) ? saved.font : "moderna",
-        bg: VALID_BGS.has(saved.bg) ? saved.bg : "liso",
+        bg: savedBg,
       };
       applyAppearance({}, false);
       return;
@@ -758,8 +821,10 @@
       state.appearance.font = patch.font;
     }
     if (patch.bg && VALID_BGS.has(patch.bg)) {
-      state.appearance.bg = patch.bg;
+      state.appearance.bg = patch.bg === "propia" && !state.customBgDataUrl ? "liso" : patch.bg;
     }
+
+    applyCustomBgCssVar();
 
     const { theme, mode, font, bg } = state.appearance;
     const effectiveMode = NATIVE_DARK_THEMES.has(theme) ? "dark" : mode;
@@ -847,6 +912,125 @@
         btn.setAttribute("aria-pressed", String(active));
       });
     }
+
+    const hasCustomPhoto = Boolean(state.customBgDataUrl);
+    if (els.studioCustomBgSwatch) {
+      els.studioCustomBgSwatch.classList.toggle("has-custom-photo", hasCustomPhoto);
+    }
+    if (els.studioCustomBgBar) {
+      els.studioCustomBgBar.classList.toggle("hidden", !hasCustomPhoto);
+    }
+    if (els.studioCustomBgMeta && hasCustomPhoto) {
+      const kb = Math.max(1, Math.round(estimateDataUrlBytes(state.customBgDataUrl) / 1024));
+      els.studioCustomBgMeta.textContent = `Tu foto guardada localmente (~${kb} KB)`;
+    }
+  }
+
+  function compressCustomBackgroundImage(file) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith("image/")) {
+        reject(new Error("Selecciona una imagen válida (JPG, PNG o WebP)."));
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(file);
+      const img = new window.Image();
+
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        try {
+          const origW = img.naturalWidth || img.width;
+          const origH = img.naturalHeight || img.height;
+          if (!origW || !origH) {
+            reject(new Error("No se pudieron leer las dimensiones de la imagen."));
+            return;
+          }
+
+          const maxBytes = 350 * 1024;
+          const tryEncode = (maxSide) => {
+            const scale = Math.min(1, maxSide / Math.max(origW, origH));
+            const width = Math.max(1, Math.round(origW * scale));
+            const height = Math.max(1, Math.round(origH * scale));
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+              throw new Error("Tu navegador no pudo procesar la imagen.");
+            }
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(img, 0, 0, width, height);
+
+            const probeWebp = canvas.toDataURL("image/webp", 0.8);
+            const mime = probeWebp.startsWith("data:image/webp") ? "image/webp" : "image/jpeg";
+            const qualities = [0.82, 0.74, 0.65, 0.56, 0.46];
+
+            let bestUrl = "";
+            let bestBytes = Infinity;
+            for (const q of qualities) {
+              const candidate = canvas.toDataURL(mime, q);
+              const bytes = estimateDataUrlBytes(candidate);
+              bestUrl = candidate;
+              bestBytes = bytes;
+              if (bytes <= maxBytes) {
+                return { dataUrl: candidate, bytes };
+              }
+            }
+            return { dataUrl: bestUrl, bytes: bestBytes };
+          };
+
+          let result = tryEncode(1280);
+          if (result.bytes > maxBytes) {
+            result = tryEncode(960);
+          }
+          resolve({
+            dataUrl: result.dataUrl,
+            sizeKb: Math.max(1, Math.round(result.bytes / 1024)),
+          });
+        } catch (err) {
+          reject(err);
+        }
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error("No se pudo cargar la imagen seleccionada."));
+      };
+
+      img.src = objectUrl;
+    });
+  }
+
+  async function handleCustomBgFileSelected(file) {
+    if (!file) return;
+    try {
+      showToast("Optimizando tu foto...");
+      const { dataUrl, sizeKb } = await compressCustomBackgroundImage(file);
+      const saved = safeStorageSet(STORAGE_KEYS.CUSTOM_BG, dataUrl);
+      if (!saved) {
+        showToast("Espacio local insuficiente para guardar esta foto.");
+        return;
+      }
+      state.customBgDataUrl = dataUrl;
+      applyAppearance({ bg: "propia" }, true);
+      showToast(`Tu foto se guardó como fondo (~${sizeKb} KB) 🖼️`);
+    } catch (err) {
+      showToast(err && err.message ? err.message : "No se pudo procesar tu foto.");
+    }
+  }
+
+  function removeCustomBackground() {
+    safeStorageRemove(STORAGE_KEYS.CUSTOM_BG);
+    state.customBgDataUrl = "";
+    applyCustomBgCssVar();
+    if (state.appearance.bg === "propia") {
+      applyAppearance({ bg: "liso" }, true);
+    } else {
+      renderAppearanceStudioUI();
+    }
+    showToast("Foto propia eliminada");
   }
 
   /* ========================================================================
@@ -1549,6 +1733,7 @@
     const cardDate = options.cardDate || card.fecha || state.batchDate || "";
     const feedback = state.cardFeedback[cardId] || "";
     const isPlayingThis = state.audio.active && state.audio.cardId === cardId && state.audio.playing;
+    const hasAudio = Boolean(audioPlayer.getAudioUrl(card));
 
     const cropsPills =
       Array.isArray(card.cultivos_relacionados) && card.cultivos_relacionados.length > 0
@@ -1723,7 +1908,7 @@
           <div class="card-utility-row">
             <button
               type="button"
-              class="btn btn-utility ${isPlayingThis ? "active-audio" : ""}"
+              class="btn btn-utility ${isPlayingThis ? "active-audio" : !hasAudio ? "audio-unavailable" : ""}"
               data-action="listen-card"
             >
               ${isPlayingThis ? "⏸ Pausar audio" : "🔊 Escuchar"}
@@ -1883,164 +2068,278 @@
   }
 
   /* ========================================================================
-     MINI REPRODUCTOR DE AUDIO FLOTANTE (WEB SPEECH API)
+     MINI REPRODUCTOR DE AUDIO NEURONAL FLOTANTE (HTML5 Audio)
      ======================================================================== */
 
   const audioPlayer = (() => {
+    const audioEl = typeof window !== "undefined" && typeof window.Audio === "function"
+      ? new window.Audio()
+      : null;
+
+    if (audioEl) {
+      audioEl.preload = "auto";
+      audioEl.crossOrigin = "anonymous";
+    }
+
     function isSupported() {
-      return (
-        typeof window !== "undefined" &&
-        "speechSynthesis" in window &&
-        typeof window.SpeechSynthesisUtterance === "function"
-      );
+      return Boolean(audioEl);
     }
 
-    function pickSpanishVoice() {
-      if (!isSupported()) return null;
-      const voices = window.speechSynthesis.getVoices() || [];
-      return (
-        voices.find((v) => /^es[-_](PE|MX|ES|CO|AR|CL|419)/i.test(v.lang)) ||
-        voices.find((v) => /^es/i.test(v.lang)) ||
-        null
-      );
+    function formatTime(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+      const totalSec = Math.floor(seconds);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
     }
 
-    function buildSegments(card) {
-      const parts = [];
-      const title = String(card.titulo_es || card.titulo_original || "").trim();
-      if (title) parts.push(title);
+    function getAudioUrl(card) {
+      if (!card || typeof card !== "object") return "";
+      const raw = String(card.url_audio || "").trim();
+      if (!raw) return "";
+      if (!/^(https?:\/\/|\.\/)/i.test(raw)) return "";
+      if (state.audio.unavailableUrls.has(raw)) return "";
+      return raw;
+    }
 
-      const problem = String(card.problema_real || "").trim();
-      if (problem) parts.push(`Problema real. ${problem}`);
+    function syncProgressUI() {
+      const { currentTime, duration, ended } = state.audio;
+      const pct = ended
+        ? 100
+        : duration > 0
+        ? Math.min(100, Math.max(0, (currentTime / duration) * 100))
+        : 0;
 
-      const exp = String(card.jugada_experimental || "").trim();
-      if (exp) parts.push(`Jugada experimental. ${exp}`);
-
-      const dato = String(card.dato_duro || "").trim();
-      if (dato && dato.toLowerCase() !== "sin cifra en el abstract") {
-        parts.push(`El dato duro. ${dato}`);
-      } else {
-        parts.push("El dato duro. Sin cifra numérica reportada en el abstract.");
+      if (els.audioProgressFill) {
+        els.audioProgressFill.style.width = `${pct.toFixed(1)}%`;
       }
-
-      return parts;
+      if (els.audioProgressTrack) {
+        els.audioProgressTrack.setAttribute("aria-valuenow", String(Math.round(pct)));
+      }
+      if (els.audioPlayerTime) {
+        els.audioPlayerTime.textContent =
+          duration > 0 ? `${formatTime(currentTime)} / ${formatTime(duration)}` : formatTime(currentTime);
+      }
     }
 
     function syncUI() {
-      const { active, playing, paused, rateIndex, card, source } = state.audio;
+      const { active, loading, playing, paused, ended, rateIndex, card, source } = state.audio;
       els.audioPlayerBar.classList.toggle("hidden", !active);
       els.mainContent.classList.toggle("has-audio-bar", active);
       els.toast.classList.toggle("toast-above-audio", active);
 
-      if (!active || !card) return;
+      if (active && card) {
+        els.audioPlayerTitle.textContent = card.titulo_es || card.titulo_original || "Artículo";
+        els.audioPlayerStatus.textContent = loading
+          ? "Cargando audio…"
+          : paused
+          ? "En pausa"
+          : playing
+          ? "Escuchando"
+          : ended
+          ? "Finalizado"
+          : "Listo";
+        els.audioWaveIcon.textContent = loading ? "⏳" : paused ? "🔈" : playing ? "🔊" : "✅";
+        els.audioPlayPauseBtn.textContent = playing || loading ? "⏸" : "▶";
+        els.audioRateBtn.textContent = `${AUDIO_RATES[rateIndex]}x`;
 
-      els.audioPlayerTitle.textContent = card.titulo_es || card.titulo_original || "Artículo";
-      els.audioPlayerStatus.textContent = paused
-        ? "En pausa"
-        : playing
-        ? "Escuchando"
-        : "Finalizado";
-      els.audioWaveIcon.textContent = paused ? "🔈" : playing ? "🔊" : "✅";
-      els.audioPlayPauseBtn.textContent = playing ? "⏸" : "▶";
-      els.audioRateBtn.textContent = `${AUDIO_RATES[rateIndex]}x`;
-
-      const canNextHoy =
-        source === "hoy" &&
-        state.dailyPicks.length > 1 &&
-        state.currentPickIndex < state.dailyPicks.length - 1;
-      els.audioNextBtn.classList.toggle("hidden", !canNextHoy);
+        const canNextHoy =
+          source === "hoy" &&
+          state.dailyPicks.length > 1 &&
+          state.currentPickIndex < state.dailyPicks.length - 1;
+        els.audioNextBtn.classList.toggle("hidden", !canNextHoy);
+        syncProgressUI();
+      }
 
       // Refrescar botón Escuchar en la vista activa
       document.querySelectorAll('[data-action="listen-card"]').forEach((btn) => {
         const art = btn.closest(".paper-card");
-        const isCurrent = art && art.dataset.cardId === state.audio.cardId && state.audio.playing;
+        const isCurrent =
+          art &&
+          art.dataset.cardId === state.audio.cardId &&
+          (state.audio.playing || state.audio.loading);
         btn.classList.toggle("active-audio", Boolean(isCurrent));
         btn.textContent = isCurrent ? "⏸ Pausar audio" : "🔊 Escuchar";
       });
     }
 
-    function speakSegment(index) {
-      if (!isSupported() || !state.audio.active) return;
-      if (index >= state.audio.segments.length) {
-        state.audio.playing = false;
-        state.audio.paused = false;
-        state.audio.segmentIndex = 0;
-        syncUI();
-        return;
+    function handleUnavailableAudio(failedUrl) {
+      const failedCardId = state.audio.cardId;
+      if (failedUrl) {
+        state.audio.unavailableUrls.add(failedUrl);
       }
+      close();
+      showToast(AUDIO_UNAVAILABLE_MSG);
+      // Refrescar estilo visual de botones si la tarjeta actual perdió su audio (404)
+      if (failedCardId) {
+        document.querySelectorAll('[data-action="listen-card"]').forEach((btn) => {
+          const art = btn.closest(".paper-card");
+          if (art && art.dataset.cardId === failedCardId) {
+            btn.classList.add("audio-unavailable");
+          }
+        });
+      }
+    }
 
-      state.audio.segmentIndex = index;
-      const utterance = new window.SpeechSynthesisUtterance(state.audio.segments[index]);
-      utterance.lang = "es-ES";
-      utterance.rate = AUDIO_RATES[state.audio.rateIndex];
-      const voice = pickSpanishVoice();
-      if (voice) utterance.voice = voice;
+    if (audioEl) {
+      audioEl.addEventListener("loadedmetadata", () => {
+        if (!state.audio.active) return;
+        state.audio.duration = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+        syncProgressUI();
+      });
 
-      utterance.onend = () => {
-        if (!state.audio.active || !state.audio.playing || state.audio.paused) return;
-        speakSegment(index + 1);
-      };
+      audioEl.addEventListener("waiting", () => {
+        if (!state.audio.active || state.audio.paused) return;
+        state.audio.loading = true;
+        syncUI();
+      });
 
-      utterance.onerror = (ev) => {
-        if (ev && (ev.error === "canceled" || ev.error === "interrupted")) return;
+      audioEl.addEventListener("playing", () => {
+        if (!state.audio.active) return;
+        state.audio.loading = false;
+        state.audio.playing = true;
+        state.audio.paused = false;
+        state.audio.ended = false;
+        if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+          state.audio.duration = audioEl.duration;
+        }
+        syncUI();
+      });
+
+      audioEl.addEventListener("pause", () => {
+        if (!state.audio.active || state.audio.ended) return;
+        state.audio.loading = false;
+        state.audio.playing = false;
+        state.audio.paused = true;
+        syncUI();
+      });
+
+      audioEl.addEventListener("timeupdate", () => {
+        if (!state.audio.active) return;
+        state.audio.currentTime = audioEl.currentTime || 0;
+        if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+          state.audio.duration = audioEl.duration;
+        }
+        syncProgressUI();
+      });
+
+      audioEl.addEventListener("ended", () => {
+        if (!state.audio.active) return;
+        state.audio.loading = false;
         state.audio.playing = false;
         state.audio.paused = false;
+        state.audio.ended = true;
+        state.audio.currentTime = state.audio.duration || audioEl.currentTime || 0;
         syncUI();
-      };
+      });
 
-      window.speechSynthesis.speak(utterance);
+      audioEl.addEventListener("error", () => {
+        if (!state.audio.active || !state.audio.url) return;
+        const failedUrl = state.audio.url;
+        handleUnavailableAudio(failedUrl);
+      });
     }
 
     function playCard(card, source = "other") {
       if (!card) return;
       if (!isSupported()) {
-        showToast("Tu navegador no soporta lectura en voz alta.");
+        showToast("Tu navegador no soporta reproducción de audio.");
+        return;
+      }
+
+      const audioUrl = getAudioUrl(card);
+      if (!audioUrl) {
+        showToast(AUDIO_UNAVAILABLE_MSG);
         return;
       }
 
       const id = getCardId(card);
-      if (state.audio.active && state.audio.cardId === id) {
+      if (state.audio.active && state.audio.cardId === id && state.audio.url === audioUrl) {
         togglePlayPause();
         return;
       }
 
-      window.speechSynthesis.cancel();
+      audioEl.pause();
       state.audio.active = true;
-      state.audio.playing = true;
+      state.audio.loading = true;
+      state.audio.playing = false;
       state.audio.paused = false;
+      state.audio.ended = false;
+      state.audio.currentTime = 0;
+      state.audio.duration = 0;
       state.audio.card = card;
       state.audio.cardId = id;
+      state.audio.url = audioUrl;
       state.audio.source = source;
-      state.audio.segments = buildSegments(card);
-      state.audio.segmentIndex = 0;
 
+      audioEl.src = audioUrl;
+      audioEl.playbackRate = AUDIO_RATES[state.audio.rateIndex];
       syncUI();
-      speakSegment(0);
+
+      const playPromise = audioEl.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch((err) => {
+          if (!state.audio.active || state.audio.url !== audioUrl) return;
+          if (err && err.name === "AbortError") return;
+          if (err && err.name === "NotAllowedError") {
+            state.audio.loading = false;
+            state.audio.playing = false;
+            state.audio.paused = true;
+            syncUI();
+            showToast("Toca ▶ para iniciar el audio.");
+            return;
+          }
+          handleUnavailableAudio(audioUrl);
+        });
+      }
     }
 
     function togglePlayPause() {
       if (!isSupported() || !state.audio.active) return;
 
-      if (state.audio.playing) {
+      if (state.audio.playing || state.audio.loading) {
+        audioEl.pause();
+        state.audio.loading = false;
         state.audio.playing = false;
         state.audio.paused = true;
-        window.speechSynthesis.cancel();
         syncUI();
       } else {
-        state.audio.playing = true;
+        if (state.audio.ended) {
+          audioEl.currentTime = 0;
+          state.audio.currentTime = 0;
+          state.audio.ended = false;
+        }
         state.audio.paused = false;
+        audioEl.playbackRate = AUDIO_RATES[state.audio.rateIndex];
+        const playPromise = audioEl.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch((err) => {
+            if (!state.audio.active) return;
+            if (err && err.name === "AbortError") return;
+            handleUnavailableAudio(state.audio.url);
+          });
+        }
         syncUI();
-        speakSegment(state.audio.segmentIndex || 0);
       }
     }
 
     function cycleRate() {
       state.audio.rateIndex = (state.audio.rateIndex + 1) % AUDIO_RATES.length;
-      if (state.audio.active && state.audio.playing && isSupported()) {
-        window.speechSynthesis.cancel();
-        speakSegment(state.audio.segmentIndex || 0);
+      if (audioEl) {
+        audioEl.playbackRate = AUDIO_RATES[state.audio.rateIndex];
       }
       syncUI();
+    }
+
+    function seekToRatio(ratio) {
+      if (!audioEl || !state.audio.active) return;
+      const dur = Number.isFinite(audioEl.duration) ? audioEl.duration : state.audio.duration;
+      if (!dur || dur <= 0) return;
+      const clamped = Math.min(1, Math.max(0, ratio));
+      audioEl.currentTime = clamped * dur;
+      state.audio.currentTime = audioEl.currentTime;
+      state.audio.ended = false;
+      syncProgressUI();
     }
 
     function playNextHoy() {
@@ -2059,24 +2358,31 @@
     }
 
     function close() {
-      if (isSupported()) {
-        window.speechSynthesis.cancel();
+      if (audioEl) {
+        audioEl.pause();
+        audioEl.removeAttribute("src");
+        audioEl.load();
       }
       state.audio.active = false;
+      state.audio.loading = false;
       state.audio.playing = false;
       state.audio.paused = false;
+      state.audio.ended = false;
+      state.audio.currentTime = 0;
+      state.audio.duration = 0;
       state.audio.card = null;
       state.audio.cardId = "";
-      state.audio.segments = [];
-      state.audio.segmentIndex = 0;
+      state.audio.url = "";
       syncUI();
     }
 
     return {
       isSupported,
+      getAudioUrl,
       playCard,
       togglePlayPause,
       cycleRate,
+      seekToRatio,
       playNextHoy,
       close,
       syncUI,
@@ -4187,8 +4493,34 @@
 
     els.studioBgGrid.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-set-bg]");
-      if (btn) applyAppearance({ bg: btn.dataset.setBg }, true);
+      if (!btn) return;
+      const targetBg = btn.dataset.setBg;
+      if (targetBg === "propia") {
+        if (state.customBgDataUrl) {
+          applyAppearance({ bg: "propia" }, true);
+        } else if (els.studioCustomBgInput) {
+          els.studioCustomBgInput.click();
+        }
+        return;
+      }
+      applyAppearance({ bg: targetBg }, true);
     });
+
+    if (els.studioCustomBgInput) {
+      els.studioCustomBgInput.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          handleCustomBgFileSelected(file);
+          e.target.value = "";
+        }
+      });
+    }
+    if (els.studioCustomBgChangeBtn && els.studioCustomBgInput) {
+      els.studioCustomBgChangeBtn.addEventListener("click", () => els.studioCustomBgInput.click());
+    }
+    if (els.studioCustomBgRemoveBtn) {
+      els.studioCustomBgRemoveBtn.addEventListener("click", removeCustomBackground);
+    }
 
     // Reintentar / recargar lote
     els.retryLoadBtn.addEventListener("click", loadTodayBatch);
@@ -4458,11 +4790,30 @@
     // Ajustes -> cambiar preferencias
     els.editPrefsBtn.addEventListener("click", () => openOnboarding(true));
 
-    // Mini reproductor de audio
+    // Mini reproductor de audio neuronal
     els.audioPlayPauseBtn.addEventListener("click", audioPlayer.togglePlayPause);
     els.audioRateBtn.addEventListener("click", audioPlayer.cycleRate);
     els.audioNextBtn.addEventListener("click", audioPlayer.playNextHoy);
     els.audioCloseBtn.addEventListener("click", audioPlayer.close);
+    if (els.audioProgressTrack) {
+      els.audioProgressTrack.addEventListener("click", (e) => {
+        const rect = els.audioProgressTrack.getBoundingClientRect();
+        if (rect.width > 0) {
+          audioPlayer.seekToRatio((e.clientX - rect.left) / rect.width);
+        }
+      });
+      els.audioProgressTrack.addEventListener("keydown", (e) => {
+        if (!state.audio.duration) return;
+        const currentRatio = state.audio.currentTime / state.audio.duration;
+        if (e.key === "ArrowRight") {
+          e.preventDefault();
+          audioPlayer.seekToRatio(currentRatio + 0.1);
+        } else if (e.key === "ArrowLeft") {
+          e.preventDefault();
+          audioPlayer.seekToRatio(currentRatio - 0.1);
+        }
+      });
+    }
 
     // Modal Guardar en Embudo
     els.ideaStagePills.addEventListener("click", (e) => {
@@ -4569,9 +4920,7 @@
     });
 
     window.addEventListener("beforeunload", () => {
-      if (audioPlayer.isSupported()) {
-        window.speechSynthesis.cancel();
-      }
+      audioPlayer.close();
     });
 
     attachSwipeHandlers();

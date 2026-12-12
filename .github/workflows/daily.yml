@@ -1,11 +1,7 @@
 name: Generar lote diario (Agrexandria)
 
 on:
-  schedule:
-    # 09:17 UTC = 04:17 AM hora de Lima (PET, UTC-5), fuera de la cola de horas en punto
-    - cron: "17 9 * * *"
   workflow_dispatch:
-
 permissions:
   contents: write
 

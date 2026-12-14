@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Agrexandria · Biblioteca abierta de agronomía (PWA estática v3 en JS puro)
+   Agrexandria · Biblioteca abierta de agronomía (PWA estática v4 en JS puro)
    ========================================================================== */
 
 (() => {
@@ -9,17 +9,26 @@
   const INDEX_URL = "./data/indice.json";
   const ARCHIVE_BASE_URL = "./data/archivo/";
 
+  // API pública de OpenAlex (polite pool sin API key)
+  const OPENALEX_API_BASE = "https://api.openalex.org/works";
+  const OPENALEX_MAILTO = "agrexandria@users.noreply.github.com";
+  const OPENALEX_MIN_YEAR = 2000;
+  const OPENALEX_MAX_YEAR = 2026;
+  const OPENALEX_DEFAULT_FROM = 2022;
+  const OPENALEX_DEFAULT_TO = 2026;
+
   // Constantes públicas para Web Push nativo (VAPID) y almacén de suscripciones en Supabase
   const SUPABASE_URL = "https://hcclqrdksuotilqephkn.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5sE92J5ZATXBuOIuI-7-mA_Xgd2jqwS";
   const VAPID_PUBLIC_KEY =
     "BE480afbdhIdSjJP4YOqARNSdvBDlCQPDZ6IbByC_rj7Q2MGNWZnv5gTdxjbwiocdqkkJWlXscWmP-EhF4c-mfE";
 
-  // Claves de almacenamiento local (100% compatibles hacia atrás con v1 y v2)
+  // Claves de almacenamiento local (100% compatibles hacia atrás con v1, v2 y v3)
   const STORAGE_KEYS = {
     PREFS_V2: "agrexandria_prefs_v2",
     PREFS_V1: "paperDelDia_prefs_v1",
     IDEAS: "paperDelDia_ideas_v1",
+    IDEAS_NOTES: "agrexandria_embudo_notes_v4",
     THEME: "paperDelDia_theme_v1",
     PUSH_BANNER_DISMISSED: "agrexandria_push_banner_dismissed_v1",
     APPEARANCE: "agrexandria_appearance_v3",
@@ -175,11 +184,19 @@
 
   const TRIAL_ENVIRONMENTS = [
     { value: "campo", label: "Campo", emoji: "🌾", badgeClass: "badge-env-campo", chipClass: "filter-chip-campo" },
-    { value: "invernadero", label: "Invernadero", emoji: "🏡", badgeClass: "badge-env", chipClass: "" },
-    { value: "maceta", label: "Maceta", emoji: "🪴", badgeClass: "badge-env", chipClass: "" },
-    { value: "laboratorio", label: "Laboratorio", emoji: "🧪", badgeClass: "badge-env", chipClass: "" },
-    { value: "simulacion", label: "Simulación", emoji: "💻", badgeClass: "badge-env", chipClass: "" },
-    { value: "revision/mixto", label: "Revisión / Mixto", emoji: "🔀", badgeClass: "badge-env", chipClass: "" },
+    { value: "invernadero", label: "Invernadero", emoji: "🏡", badgeClass: "badge-env-invernadero", chipClass: "" },
+    { value: "maceta", label: "Maceta", emoji: "🪴", badgeClass: "badge-env-invernadero", chipClass: "" },
+    { value: "laboratorio", label: "Laboratorio", emoji: "🧪", badgeClass: "badge-env-lab", chipClass: "" },
+    { value: "simulacion", label: "Simulación", emoji: "💻", badgeClass: "badge-env-model", chipClass: "" },
+    { value: "revision/mixto", label: "Revisión / Mixto", emoji: "🔀", badgeClass: "badge-env-model", chipClass: "" },
+  ];
+
+  // Entornos controlados Agrexandria v4.0
+  const ENTORNO_V4_LIST = [
+    { value: "Campo abierto", emoji: "🌾", badgeClass: "badge-env-campo" },
+    { value: "Invernadero / Protegido", emoji: "🏡", badgeClass: "badge-env-invernadero" },
+    { value: "Laboratorio / Cámara", emoji: "🧪", badgeClass: "badge-env-lab" },
+    { value: "Modelamiento / Revisión", emoji: "💻", badgeClass: "badge-env-model" },
   ];
 
   const FUNNEL_STAGES = [
@@ -228,6 +245,7 @@
   const CROP_MAP = new Map(CROP_GROUPS.map((item) => [item.tag, item]));
   const STUDY_TYPE_MAP = new Map(STUDY_TYPES.map((item) => [item.value, item]));
   const ENV_MAP = new Map(TRIAL_ENVIRONMENTS.map((item) => [item.value, item]));
+  const ENTORNO_V4_MAP = new Map(ENTORNO_V4_LIST.map((item) => [item.value, item]));
   const STAGE_MAP = new Map(FUNNEL_STAGES.map((item) => [item.key, item]));
 
   const DEFAULT_AREA_STYLE = {
@@ -294,14 +312,16 @@
     batchDate: "",
     allCards: [],
     dailyPicks: [], // [{ card, isSurprise, score }]
+    todayAreaFilter: "todas", // "todas" | nombre exacto de área
     currentPickIndex: 0,
     activeView: "hoy", // "hoy" | "explorar" | "embudo" | "ajustes"
-    prefs: null, // { areas: string[3], crops: string[0..3] }
+    prefs: null, // { areas: string[1..15], crops: string[0..3] }
     needsAreaMigration: false,
     migratedCrops: [],
     migratedAreas: [],
     // Embudo / Banco de ideas
     ideas: [],
+    ideaNotes: {}, // { [cardId]: string }
     funnelStage: "guardado", // "guardado" | "favorito" | "finalista"
     ideasSearch: "",
     compareIds: [],
@@ -314,12 +334,13 @@
       areaReads: {},
       readIds: {},
     },
-    // Pestaña Explorar unificada (Hoy vs Histórico)
-    exploreScope: "hoy", // "hoy" | "historico"
+    // Pestaña Explorar unificada (Lote de hoy | Histórico | OpenAlex en vivo)
+    exploreScope: "hoy", // "hoy" | "historico" | "openalex"
     historyIndex: null, // { actualizado, total_articulos, fechas_disponibles, articulos }
     historyLoading: false,
     historyError: "",
     exploreArea: "todas",
+    exploreCrop: "todos",
     exploreEnv: "todos",
     exploreStudyType: "todos",
     exploreLatamOnly: false,
@@ -331,6 +352,19 @@
     exploreSelectedCard: null,
     exploreSelectedDate: "",
     exploreScrollY: 0,
+    // Buscador en vivo hacia OpenAlex
+    openalex: {
+      query: "",
+      yearFrom: OPENALEX_DEFAULT_FROM,
+      yearTo: OPENALEX_DEFAULT_TO,
+      oaOnly: true,
+      loading: false,
+      error: "",
+      searched: false,
+      totalCount: 0,
+      results: [],
+      abortController: null,
+    },
     // Onboarding
     onboardingEditing: false,
     onboardingStep: 1,
@@ -389,6 +423,8 @@
     onboardingStep1: document.getElementById("onboarding-step-1"),
     onboardingStep2: document.getElementById("onboarding-step-2"),
     areasCounter: document.getElementById("areas-counter"),
+    onboardingSelectAllBtn: document.getElementById("onboarding-select-all-btn"),
+    onboardingSelectTop3Btn: document.getElementById("onboarding-select-top3-btn"),
     areasChoiceGrid: document.getElementById("areas-choice-grid"),
     cropsCounter: document.getElementById("crops-counter"),
     cropsChoiceGrid: document.getElementById("crops-choice-grid"),
@@ -403,6 +439,8 @@
     pushBannerDesc: document.getElementById("push-banner-desc"),
     pushBannerEnableBtn: document.getElementById("push-banner-enable-btn"),
     pushBannerDismissBtn: document.getElementById("push-banner-dismiss-btn"),
+    hoyAreaChipsWrap: document.getElementById("hoy-area-chips-wrap"),
+    hoyAreaChips: document.getElementById("hoy-area-chips"),
     dailyLabel: document.getElementById("daily-label"),
     dailyTabs: document.getElementById("daily-tabs"),
     cardStage: document.getElementById("card-stage"),
@@ -418,11 +456,21 @@
     exploreScopeSwitch: document.getElementById("explore-scope-switch"),
     exploreScopeHoyBtn: document.getElementById("explore-scope-hoy-btn"),
     exploreScopeHistBtn: document.getElementById("explore-scope-hist-btn"),
+    exploreScopeOpenAlexBtn: document.getElementById("explore-scope-openalex-btn"),
+    exploreLocalFiltersPanel: document.getElementById("explore-local-filters-panel"),
+    exploreOpenAlexPanel: document.getElementById("explore-openalex-panel"),
+    openalexQueryInput: document.getElementById("openalex-query-input"),
+    openalexQueryClearBtn: document.getElementById("openalex-query-clear-btn"),
+    openalexYearFrom: document.getElementById("openalex-year-from"),
+    openalexYearTo: document.getElementById("openalex-year-to"),
+    openalexOaToggle: document.getElementById("openalex-oa-toggle"),
+    openalexSearchBtn: document.getElementById("openalex-search-btn"),
     exploreSearchInput: document.getElementById("explore-search-input"),
     exploreSearchClearBtn: document.getElementById("explore-search-clear-btn"),
     exploreAreaSelect: document.getElementById("explore-area-select"),
+    exploreCropSelect: document.getElementById("explore-crop-select"),
+    exploreEnvSelect: document.getElementById("explore-env-select"),
     exploreQuickFilters: document.getElementById("explore-quick-filters"),
-    exploreEnvFilters: document.getElementById("explore-env-filters"),
     exploreActiveTagBar: document.getElementById("explore-active-tag-bar"),
     exploreActiveTagText: document.getElementById("explore-active-tag-text"),
     exploreClearTagBtn: document.getElementById("explore-clear-tag-btn"),
@@ -449,10 +497,10 @@
     compareClearBtn: document.getElementById("compare-clear-btn"),
     compareOpenBtn: document.getElementById("compare-open-btn"),
     ideasSearchInput: document.getElementById("ideas-search-input"),
+    funnelExportScopeLabel: document.getElementById("funnel-export-scope-label"),
     exportBibBtn: document.getElementById("export-bib-btn"),
-    exportRisBtn: document.getElementById("export-ris-btn"),
-    copyIdeasBtn: document.getElementById("copy-ideas-btn"),
-    exportIdeasBtn: document.getElementById("export-ideas-btn"),
+    exportCsvBtn: document.getElementById("export-csv-btn"),
+    copyNotebookLmBtn: document.getElementById("copy-notebooklm-btn"),
     exportBackupBtn: document.getElementById("export-backup-btn"),
     importBackupBtn: document.getElementById("import-backup-btn"),
     importBackupInput: document.getElementById("import-backup-input"),
@@ -473,7 +521,11 @@
     studioCustomBgMeta: document.getElementById("studio-custom-bg-meta"),
     studioCustomBgChangeBtn: document.getElementById("studio-custom-bg-change-btn"),
     studioCustomBgRemoveBtn: document.getElementById("studio-custom-bg-remove-btn"),
+    settingsAreasCountBadge: document.getElementById("settings-areas-count-badge"),
+    settingsAreasLabel: document.getElementById("settings-areas-label"),
     settingsAreasPills: document.getElementById("settings-areas-pills"),
+    settingsSelectAllBtn: document.getElementById("settings-select-all-btn"),
+    settingsSelectTop3Btn: document.getElementById("settings-select-top3-btn"),
     settingsCropsPills: document.getElementById("settings-crops-pills"),
     editPrefsBtn: document.getElementById("edit-prefs-btn"),
     pushStatusBadge: document.getElementById("push-status-badge"),
@@ -526,6 +578,14 @@
     paperDetailModalTitle: document.getElementById("paper-detail-modal-title"),
     closePaperDetailModalBtn: document.getElementById("close-paper-detail-modal-btn"),
     paperDetailModalStage: document.getElementById("paper-detail-modal-stage"),
+
+    figureZoomModal: document.getElementById("figure-zoom-modal"),
+    figureZoomTitle: document.getElementById("figure-zoom-title"),
+    figureZoomImg: document.getElementById("figure-zoom-img"),
+    figureZoomCaption: document.getElementById("figure-zoom-caption"),
+    figureZoomLink: document.getElementById("figure-zoom-link"),
+    closeFigureZoomBtn: document.getElementById("close-figure-zoom-btn"),
+    figureZoomDoneBtn: document.getElementById("figure-zoom-done-btn"),
 
     toast: document.getElementById("toast"),
   };
@@ -604,19 +664,156 @@
     return clean.startsWith("cc-by");
   }
 
+  function getCardCultivoBadge(card) {
+    if (!card || typeof card.cultivo !== "string") return "";
+    const clean = card.cultivo.replace(/\s+/g, " ").trim();
+    if (!clean) return "";
+    const norm = normalizeSearchText(clean);
+    if (!norm || norm === "no especificado" || norm === "n/a") return "";
+    return clean;
+  }
+
+  function capitalizeCropLabel(raw) {
+    const clean = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "";
+    return clean.charAt(0).toUpperCase() + clean.slice(1);
+  }
+
+  function getCardFilterCultivo(card) {
+    const explicit = getCardCultivoBadge(card);
+    if (explicit) return explicit;
+    if (!card || !Array.isArray(card.cultivos_relacionados)) return "";
+    for (const raw of card.cultivos_relacionados) {
+      const token = String(raw || "").replace(/\s+/g, " ").trim();
+      const norm = normalizeSearchText(token);
+      if (!norm || norm === "general" || norm === "no especificado" || CROP_MAP.has(norm)) {
+        continue;
+      }
+      return capitalizeCropLabel(token);
+    }
+    return "";
+  }
+
+  function cardMatchesCropFilter(card, selectedCrop) {
+    const target = normalizeSearchText(selectedCrop);
+    if (!target || target === "todos") return true;
+    const explicit = normalizeSearchText(getCardCultivoBadge(card));
+    if (explicit && explicit === target) return true;
+    const derived = normalizeSearchText(getCardFilterCultivo(card));
+    if (derived && derived === target) return true;
+    if (Array.isArray(card?.cultivos_relacionados)) {
+      return card.cultivos_relacionados.some((c) => normalizeSearchText(c) === target);
+    }
+    return false;
+  }
+
+  function normalizeEntornoV4(value) {
+    const clean = String(value || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "";
+    if (ENTORNO_V4_MAP.has(clean)) return clean;
+    const norm = normalizeSearchText(clean);
+    if (!norm || norm === "no especificado" || norm === "n/a") return "";
+    if (norm.includes("invernader") || norm.includes("proteg") || norm.includes("macet")) {
+      return "Invernadero / Protegido";
+    }
+    if (norm.includes("laborat") || norm.includes("camara") || norm.includes("in vitro")) {
+      return "Laboratorio / Cámara";
+    }
+    if (norm.includes("model") || norm.includes("revis") || norm.includes("simul") || norm.includes("mixt")) {
+      return "Modelamiento / Revisión";
+    }
+    if (norm.includes("campo") || norm.includes("abierto")) {
+      return "Campo abierto";
+    }
+    return "";
+  }
+
+  function getCardEntornoV4(card, allowLegacyFallback = true) {
+    if (!card) return "";
+    if (typeof card.entorno === "string" && card.entorno.trim()) {
+      return normalizeEntornoV4(card.entorno);
+    }
+    if (!allowLegacyFallback) return "";
+    const legacy = normalizeTrialEnv(card.entorno_ensayo);
+    if (legacy === "campo") return "Campo abierto";
+    if (legacy === "invernadero" || legacy === "maceta") return "Invernadero / Protegido";
+    if (legacy === "laboratorio") return "Laboratorio / Cámara";
+    if (legacy === "simulacion" || legacy === "revision/mixto") return "Modelamiento / Revisión";
+    return "";
+  }
+
   function getCardMicrotemas(card) {
-    if (!card || !Array.isArray(card.microtemas)) return [];
+    if (!card) return [];
+    const source =
+      Array.isArray(card.microetiquetas) && card.microetiquetas.length > 0
+        ? card.microetiquetas
+        : Array.isArray(card.microtemas)
+        ? card.microtemas
+        : [];
     const seen = new Set();
     const list = [];
-    for (const raw of card.microtemas) {
-      const clean = String(raw || "").replace(/\s+/g, " ").trim().toLowerCase();
-      if (clean && !seen.has(clean)) {
+    for (const raw of source) {
+      const clean = String(raw || "").replace(/\s+/g, " ").trim().toLowerCase().replace(/^#+/, "");
+      if (clean && clean !== "no aplica" && !seen.has(clean)) {
         seen.add(clean);
         list.push(clean);
       }
-      if (list.length >= 3) break;
+      if (list.length >= 4) break;
     }
     return list;
+  }
+
+  function getValidDatosGrafico(card) {
+    const raw = card && card.datos_grafico;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const titulo = String(raw.titulo || "").replace(/\s+/g, " ").trim();
+    const unidad = String(raw.unidad || "").replace(/\s+/g, " ").trim();
+    if (!titulo || !Array.isArray(raw.barras)) return null;
+
+    const barras = [];
+    for (const item of raw.barras) {
+      if (!item || typeof item !== "object") continue;
+      const etiqueta = String(item.etiqueta || "").replace(/\s+/g, " ").trim();
+      const num = Number(item.valor);
+      if (!etiqueta || !Number.isFinite(num)) continue;
+      barras.push({ etiqueta, valor: num });
+      if (barras.length >= 5) break;
+    }
+    if (barras.length < 2) return null;
+    return { titulo, unidad, barras };
+  }
+
+  function getValidMaterialVisual(card) {
+    const raw = card && card.material_visual;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    const pmcid = String(raw.pmcid || "").trim();
+    const fuenteUrl = sanitizeUrl(raw.fuente_url);
+    const tablas = Array.isArray(raw.tablas)
+      ? raw.tablas.filter(
+          (t) =>
+            t &&
+            typeof t === "object" &&
+            Array.isArray(t.rows) &&
+            t.rows.length > 0
+        )
+      : [];
+    const figuras = Array.isArray(raw.figuras)
+      ? raw.figuras.filter(
+          (f) =>
+            f &&
+            typeof f === "object" &&
+            (String(f.label || "").trim() ||
+              String(f.caption || "").trim() ||
+              sanitizeUrl(f.imagen_url) ||
+              sanitizeUrl(f.pagina_url))
+        )
+      : [];
+    if (tablas.length === 0 && figuras.length === 0) return null;
+    return { pmcid, fuente_url: fuenteUrl, tablas, figuras };
+  }
+
+  function cardHasVisuals(card) {
+    return Boolean(getValidDatosGrafico(card) || getValidMaterialVisual(card));
   }
 
   function getCardId(card) {
@@ -1037,6 +1234,26 @@
      PREFERENCIAS, EMBUDO (MIGRACIÓN v1/v2), PESOS Y RADAR EN LOCALSTORAGE
      ======================================================================== */
 
+  function getTopThreeAreas(currentList = []) {
+    const picked = [];
+    const seen = new Set();
+    const sources = [
+      Array.isArray(currentList) ? currentList : [],
+      state.prefs && Array.isArray(state.prefs.areas) ? state.prefs.areas : [],
+      AREAS_CATALOG.map((a) => a.name),
+    ];
+    for (const src of sources) {
+      for (const areaName of src) {
+        if (AREA_MAP.has(areaName) && !seen.has(areaName)) {
+          seen.add(areaName);
+          picked.push(areaName);
+          if (picked.length === 3) return picked;
+        }
+      }
+    }
+    return picked;
+  }
+
   function loadPreferencesWithMigration() {
     const parsedV2 = safeJsonParse(safeStorageGet(STORAGE_KEYS.PREFS_V2), null);
     if (parsedV2 && Array.isArray(parsedV2.areas)) {
@@ -1044,7 +1261,7 @@
       const validCrops = Array.isArray(parsedV2.crops)
         ? Array.from(new Set(parsedV2.crops.filter((c) => CROP_MAP.has(c)))).slice(0, 3)
         : [];
-      if (validAreas.length === 3) {
+      if (validAreas.length >= 1) {
         return {
           prefs: { areas: validAreas, crops: validCrops },
           needsMigration: false,
@@ -1056,12 +1273,12 @@
 
     const parsedV1 = safeJsonParse(safeStorageGet(STORAGE_KEYS.PREFS_V1), null);
     if (parsedV1 && Array.isArray(parsedV1.areas) && parsedV1.areas.length > 0) {
-      const validAreas = Array.from(new Set(parsedV1.areas.filter((a) => AREA_MAP.has(a)))).slice(0, 3);
+      const validAreas = Array.from(new Set(parsedV1.areas.filter((a) => AREA_MAP.has(a))));
       const validCrops = Array.isArray(parsedV1.crops)
         ? Array.from(new Set(parsedV1.crops.filter((c) => CROP_MAP.has(c)))).slice(0, 3)
         : [];
 
-      if (validAreas.length === 3) {
+      if (validAreas.length >= 1) {
         const migrated = { areas: validAreas, crops: validCrops };
         safeStorageSet(STORAGE_KEYS.PREFS_V2, JSON.stringify(migrated));
         return {
@@ -1089,10 +1306,22 @@
   }
 
   function savePreferences(prefs) {
+    const validAreas = Array.from(
+      new Set((Array.isArray(prefs.areas) ? prefs.areas : []).filter((a) => AREA_MAP.has(a)))
+    );
+    if (validAreas.length < 1) return;
+    const validCrops = Array.from(
+      new Set((Array.isArray(prefs.crops) ? prefs.crops : []).filter((c) => CROP_MAP.has(c)))
+    ).slice(0, 3);
+
     state.prefs = {
-      areas: prefs.areas.slice(0, 3),
-      crops: prefs.crops.slice(0, 3),
+      areas: validAreas,
+      crops: validCrops,
     };
+    if (state.todayAreaFilter !== "todas" && !validAreas.includes(state.todayAreaFilter)) {
+      state.todayAreaFilter = "todas";
+      state.currentPickIndex = 0;
+    }
     state.needsAreaMigration = false;
     state.migratedAreas = [];
     state.migratedCrops = [];
@@ -1117,7 +1346,40 @@
     };
   }
 
+  function loadIdeaNotes() {
+    const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.IDEAS_NOTES), {});
+    state.ideaNotes =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  }
+
+  function persistIdeaNotesMap() {
+    safeStorageSet(STORAGE_KEYS.IDEAS_NOTES, JSON.stringify(state.ideaNotes));
+  }
+
+  function getIdeaNote(item) {
+    if (!item) return "";
+    const id = item.id || getCardId(item);
+    if (id && Object.prototype.hasOwnProperty.call(state.ideaNotes, id)) {
+      return String(state.ideaNotes[id] ?? "");
+    }
+    return String(item.nota || "");
+  }
+
+  function persistIdeaNote(ideaId, noteText) {
+    if (!ideaId) return;
+    const cleanText = String(noteText ?? "");
+    state.ideaNotes[ideaId] = cleanText;
+    persistIdeaNotesMap();
+
+    const item = state.ideas.find((i) => i.id === ideaId);
+    if (item && item.nota !== cleanText) {
+      item.nota = cleanText;
+      persistIdeas();
+    }
+  }
+
   function loadIdeas() {
+    loadIdeaNotes();
     const parsed = safeJsonParse(safeStorageGet(STORAGE_KEYS.IDEAS), []);
     let needsPersist = false;
     const list = Array.isArray(parsed)
@@ -1126,7 +1388,15 @@
             if (item && !VALID_STAGES.has(item.etapa)) {
               needsPersist = true;
             }
-            return normalizeIdeaRecord(item);
+            const normalized = normalizeIdeaRecord(item);
+            if (normalized && normalized.id) {
+              if (Object.prototype.hasOwnProperty.call(state.ideaNotes, normalized.id)) {
+                normalized.nota = String(state.ideaNotes[normalized.id] ?? "");
+              } else if (normalized.nota) {
+                state.ideaNotes[normalized.id] = normalized.nota;
+              }
+            }
+            return normalized;
           })
           .filter((item) => item && item.id)
       : [];
@@ -1514,9 +1784,12 @@
 
   function renderOnboardingChoices() {
     const areasCount = state.draftAreas.length;
-    els.areasCounter.textContent = `${areasCount} de 3 seleccionadas${areasCount === 3 ? " ✓" : ""}`;
-    els.areasCounter.classList.toggle("complete", areasCount === 3);
-    els.onboardingNextBtn.disabled = areasCount !== 3;
+    const totalAreas = AREAS_CATALOG.length;
+    els.areasCounter.textContent = `${areasCount} de ${totalAreas} áreas seleccionadas${
+      areasCount >= 1 ? " ✓" : ""
+    }`;
+    els.areasCounter.classList.toggle("complete", areasCount >= 1);
+    els.onboardingNextBtn.disabled = areasCount < 1;
 
     els.areasChoiceGrid.innerHTML = AREAS_CATALOG.map((area) => {
       const selected = state.draftAreas.includes(area.name);
@@ -1542,7 +1815,7 @@
     els.cropsCounter.textContent = `${cropsCount} de 3 seleccionados`;
     els.cropsCounter.classList.toggle("complete", cropsCount > 0);
     els.onboardingFinishBtn.textContent =
-      cropsCount === 0 ? "Omitir y ver mis 3 papers" : "Guardar y ver mis 3 papers";
+      cropsCount === 0 ? "Omitir y ver mis lecturas" : "Guardar y ver mis lecturas";
 
     els.cropsChoiceGrid.innerHTML = CROP_GROUPS.map((crop) => {
       const selected = state.draftCrops.includes(crop.tag);
@@ -1571,11 +1844,7 @@
     const idx = state.draftAreas.indexOf(areaName);
     if (idx >= 0) {
       state.draftAreas.splice(idx, 1);
-    } else {
-      if (state.draftAreas.length >= 3) {
-        showToast("Ya elegiste 3 áreas. Toca una seleccionada para cambiarla.");
-        return;
-      }
+    } else if (AREA_MAP.has(areaName)) {
       state.draftAreas.push(areaName);
     }
     renderOnboardingChoices();
@@ -1596,7 +1865,7 @@
   }
 
   function finishOnboarding() {
-    if (state.draftAreas.length !== 3) return;
+    if (state.draftAreas.length < 1) return;
     savePreferences({
       areas: state.draftAreas,
       crops: state.draftCrops,
@@ -1606,7 +1875,7 @@
     els.migrationBanner.classList.add("hidden");
     showMainApp();
     switchView("hoy");
-    showToast("Preferencias guardadas en este dispositivo");
+    showToast(`${state.prefs.areas.length} de ${AREAS_CATALOG.length} áreas guardadas ✓`);
   }
 
   /* ========================================================================
@@ -1658,18 +1927,41 @@
      TARJETA ENRIQUECIDA v3 (HOY, EXPLORAR DETALLE Y MODAL DIRECTO)
      ======================================================================== */
 
+  function buildEntornoBadgeHtml(card) {
+    const v4Env = getCardEntornoV4(card, false);
+    if (v4Env && ENTORNO_V4_MAP.has(v4Env)) {
+      const meta = ENTORNO_V4_MAP.get(v4Env);
+      return `<span class="meta-badge ${meta.badgeClass}"><span aria-hidden="true">${meta.emoji}</span><span>${escapeHtml(meta.value)}</span></span>`;
+    }
+    // Si card.entorno vino explícitamente como "No especificado", omitir badge de entorno.
+    if (typeof card?.entorno === "string" && card.entorno.trim()) {
+      return "";
+    }
+    // Retrocompatibilidad para tarjetas v2/v3 que solo traen entorno_ensayo
+    const legacyKey = normalizeTrialEnv(card?.entorno_ensayo);
+    if (legacyKey && ENV_MAP.has(legacyKey)) {
+      const e = ENV_MAP.get(legacyKey);
+      return `<span class="meta-badge ${e.badgeClass}"><span aria-hidden="true">${e.emoji}</span><span>${escapeHtml(e.label)}</span></span>`;
+    }
+    return "";
+  }
+
+  function buildCultivoBadgeHtml(card) {
+    const cultivo = getCardCultivoBadge(card);
+    if (!cultivo) return "";
+    return `<span class="meta-badge badge-cultivo"><span aria-hidden="true">🌱</span><span>${escapeHtml(cultivo)}</span></span>`;
+  }
+
   function buildMetaBadgesHtml(card) {
     const studyKey = normalizeStudyType(card.tipo_estudio);
-    const envKey = normalizeTrialEnv(card.entorno_ensayo);
     const licenseLabel = normalizeLicenseLabel(card.licencia);
     const badges = [];
 
-    if (envKey && ENV_MAP.has(envKey)) {
-      const e = ENV_MAP.get(envKey);
-      badges.push(
-        `<span class="meta-badge ${e.badgeClass}"><span aria-hidden="true">${e.emoji}</span><span>${escapeHtml(e.label)}</span></span>`
-      );
-    }
+    const cropBadge = buildCultivoBadgeHtml(card);
+    if (cropBadge) badges.push(cropBadge);
+
+    const envBadge = buildEntornoBadgeHtml(card);
+    if (envBadge) badges.push(envBadge);
 
     if (studyKey && STUDY_TYPE_MAP.has(studyKey)) {
       const s = STUDY_TYPE_MAP.get(studyKey);
@@ -1688,6 +1980,268 @@
 
     if (badges.length === 0) return "";
     return `<div class="card-meta-badges" aria-label="Metadatos rápidos">${badges.join("")}</div>`;
+  }
+
+  function formatChartValue(num) {
+    if (!Number.isFinite(num)) return "0";
+    if (Math.abs(num) >= 1000) {
+      return Number.isInteger(num) ? num.toLocaleString("es-ES") : num.toFixed(1);
+    }
+    if (Number.isInteger(num)) return String(num);
+    const fixed = Number(num.toFixed(2));
+    return String(fixed);
+  }
+
+  function buildSvgBarChartHtml(chart) {
+    if (!chart || !Array.isArray(chart.barras) || chart.barras.length < 2) return "";
+    const width = 360;
+    const rowH = 38;
+    const padTop = 6;
+    const padBottom = 4;
+    const svgHeight = padTop + chart.barras.length * rowH + padBottom;
+    const absValues = chart.barras.map((b) => Math.abs(b.valor));
+    const maxAbs = Math.max(...absValues, 0.0001);
+    const maxVal = Math.max(...chart.barras.map((b) => b.valor));
+
+    const rowsSvg = chart.barras
+      .map((bar, idx) => {
+        const y = padTop + idx * rowH;
+        const labelRaw = bar.etiqueta;
+        const labelShort = labelRaw.length > 34 ? `${labelRaw.slice(0, 33).trim()}…` : labelRaw;
+        const valText = chart.unidad
+          ? `${formatChartValue(bar.valor)} ${chart.unidad}`
+          : formatChartValue(bar.valor);
+        const ratio = Math.abs(bar.valor) / maxAbs;
+        const barW = bar.valor === 0 ? 0 : Math.max(18, Math.round(ratio * width));
+        const isTop = bar.valor === maxVal && maxVal > 0;
+        const barClass = isTop ? "svg-bar-fill-top" : "svg-bar-fill";
+        const barOpacity = isTop ? "1" : "0.78";
+
+        return `
+          <g transform="translate(0, ${y})">
+            <text x="0" y="11" class="svg-bar-label">${escapeHtml(labelShort)}</text>
+            <text x="${width}" y="11" text-anchor="end" class="svg-bar-value">${escapeHtml(valText)}</text>
+            <rect x="0" y="17" width="${width}" height="11" rx="5.5" class="svg-bar-track"></rect>
+            ${
+              barW > 0
+                ? `<rect x="0" y="17" width="${barW}" height="11" rx="5.5" class="${barClass}" opacity="${barOpacity}"></rect>`
+                : ""
+            }
+          </g>
+        `;
+      })
+      .join("");
+
+    return `
+      <div class="visual-chart-card">
+        <div class="visual-chart-header">
+          <h4 class="visual-chart-title">${escapeHtml(chart.titulo)}</h4>
+          ${chart.unidad ? `<span class="visual-chart-unit">${escapeHtml(chart.unidad)}</span>` : ""}
+        </div>
+        <svg
+          class="visual-chart-svg"
+          viewBox="0 0 ${width} ${svgHeight}"
+          role="img"
+          aria-label="${escapeHtml(chart.titulo)}"
+        >
+          ${rowsSvg}
+        </svg>
+      </div>
+    `;
+  }
+
+  function buildVisualTablesHtml(tablas) {
+    if (!Array.isArray(tablas) || tablas.length === 0) return "";
+    const items = tablas
+      .map((table, idx) => {
+        const label = String(table.label || `Tabla ${idx + 1}`).trim();
+        const caption = String(table.caption || "").trim();
+        const headers = Array.isArray(table.headers) ? table.headers : [];
+        const rows = Array.isArray(table.rows) ? table.rows : [];
+        if (rows.length === 0) return "";
+
+        const theadHtml =
+          headers.length > 0
+            ? `<thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>`
+            : "";
+
+        const tbodyHtml = `<tbody>${rows
+          .map(
+            (row) =>
+              `<tr>${(Array.isArray(row) ? row : [])
+                .map((cell) => `<td>${escapeHtml(cell)}</td>`)
+                .join("")}</tr>`
+          )
+          .join("")}</tbody>`;
+
+        return `
+          <div class="visual-table-card">
+            <div class="visual-table-head">
+              <span class="visual-item-label">${escapeHtml(label)}</span>
+              ${caption ? `<p class="visual-item-caption">${escapeHtml(caption)}</p>` : ""}
+            </div>
+            <div class="visual-table-scroll">
+              <table class="visual-table">
+                ${theadHtml}
+                ${tbodyHtml}
+              </table>
+            </div>
+          </div>
+        `;
+      })
+      .filter(Boolean)
+      .join("");
+
+    if (!items) return "";
+    return `
+      <div class="visuals-section">
+        <h4 class="visuals-group-title">📋 Tablas del estudio</h4>
+        <div class="visual-tables-stack">${items}</div>
+      </div>
+    `;
+  }
+
+  function buildVisualFiguresHtml(figuras, fuenteUrl) {
+    if (!Array.isArray(figuras) || figuras.length === 0) return "";
+    const items = figuras
+      .map((fig, idx) => {
+        const label = String(fig.label || `Figura ${idx + 1}`).trim();
+        const caption = String(fig.caption || "").trim();
+        const imgUrl = sanitizeUrl(fig.imagen_url);
+        const pageUrl = sanitizeUrl(fig.pagina_url) || sanitizeUrl(fuenteUrl);
+
+        let mediaHtml = "";
+        if (imgUrl) {
+          mediaHtml = `
+            <div class="visual-fig-media">
+              <button
+                type="button"
+                class="visual-fig-thumb-btn"
+                data-action="zoom-figure"
+                data-fig-url="${escapeHtml(imgUrl)}"
+                data-fig-label="${escapeHtml(label)}"
+                data-fig-caption="${escapeHtml(caption)}"
+                data-fig-page="${escapeHtml(pageUrl)}"
+                title="Ampliar ${escapeHtml(label)}"
+              >
+                <img
+                  src="${escapeHtml(imgUrl)}"
+                  alt="${escapeHtml(label)}"
+                  loading="lazy"
+                  class="visual-fig-img"
+                  data-visual-img="1"
+                />
+                <span class="visual-fig-zoom-pill">🔍 Ampliar</span>
+              </button>
+              <div class="visual-fig-fallback hidden">
+                ${
+                  pageUrl
+                    ? `<a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer" class="visual-epmc-btn">Ver figura en Europe PMC ↗</a>`
+                    : ""
+                }
+              </div>
+            </div>
+          `;
+        } else if (pageUrl) {
+          mediaHtml = `
+            <div class="visual-fig-fallback">
+              <a href="${escapeHtml(pageUrl)}" target="_blank" rel="noopener noreferrer" class="visual-epmc-btn">
+                Ver figura en Europe PMC ↗
+              </a>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="visual-figure-card">
+            <span class="visual-item-label">${escapeHtml(label)}</span>
+            ${mediaHtml}
+            ${caption ? `<p class="visual-item-caption">${escapeHtml(caption)}</p>` : ""}
+          </div>
+        `;
+      })
+      .join("");
+
+    if (!items) return "";
+    return `
+      <div class="visuals-section">
+        <h4 class="visuals-group-title">🖼️ Figuras del estudio</h4>
+        <div class="visual-figures-stack">${items}</div>
+      </div>
+    `;
+  }
+
+  function buildVisualsAccordionHtml(card, compact = false) {
+    const chart = getValidDatosGrafico(card);
+    const mv = getValidMaterialVisual(card);
+    if (!chart && !mv) return "";
+
+    const tablas = mv ? mv.tablas : [];
+    const figuras = mv ? mv.figuras : [];
+    const parts = [];
+    if (chart) parts.push("1 gráfico");
+    if (tablas.length > 0) parts.push(`${tablas.length} ${tablas.length === 1 ? "tabla" : "tablas"}`);
+    if (figuras.length > 0) parts.push(`${figuras.length} ${figuras.length === 1 ? "figura" : "figuras"}`);
+    const counterText = parts.join(" · ");
+
+    const chartHtml = chart ? buildSvgBarChartHtml(chart) : "";
+    const tablesHtml = buildVisualTablesHtml(tablas);
+    const figuresHtml = buildVisualFiguresHtml(figuras, mv ? mv.fuente_url : "");
+    const sourceHtml =
+      mv && mv.fuente_url
+        ? `<div class="visuals-source-row">
+             <span>Fuente abierta: Europe PMC</span>
+             <a href="${escapeHtml(mv.fuente_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(mv.pmcid || "Abrir artículo")} ↗</a>
+           </div>`
+        : "";
+
+    return `
+      <details class="visuals-accordion ${compact ? "visuals-accordion-compact" : ""}">
+        <summary class="visuals-summary">
+          <span class="visuals-summary-left">
+            <span class="visuals-summary-icon" aria-hidden="true">📈</span>
+            <span class="visuals-summary-text">
+              <span class="visuals-title">Cuadros, tablas y figuras</span>
+              <span class="visuals-counter">${escapeHtml(counterText)}</span>
+            </span>
+          </span>
+          <span class="visuals-chevron" aria-hidden="true">▾</span>
+        </summary>
+        <div class="visuals-body">
+          ${chartHtml}
+          ${tablesHtml}
+          ${figuresHtml}
+          ${sourceHtml}
+        </div>
+      </details>
+    `;
+  }
+
+  function openFigureZoomModal({ url, label, caption, pageUrl }) {
+    if (!els.figureZoomModal || !url) return;
+    els.figureZoomTitle.textContent = label || "Figura";
+    els.figureZoomImg.src = url;
+    els.figureZoomImg.alt = label || "Figura del estudio";
+    els.figureZoomCaption.textContent = caption || "";
+    els.figureZoomCaption.classList.toggle("hidden", !caption);
+
+    const safePage = sanitizeUrl(pageUrl);
+    if (safePage) {
+      els.figureZoomLink.href = safePage;
+      els.figureZoomLink.classList.remove("hidden");
+    } else {
+      els.figureZoomLink.classList.add("hidden");
+    }
+
+    els.figureZoomModal.classList.remove("hidden");
+  }
+
+  function closeFigureZoomModal() {
+    if (!els.figureZoomModal) return;
+    els.figureZoomModal.classList.add("hidden");
+    if (els.figureZoomImg) {
+      els.figureZoomImg.removeAttribute("src");
+    }
   }
 
   function buildMicrotemasHtml(card, compact = false) {
@@ -1714,8 +2268,8 @@
     }
 
     return `
-      <div class="card-microtemas" aria-label="Microtemas del artículo">
-        <span class="microtemas-label">Temas:</span>
+      <div class="card-microtemas" aria-label="Microetiquetas del artículo">
+        <span class="microtemas-label">Etiquetas:</span>
         ${chips}
       </div>
     `;
@@ -1746,6 +2300,7 @@
         : '<span class="pill pill-neutral">general</span>';
 
     const metaBadgesHtml = buildMetaBadgesHtml(card);
+    const visualsHtml = buildVisualsAccordionHtml(card, false);
     const microtemasHtml = buildMicrotemasHtml(card, false);
     const countriesText =
       Array.isArray(card.paises) && card.paises.length > 0 ? card.paises.join(", ") : "";
@@ -1825,6 +2380,8 @@
                 : ""
             }
           </div>
+
+          ${visualsHtml}
 
           ${
             hasQuiz
@@ -1983,6 +2540,38 @@
     `;
   }
 
+  function getActiveTodayPicks() {
+    if (
+      state.todayAreaFilter === "todas" ||
+      !state.prefs ||
+      !state.prefs.areas.includes(state.todayAreaFilter)
+    ) {
+      return state.dailyPicks;
+    }
+
+    const favCrops = new Set((state.prefs.crops || []).map((c) => c.toLowerCase().trim()));
+    const seedDate = state.batchDate || "sin-fecha";
+
+    return state.allCards
+      .filter((card) => card.area === state.todayAreaFilter)
+      .map((card) => {
+        let score = 0;
+        const cardCrops = Array.isArray(card.cultivos_relacionados)
+          ? card.cultivos_relacionados.map((c) => String(c).toLowerCase().trim())
+          : [];
+        if (favCrops.size > 0 && cardCrops.some((tag) => favCrops.has(tag))) {
+          score += 2;
+        }
+        const tieHash = hashString(`${seedDate}|hoy-area|${getCardId(card)}`);
+        return { card, isSurprise: false, score, tieHash };
+      })
+      .sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.tieHash - b.tieHash;
+      })
+      .map(({ card, isSurprise, score }) => ({ card, isSurprise, score }));
+  }
+
   function getCardFromStageContext(stageEl) {
     if (stageEl === els.paperDetailModalStage && state.detailModalCard) {
       return {
@@ -1998,7 +2587,8 @@
         source: "explorar",
       };
     }
-    const pick = state.dailyPicks[state.currentPickIndex];
+    const activePicks = getActiveTodayPicks();
+    const pick = activePicks[state.currentPickIndex] || activePicks[0];
     return {
       card: pick ? pick.card : null,
       cardDate: state.batchDate,
@@ -2007,32 +2597,122 @@
   }
 
   /* ========================================================================
-     VISTA 1: HOY (NAVEGACIÓN LIBRE DE 3 TARJETAS, SIN BARRAS DE PROGRESO)
+     VISTA 1: HOY (CHIPS RÁPIDOS DE ÁREA + NAVEGACIÓN LIBRE DE TARJETAS)
      ======================================================================== */
+
+  function renderHoyAreaChips() {
+    if (!els.hoyAreaChipsWrap || !els.hoyAreaChips) return;
+    const favAreas = state.prefs && Array.isArray(state.prefs.areas) ? state.prefs.areas : [];
+    const showChips = favAreas.length > 1;
+    els.hoyAreaChipsWrap.classList.toggle("hidden", !showChips);
+    if (!showChips) {
+      if (state.todayAreaFilter !== "todas") {
+        state.todayAreaFilter = "todas";
+      }
+      return;
+    }
+
+    if (state.todayAreaFilter !== "todas" && !favAreas.includes(state.todayAreaFilter)) {
+      state.todayAreaFilter = "todas";
+      state.currentPickIndex = 0;
+    }
+
+    const countsByArea = new Map();
+    for (const card of state.allCards) {
+      countsByArea.set(card.area, (countsByArea.get(card.area) || 0) + 1);
+    }
+
+    const favSet = new Set(favAreas);
+    const totalFavBatch = state.allCards.filter((c) => favSet.has(c.area)).length;
+
+    const allChipActive = state.todayAreaFilter === "todas";
+    const chipsHtml = [
+      `
+        <button
+          type="button"
+          role="tab"
+          aria-selected="${allChipActive}"
+          class="hoy-area-chip ${allChipActive ? "active" : ""}"
+          data-hoy-area="todas"
+        >
+          <span>✨ Todas</span>
+          <span class="hoy-area-chip-count">${totalFavBatch}</span>
+        </button>
+      `,
+      ...favAreas.map((areaName) => {
+        const meta = getAreaMeta(areaName);
+        const count = countsByArea.get(areaName) || 0;
+        const active = state.todayAreaFilter === areaName;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            class="hoy-area-chip ${active ? "active" : ""}"
+            data-hoy-area="${escapeHtml(areaName)}"
+          >
+            <span aria-hidden="true">${meta.emoji}</span>
+            <span>${escapeHtml(areaName)}</span>
+            <span class="hoy-area-chip-count">${count}</span>
+          </button>
+        `;
+      }),
+    ];
+
+    els.hoyAreaChips.innerHTML = chipsHtml.join("");
+  }
 
   function renderTodayView() {
     renderPushBanner();
+    renderHoyAreaChips();
 
-    const totalPicks = state.dailyPicks.length;
+    const activePicks = getActiveTodayPicks();
+    const totalPicks = activePicks.length;
     const totalBatch = state.allCards.length;
+    const isFilteredByArea = state.todayAreaFilter !== "todas";
 
     els.exploreAllBtn.textContent = `🧭 Explorar todo el lote de hoy (${totalBatch})`;
     els.cardNavControls.classList.toggle("hidden", totalPicks <= 1);
 
+    if (state.currentPickIndex >= totalPicks) {
+      state.currentPickIndex = 0;
+    }
+
     if (totalPicks === 0) {
-      els.cardStage.innerHTML =
-        '<div class="state-card"><p>No hay tarjetas disponibles en el lote de hoy.</p></div>';
+      els.dailyLabel.textContent = isFilteredByArea
+        ? `${state.todayAreaFilter} · 0 artículos hoy`
+        : "Sin lecturas disponibles hoy";
+      els.dailyTabs.innerHTML = "";
+      els.cardStage.innerHTML = isFilteredByArea
+        ? `
+          <div class="state-card">
+            <div class="state-emoji" aria-hidden="true">${getAreaMeta(state.todayAreaFilter).emoji}</div>
+            <h3 class="state-title">Sin artículos de esta área hoy</h3>
+            <p class="state-desc">
+              El lote diario actual no incluye tarjetas de <strong>${escapeHtml(state.todayAreaFilter)}</strong>.
+            </p>
+            <button type="button" class="btn btn-primary btn-sm" data-action="reset-hoy-area-filter">
+              Volver a Todas
+            </button>
+          </div>
+        `
+        : '<div class="state-card"><p>No hay tarjetas disponibles en el lote de hoy.</p></div>';
       return;
     }
 
-    const pick = state.dailyPicks[state.currentPickIndex] || state.dailyPicks[0];
+    const pick = activePicks[state.currentPickIndex] || activePicks[0];
     const stepNum = state.currentPickIndex + 1;
 
-    els.dailyLabel.textContent = pick.isSurprise
-      ? `${stepNum} de ${totalPicks} · Descubrimiento de hoy`
-      : `${stepNum} de ${totalPicks} · Lectura de hoy`;
+    if (isFilteredByArea) {
+      els.dailyLabel.textContent = `${stepNum} de ${totalPicks} · ${state.todayAreaFilter}`;
+    } else {
+      els.dailyLabel.textContent = pick.isSurprise
+        ? `${stepNum} de ${totalPicks} · Descubrimiento de hoy`
+        : `${stepNum} de ${totalPicks} · Lectura de hoy`;
+    }
 
-    els.dailyTabs.innerHTML = state.dailyPicks
+    els.dailyTabs.classList.toggle("card-tabs-flex", totalPicks !== 3);
+    els.dailyTabs.innerHTML = activePicks
       .map((item, idx) => {
         const meta = getAreaMeta(item.card.area);
         const active = idx === state.currentPickIndex;
@@ -2055,8 +2735,9 @@
 
     els.prevCardBtn.disabled = state.currentPickIndex === 0;
     els.nextCardBtn.disabled = state.currentPickIndex >= totalPicks - 1;
+    const nextItem = activePicks[state.currentPickIndex + 1];
     els.nextCardBtn.textContent =
-      state.currentPickIndex === totalPicks - 2 ? "Ver sorpresa →" : "Siguiente →";
+      nextItem && nextItem.isSurprise ? "Ver sorpresa →" : "Siguiente →";
 
     renderCardIntoStage(els.cardStage, pick.card, pick.isSurprise, {
       cardDate: state.batchDate,
@@ -2143,10 +2824,11 @@
         els.audioPlayPauseBtn.textContent = playing || loading ? "⏸" : "▶";
         els.audioRateBtn.textContent = `${AUDIO_RATES[rateIndex]}x`;
 
+        const activeHoyPicks = getActiveTodayPicks();
         const canNextHoy =
           source === "hoy" &&
-          state.dailyPicks.length > 1 &&
-          state.currentPickIndex < state.dailyPicks.length - 1;
+          activeHoyPicks.length > 1 &&
+          state.currentPickIndex < activeHoyPicks.length - 1;
         els.audioNextBtn.classList.toggle("hidden", !canNextHoy);
         syncProgressUI();
       }
@@ -2343,14 +3025,15 @@
     }
 
     function playNextHoy() {
-      if (state.currentPickIndex < state.dailyPicks.length - 1) {
+      const activeHoyPicks = getActiveTodayPicks();
+      if (state.currentPickIndex < activeHoyPicks.length - 1) {
         state.currentPickIndex += 1;
         if (state.activeView !== "hoy") {
           switchView("hoy", false);
         } else {
           renderTodayView();
         }
-        const nextPick = state.dailyPicks[state.currentPickIndex];
+        const nextPick = activeHoyPicks[state.currentPickIndex];
         if (nextPick) {
           playCard(nextPick.card, "hoy");
         }
@@ -2451,8 +3134,8 @@
     return `${cleanLast}${year}${firstWord}`;
   }
 
-  function buildBibtexEntry(card) {
-    const key = buildBibtexKey(card);
+  function buildBibtexEntry(card, customKey = "") {
+    const key = customKey || buildBibtexKey(card);
     const parsed = splitAuthorsList(card.autores);
     const authorField =
       parsed.names && parsed.names.length > 0
@@ -2803,8 +3486,426 @@
   }
 
   /* ========================================================================
-     VISTA 2: EXPLORAR UNIFICADA (HOY VS. HISTÓRICO ACUMULADO)
+     VISTA 2: EXPLORAR UNIFICADA (LOTE DE HOY | HISTÓRICO | OPENALEX EN VIVO)
      ======================================================================== */
+
+  function initOpenAlexYearSelects() {
+    if (!els.openalexYearFrom || !els.openalexYearTo) return;
+    const years = [];
+    for (let y = OPENALEX_MAX_YEAR; y >= OPENALEX_MIN_YEAR; y -= 1) {
+      years.push(`<option value="${y}">${y}</option>`);
+    }
+    const html = years.join("");
+    els.openalexYearFrom.innerHTML = html;
+    els.openalexYearTo.innerHTML = html;
+    els.openalexYearFrom.value = String(state.openalex.yearFrom);
+    els.openalexYearTo.value = String(state.openalex.yearTo);
+    if (els.openalexOaToggle) {
+      els.openalexOaToggle.checked = Boolean(state.openalex.oaOnly);
+    }
+  }
+
+  function reconstructAbstractFromInvertedIndex(invIndex) {
+    if (!invIndex || typeof invIndex !== "object" || Array.isArray(invIndex)) {
+      return "";
+    }
+    const entries = [];
+    for (const [word, positions] of Object.entries(invIndex)) {
+      if (!Array.isArray(positions)) continue;
+      for (const pos of positions) {
+        const idx = Number(pos);
+        if (Number.isFinite(idx) && idx >= 0) {
+          entries.push([idx, word]);
+        }
+      }
+    }
+    if (entries.length === 0) return "";
+    entries.sort((a, b) => a[0] - b[0]);
+    return entries
+      .map((pair) => pair[1])
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function formatOpenAlexAuthors(authorships) {
+    if (!Array.isArray(authorships) || authorships.length === 0) return "No disponible";
+    const names = [];
+    for (const item of authorships) {
+      const name = String(item?.author?.display_name || "").replace(/\s+/g, " ").trim();
+      if (name) names.push(name);
+    }
+    if (names.length === 0) return "No disponible";
+    if (names.length <= 5) return names.join(", ");
+    return `${names.slice(0, 5).join(", ")} et al.`;
+  }
+
+  function mapOpenAlexWorkToCard(work) {
+    if (!work || typeof work !== "object") return null;
+    const idOpenAlex = String(work.id || "").trim();
+    const doiRaw = String(work.doi || work.ids?.doi || "").trim();
+    const title = String(work.title || "Sin título").replace(/\s+/g, " ").trim();
+    const year = work.publication_year ? Number(work.publication_year) : "";
+    const authors = formatOpenAlexAuthors(work.authorships);
+    const journal = String(work.primary_location?.source?.display_name || "").trim();
+    const isOa = Boolean(work.open_access?.is_oa);
+    const oaStatus = String(work.open_access?.oa_status || "").trim();
+    const oaUrl = sanitizeUrl(work.open_access?.oa_url);
+    const landingUrl = sanitizeUrl(work.primary_location?.landing_page_url);
+    const pdfUrl =
+      sanitizeUrl(work.primary_location?.pdf_url) ||
+      (oaUrl && /\.pdf(\?|$)/i.test(oaUrl) ? oaUrl : "");
+    const openUrl = oaUrl || landingUrl || sanitizeUrl(doiRaw) || sanitizeUrl(idOpenAlex);
+    const license = String(work.primary_location?.license || "").trim();
+    const topicName = String(work.primary_topic?.display_name || "").trim();
+    const abstractText = reconstructAbstractFromInvertedIndex(work.abstract_inverted_index);
+
+    return {
+      id: idOpenAlex || doiRaw || title,
+      id_openalex: idOpenAlex,
+      doi: doiRaw,
+      titulo_es: title,
+      titulo_original: title,
+      area: topicName || "OpenAlex en vivo",
+      revista: journal || "Fuente no especificada",
+      anio: year,
+      autores: authors,
+      enlace_abierto: openUrl,
+      url_pdf: pdfUrl,
+      licencia: license,
+      idioma: "",
+      paises: [],
+      es_latam: false,
+      cultivo: "",
+      entorno: "",
+      entorno_ensayo: "",
+      tipo_estudio: "",
+      problema_real: "",
+      jugada_experimental: "",
+      dato_duro: "",
+      opinion_ia_limitaciones: "",
+      cultivos_relacionados: [],
+      microetiquetas: [],
+      microtemas: [],
+      abstract_original: abstractText,
+      is_oa: isOa,
+      oa_status: oaStatus,
+      origen: "openalex_live",
+      fecha: "",
+    };
+  }
+
+  async function searchOpenAlexLive() {
+    const query = String(state.openalex.query || "").trim();
+    if (!query) {
+      showToast("Escribe un título o palabras clave para buscar en OpenAlex.");
+      if (els.openalexQueryInput) els.openalexQueryInput.focus();
+      return;
+    }
+
+    let yFrom = Number(state.openalex.yearFrom) || OPENALEX_DEFAULT_FROM;
+    let yTo = Number(state.openalex.yearTo) || OPENALEX_DEFAULT_TO;
+    if (yFrom > yTo) {
+      const tmp = yFrom;
+      yFrom = yTo;
+      yTo = tmp;
+      state.openalex.yearFrom = yFrom;
+      state.openalex.yearTo = yTo;
+      if (els.openalexYearFrom) els.openalexYearFrom.value = String(yFrom);
+      if (els.openalexYearTo) els.openalexYearTo.value = String(yTo);
+    }
+
+    if (state.openalex.abortController) {
+      try {
+        state.openalex.abortController.abort();
+      } catch {
+        // Ignorar abort previo
+      }
+    }
+
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    state.openalex.abortController = controller;
+    state.openalex.loading = true;
+    state.openalex.error = "";
+    state.openalex.searched = true;
+    renderExploreView();
+
+    const filters = [
+      yFrom === yTo ? `publication_year:${yFrom}` : `publication_year:${yFrom}-${yTo}`,
+    ];
+    if (state.openalex.oaOnly) {
+      filters.push("is_oa:true");
+    }
+
+    const params = new URLSearchParams({
+      search: query,
+      filter: filters.join(","),
+      "per-page": "15",
+      sort: "relevance_score:desc",
+      select:
+        "id,doi,title,publication_year,authorships,primary_location,open_access,abstract_inverted_index,ids,primary_topic",
+      mailto: OPENALEX_MAILTO,
+    });
+
+    const requestUrl = `${OPENALEX_API_BASE}?${params.toString()}`;
+
+    try {
+      const response = await fetch(requestUrl, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal: controller ? controller.signal : undefined,
+      });
+
+      if (response.status === 429) {
+        throw new Error(
+          "OpenAlex alcanzó el límite temporal de peticiones (HTTP 429). Espera unos segundos y vuelve a intentar."
+        );
+      }
+      if (!response.ok) {
+        throw new Error(`OpenAlex respondió con error HTTP ${response.status}.`);
+      }
+
+      const data = await response.json();
+      const rawResults = Array.isArray(data?.results) ? data.results : [];
+      state.openalex.results = rawResults.map(mapOpenAlexWorkToCard).filter(Boolean);
+      state.openalex.totalCount = Number(data?.meta?.count || state.openalex.results.length);
+      state.openalex.error = "";
+    } catch (err) {
+      if (err && err.name === "AbortError") {
+        return;
+      }
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        state.openalex.error =
+          "Sin conexión a internet. Conéctate para consultar OpenAlex en vivo.";
+      } else if (err instanceof TypeError) {
+        state.openalex.error =
+          "No se pudo conectar con api.openalex.org. Verifica tu conexión o inténtalo de nuevo.";
+      } else {
+        state.openalex.error =
+          (err && err.message) || "Ocurrió un problema al consultar OpenAlex.";
+      }
+      state.openalex.results = [];
+      state.openalex.totalCount = 0;
+    } finally {
+      if (state.openalex.abortController === controller) {
+        state.openalex.abortController = null;
+        state.openalex.loading = false;
+        renderExploreView();
+      }
+    }
+  }
+
+  function saveOpenAlexCardToEmbudo(cardId) {
+    const card = state.openalex.results.find((c) => getCardId(c) === cardId);
+    if (!card) return;
+
+    const existing = findIdeaForCard(card);
+    if (existing) {
+      openIdeaModal(card, "");
+      return;
+    }
+
+    const nowIso = getLocalIsoDate();
+    const record = {
+      id: cardId,
+      id_openalex: card.id_openalex || "",
+      doi: card.doi || "",
+      titulo_es: card.titulo_es || card.titulo_original || "",
+      titulo_original: card.titulo_original || "",
+      area: card.area || "OpenAlex en vivo",
+      cultivo: "",
+      entorno: "",
+      microetiquetas: [],
+      datos_grafico: null,
+      material_visual: null,
+      revista: card.revista || "",
+      anio: card.anio || "",
+      autores: card.autores || "",
+      enlace_abierto: card.enlace_abierto || "",
+      url_pdf: card.url_pdf || "",
+      licencia: card.licencia || "",
+      idioma: "",
+      paises: [],
+      es_latam: false,
+      entorno_ensayo: "",
+      tipo_estudio: "",
+      problema_real: "",
+      jugada_experimental: "",
+      dato_duro: "",
+      opinion_ia_limitaciones: "",
+      abstract_original: card.abstract_original || "",
+      cultivos_relacionados: [],
+      microtemas: [],
+      origen: "openalex_live",
+      fecha: "",
+      nota: "",
+      etapa: "guardado",
+      fecha_guardado: nowIso,
+    };
+
+    state.ideas.unshift(record);
+    persistIdeas();
+    renderExploreView();
+    renderEmbudoView();
+    showToast("Guardado en tu Embudo 🎯 · Añade tus notas ahí");
+  }
+
+  function renderOpenAlexResults() {
+    const oa = state.openalex;
+    els.exploreLoadMoreWrap.classList.add("hidden");
+    els.exploreActiveTagBar.classList.add("hidden");
+    els.exploreClearFiltersBtn.classList.add("hidden");
+
+    if (els.openalexSearchBtn) {
+      els.openalexSearchBtn.disabled = oa.loading;
+      els.openalexSearchBtn.textContent = oa.loading ? "Buscando..." : "🔎 Buscar";
+    }
+    if (els.openalexQueryClearBtn) {
+      els.openalexQueryClearBtn.classList.toggle("hidden", oa.query.trim() === "");
+    }
+
+    if (oa.loading) {
+      els.exploreCountLabel.textContent = `Buscando "${oa.query.trim()}" en OpenAlex (${oa.yearFrom}–${oa.yearTo})...`;
+      els.exploreList.innerHTML = `
+        <div class="state-card">
+          <div class="skeleton-bar skeleton-sm"></div>
+          <div class="skeleton-bar skeleton-lg"></div>
+          <div class="skeleton-block"></div>
+          <div class="skeleton-block"></div>
+          <p class="state-caption">Consultando la API pública de OpenAlex en vivo...</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (oa.error) {
+      els.exploreCountLabel.textContent = "No se pudo completar la consulta en OpenAlex.";
+      els.exploreList.innerHTML = `
+        <div class="state-card">
+          <div class="state-emoji" aria-hidden="true">📡</div>
+          <h3 class="state-title">Problema al consultar OpenAlex</h3>
+          <p class="state-desc">${escapeHtml(oa.error)}</p>
+          <button type="button" class="btn btn-primary btn-sm" data-action="retry-openalex-search">
+            Reintentar búsqueda
+          </button>
+        </div>
+      `;
+      return;
+    }
+
+    if (!oa.searched) {
+      els.exploreCountLabel.textContent = `Buscador en vivo en OpenAlex (${oa.yearFrom}–${oa.yearTo}).`;
+      els.exploreList.innerHTML = `
+        <div class="state-card">
+          <div class="state-emoji" aria-hidden="true">🌐</div>
+          <h3 class="state-title">Explora literatura de años anteriores</h3>
+          <p class="state-desc">
+            Escribe un título, especie, patógeno o palabra clave (en inglés o español), ajusta el rango
+            de años y pulsa <strong>Buscar</strong> para consultar OpenAlex en vivo.
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    if (oa.results.length === 0) {
+      els.exploreCountLabel.textContent = `0 resultados en OpenAlex para "${oa.query.trim()}".`;
+      els.exploreList.innerHTML = `
+        <div class="state-card">
+          <div class="state-emoji" aria-hidden="true">🔎</div>
+          <h3 class="state-title">Sin resultados en OpenAlex</h3>
+          <p class="state-desc">
+            No encontramos artículos para <strong>${escapeHtml(oa.query.trim())}</strong> entre
+            ${oa.yearFrom} y ${oa.yearTo}${oa.oaOnly ? " con acceso abierto" : ""}.
+            Prueba términos en inglés, amplía el rango de años o desactiva «Solo acceso abierto».
+          </p>
+        </div>
+      `;
+      return;
+    }
+
+    const totalFormatted = oa.totalCount.toLocaleString("es-ES");
+    els.exploreCountLabel.textContent = `Mostrando ${oa.results.length} de ${totalFormatted} resultados en OpenAlex (${oa.yearFrom}–${oa.yearTo}).`;
+
+    els.exploreList.innerHTML = oa.results
+      .map((card) => {
+        const cardId = getCardId(card);
+        const savedIdea = findIdeaForCard(card);
+        const openUrl = sanitizeUrl(card.enlace_abierto);
+        const pdfUrl = sanitizeUrl(card.url_pdf);
+        const hasAbstract = Boolean(card.abstract_original && card.abstract_original.trim());
+        const abstractHtml = hasAbstract
+          ? escapeHtml(card.abstract_original)
+          : '<span class="openalex-abstract-empty">Resumen no disponible en OpenAlex</span>';
+
+        return `
+          <article class="openalex-card" data-openalex-id="${escapeHtml(cardId)}">
+            <div class="card-pills" style="margin-bottom: 0;">
+              <span class="pill pill-openalex-live">🌐 OpenAlex</span>
+              ${card.anio ? `<span class="pill pill-neutral">${escapeHtml(card.anio)}</span>` : ""}
+              ${
+                card.is_oa
+                  ? '<span class="pill pill-oa">🔓 Open Access</span>'
+                  : '<span class="pill pill-oa-closed">🔒 Acceso restringido</span>'
+              }
+              ${pdfUrl ? '<span class="pill pill-pdf">📄 PDF</span>' : ""}
+              ${
+                card.area && card.area !== "OpenAlex en vivo"
+                  ? `<span class="pill pill-neutral">${escapeHtml(card.area)}</span>`
+                  : ""
+              }
+              ${savedIdea ? '<span class="pill pill-oa">🎯 En Embudo</span>' : ""}
+            </div>
+
+            <h3 class="openalex-card-title">${escapeHtml(card.titulo_original)}</h3>
+            <p class="openalex-card-authors">${escapeHtml(card.autores)}</p>
+
+            <div class="openalex-card-meta">
+              <span>📚 ${escapeHtml(card.revista)}</span>
+              ${card.doi ? `<span>· DOI</span>` : ""}
+            </div>
+
+            <details class="openalex-abstract-details">
+              <summary class="openalex-abstract-summary">
+                <span>${hasAbstract ? "Ver abstract" : "Abstract (no disponible)"}</span>
+                <span class="details-chevron" aria-hidden="true">▾</span>
+              </summary>
+              <div class="openalex-abstract-body">${abstractHtml}</div>
+            </details>
+
+            <div class="openalex-card-actions">
+              ${
+                openUrl
+                  ? `<a
+                       href="${escapeHtml(openUrl)}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="btn btn-primary btn-xs"
+                     >
+                       Abrir artículo ↗
+                     </a>`
+                  : `<button type="button" class="btn btn-soft btn-xs" disabled>Sin enlace</button>`
+              }
+              <button
+                type="button"
+                class="btn btn-soft btn-xs"
+                data-oa-share="${escapeHtml(cardId)}"
+              >
+                🔗 Compartir / Citar
+              </button>
+              <button
+                type="button"
+                class="btn btn-soft btn-xs btn-save-live ${savedIdea ? "saved" : ""}"
+                data-oa-save="${escapeHtml(cardId)}"
+              >
+                ${savedIdea ? "✓ En Embudo" : "🎯 Guardar"}
+              </button>
+            </div>
+          </article>
+        `;
+      })
+      .join("");
+  }
 
   function getExploreSourcePool() {
     if (state.exploreScope === "historico") {
@@ -2816,8 +3917,10 @@
   }
 
   function hasActiveExploreFilters() {
+    if (state.exploreScope === "openalex") return false;
     return (
       state.exploreArea !== "todas" ||
+      state.exploreCrop !== "todos" ||
       state.exploreEnv !== "todos" ||
       state.exploreStudyType !== "todos" ||
       state.exploreLatamOnly ||
@@ -2829,6 +3932,7 @@
 
   function resetExploreFilters() {
     state.exploreArea = "todas";
+    state.exploreCrop = "todos";
     state.exploreEnv = "todos";
     state.exploreStudyType = "todos";
     state.exploreLatamOnly = false;
@@ -2842,7 +3946,7 @@
   }
 
   function setExploreScope(scope) {
-    if (scope !== "hoy" && scope !== "historico") return;
+    if (scope !== "hoy" && scope !== "historico" && scope !== "openalex") return;
     state.exploreScope = scope;
     state.exploreLimit = EXPLORE_PAGE_SIZE;
     state.exploreSelectedCard = null;
@@ -2857,7 +3961,11 @@
     const clean = String(microtema || "").trim().toLowerCase();
     if (!clean) return;
 
+    if (state.exploreScope === "openalex") {
+      state.exploreScope = "hoy";
+    }
     state.exploreArea = "todas";
+    state.exploreCrop = "todos";
     state.exploreEnv = "todos";
     state.exploreStudyType = "todos";
     state.exploreLatamOnly = false;
@@ -2888,8 +3996,12 @@
         if (card.area !== state.exploreArea) return false;
       }
 
+      if (state.exploreCrop !== "todos") {
+        if (!cardMatchesCropFilter(card, state.exploreCrop)) return false;
+      }
+
       if (state.exploreEnv !== "todos") {
-        if (normalizeTrialEnv(card.entorno_ensayo) !== state.exploreEnv) return false;
+        if (getCardEntornoV4(card, true) !== state.exploreEnv) return false;
       }
 
       if (state.exploreStudyType !== "todos") {
@@ -2914,12 +4026,15 @@
             card.titulo_es,
             card.titulo_original,
             card.area,
+            card.cultivo,
+            card.entorno,
             card.revista,
             card.autores,
             card.problema_real,
             card.dato_duro,
             ...(Array.isArray(card.cultivos_relacionados) ? card.cultivos_relacionados : []),
             ...getCardMicrotemas(card),
+            ...(Array.isArray(card.microtemas) ? card.microtemas : []),
           ].join(" ")
         );
         if (!haystack.includes(query)) return false;
@@ -2990,16 +4105,20 @@
   }
 
   function renderExploreControls() {
-    const pool = getExploreSourcePool();
-    const total = pool.length;
-    const favAreas = new Set(state.prefs ? state.prefs.areas : []);
-    const favCount = pool.filter((c) => favAreas.has(c.area)).length;
-
-    // Selector pastilla Hoy (60) | Histórico
-    els.exploreScopeHoyBtn.textContent = `Hoy (${state.allCards.length})`;
+    // Selector pastilla: Lote de hoy | Histórico | OpenAlex
+    els.exploreScopeHoyBtn.textContent = `Lote de hoy (${state.allCards.length})`;
     els.exploreScopeHistBtn.textContent = state.historyIndex
       ? `Histórico (${state.historyIndex.total_articulos})`
       : "Histórico";
+    if (els.exploreScopeOpenAlexBtn) {
+      els.exploreScopeOpenAlexBtn.textContent = "OpenAlex";
+      els.exploreScopeOpenAlexBtn.classList.toggle("active", state.exploreScope === "openalex");
+      els.exploreScopeOpenAlexBtn.setAttribute(
+        "aria-selected",
+        String(state.exploreScope === "openalex")
+      );
+    }
+
     els.exploreScopeHoyBtn.classList.toggle("active", state.exploreScope === "hoy");
     els.exploreScopeHoyBtn.setAttribute("aria-selected", String(state.exploreScope === "hoy"));
     els.exploreScopeHistBtn.classList.toggle("active", state.exploreScope === "historico");
@@ -3007,6 +4126,23 @@
       "aria-selected",
       String(state.exploreScope === "historico")
     );
+
+    const isOpenAlex = state.exploreScope === "openalex";
+    if (els.exploreLocalFiltersPanel) {
+      els.exploreLocalFiltersPanel.classList.toggle("hidden", isOpenAlex);
+    }
+    if (els.exploreOpenAlexPanel) {
+      els.exploreOpenAlexPanel.classList.toggle("hidden", !isOpenAlex);
+    }
+
+    if (isOpenAlex) {
+      return;
+    }
+
+    const pool = getExploreSourcePool();
+    const total = pool.length;
+    const favAreas = new Set(state.prefs ? state.prefs.areas : []);
+    const favCount = pool.filter((c) => favAreas.has(c.area)).length;
 
     // 1. Selector de Área (15 + áreas heredadas si aparecen en el histórico)
     const countsByArea = new Map();
@@ -3016,7 +4152,7 @@
 
     const areaOptions = [
       `<option value="todas">Todas las áreas (${total})</option>`,
-      `<option value="mis_areas">⭐ Mis 3 áreas favoritas (${favCount})</option>`,
+      `<option value="mis_areas">⭐ Mis áreas favoritas (${favAreas.size}) · ${favCount}</option>`,
       ...AREAS_CATALOG.map((area) => {
         const cnt = countsByArea.get(area.name) || 0;
         return `<option value="${escapeHtml(area.name)}">${area.emoji} ${escapeHtml(area.name)} (${cnt})</option>`;
@@ -3042,8 +4178,74 @@
     }
     els.exploreAreaSelect.value = state.exploreArea;
 
-    // 2. Fila horizontal de filtros rápidos combinables de 1 toque
-    const campoCount = pool.filter((c) => normalizeTrialEnv(c.entorno_ensayo) === "campo").length;
+    // 2. Selector dinámico de Cultivo (poblado con los valores presentes en el lote/histórico)
+    if (els.exploreCropSelect) {
+      const cropCounts = new Map(); // normKey -> { label, count }
+      for (const card of pool) {
+        const cropLabel = getCardFilterCultivo(card);
+        if (!cropLabel) continue;
+        const normKey = normalizeSearchText(cropLabel);
+        if (!normKey) continue;
+        const existing = cropCounts.get(normKey);
+        if (existing) {
+          existing.count += 1;
+          if (getCardCultivoBadge(card)) {
+            existing.label = getCardCultivoBadge(card);
+          }
+        } else {
+          cropCounts.set(normKey, { label: cropLabel, count: 1 });
+        }
+      }
+
+      const sortedCrops = Array.from(cropCounts.values()).sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count;
+        return a.label.localeCompare(b.label, "es");
+      });
+
+      const cropOptions = [
+        `<option value="todos">Todos los cultivos (${total})</option>`,
+        ...sortedCrops.map(
+          (item) =>
+            `<option value="${escapeHtml(item.label)}">🌱 ${escapeHtml(item.label)} (${item.count})</option>`
+        ),
+      ];
+
+      els.exploreCropSelect.innerHTML = cropOptions.join("");
+      const validCropMatch = sortedCrops.find(
+        (item) => normalizeSearchText(item.label) === normalizeSearchText(state.exploreCrop)
+      );
+      if (state.exploreCrop !== "todos") {
+        state.exploreCrop = validCropMatch ? validCropMatch.label : "todos";
+      }
+      els.exploreCropSelect.value = state.exploreCrop;
+    }
+
+    // 3. Selector dinámico de Entorno (poblado con los entornos controlados presentes)
+    const countsByEnv = new Map();
+    for (const card of pool) {
+      const envLabel = getCardEntornoV4(card, true);
+      if (envLabel) {
+        countsByEnv.set(envLabel, (countsByEnv.get(envLabel) || 0) + 1);
+      }
+    }
+
+    if (els.exploreEnvSelect) {
+      const envOptions = [
+        `<option value="todos">Todos los entornos (${total})</option>`,
+        ...ENTORNO_V4_LIST.filter((env) => (countsByEnv.get(env.value) || 0) > 0).map((env) => {
+          const cnt = countsByEnv.get(env.value) || 0;
+          return `<option value="${escapeHtml(env.value)}">${env.emoji} ${escapeHtml(env.value)} (${cnt})</option>`;
+        }),
+      ];
+      els.exploreEnvSelect.innerHTML = envOptions.join("");
+      if (state.exploreEnv !== "todos" && !(countsByEnv.get(state.exploreEnv) > 0)) {
+        state.exploreEnv = "todos";
+      }
+      els.exploreEnvSelect.value = state.exploreEnv;
+    }
+
+    // 4. Fila horizontal de filtros rápidos combinables de 1 toque
+    const campoCount = countsByEnv.get("Campo abierto") || 0;
     const latamCount = pool.filter((c) => c.es_latam === true).length;
     const pdfCount = pool.filter((c) => Boolean(sanitizeUrl(c.url_pdf))).length;
     const ccbyCount = pool.filter((c) => isCcByLicense(c.licencia)).length;
@@ -3052,7 +4254,7 @@
 
     els.exploreQuickFilters.innerHTML = `
       <button type="button" class="filter-chip filter-chip-campo ${
-        state.exploreEnv === "campo" ? "active" : ""
+        state.exploreEnv === "Campo abierto" ? "active" : ""
       }" data-quick-filter="campo">🌾 Solo Campo (${campoCount})</button>
       <button type="button" class="filter-chip filter-chip-latam ${
         state.exploreLatamOnly ? "active" : ""
@@ -3071,34 +4273,6 @@
       }" data-quick-filter="revision">📚 Revisión (${revCount})</button>
     `;
 
-    // 3. Chips completos de Entorno de ensayo
-    const countsByEnv = new Map();
-    for (const card of pool) {
-      const envKey = normalizeTrialEnv(card.entorno_ensayo);
-      if (envKey) {
-        countsByEnv.set(envKey, (countsByEnv.get(envKey) || 0) + 1);
-      }
-    }
-
-    els.exploreEnvFilters.innerHTML = [
-      `<button type="button" class="filter-chip ${
-        state.exploreEnv === "todos" ? "active" : ""
-      }" data-filter-env="todos">Todos (${total})</button>`,
-      ...TRIAL_ENVIRONMENTS.map((env) => {
-        const cnt = countsByEnv.get(env.value) || 0;
-        const active = state.exploreEnv === env.value;
-        return `
-          <button
-            type="button"
-            class="filter-chip ${env.chipClass} ${active ? "active" : ""}"
-            data-filter-env="${escapeHtml(env.value)}"
-          >
-            ${env.emoji} ${escapeHtml(env.label)} (${cnt})
-          </button>
-        `;
-      }),
-    ].join("");
-
     els.exploreSearchClearBtn.classList.toggle("hidden", state.exploreSearch.trim() === "");
     els.exploreClearFiltersBtn.classList.toggle("hidden", !hasActiveExploreFilters());
 
@@ -3108,7 +4282,7 @@
         normalizeSearchText(state.exploreActiveMicrotema);
     els.exploreActiveTagBar.classList.toggle("hidden", !showMicrotemaBar);
     if (showMicrotemaBar) {
-      els.exploreActiveTagText.textContent = `Microtema activo: #${state.exploreActiveMicrotema}`;
+      els.exploreActiveTagText.textContent = `Etiqueta activa: #${state.exploreActiveMicrotema}`;
     }
   }
 
@@ -3135,6 +4309,11 @@
     els.exploreBrowsePanel.classList.remove("hidden");
 
     renderExploreControls();
+
+    if (state.exploreScope === "openalex") {
+      renderOpenAlexResults();
+      return;
+    }
 
     if (state.exploreScope === "historico" && state.historyLoading) {
       els.exploreCountLabel.textContent = "Cargando índice histórico acumulado...";
@@ -3192,7 +4371,7 @@
           <div class="state-emoji" aria-hidden="true">🔎</div>
           <h3 class="state-title">Sin artículos con esos filtros</h3>
           <p class="state-desc">
-            Prueba quitando algún filtro (LatAm, PDF, CC-BY o entorno) o borrando la búsqueda.
+            Prueba quitando algún filtro (cultivo, entorno, LatAm, PDF o CC-BY) o borrando la búsqueda.
           </p>
           <button type="button" class="btn btn-soft btn-sm" data-action="reset-explore-filters">
             Limpiar todos los filtros
@@ -3216,10 +4395,11 @@
         const cardId = getCardId(card);
         const savedIdea = findIdeaForCard(card);
         const studyKey = normalizeStudyType(card.tipo_estudio);
-        const envKey = normalizeTrialEnv(card.entorno_ensayo);
         const studyMeta = STUDY_TYPE_MAP.get(studyKey);
-        const envMeta = ENV_MAP.get(envKey);
+        const cropBadgeHtml = buildCultivoBadgeHtml(card);
+        const envBadgeHtml = buildEntornoBadgeHtml(card);
         const hasPdf = Boolean(sanitizeUrl(card.url_pdf));
+        const hasVisuals = cardHasVisuals(card);
         const licLabel = normalizeLicenseLabel(card.licencia);
         const microtemasHtml = buildMicrotemasHtml(card, true);
         const itemDate = card.fecha || state.batchDate || "";
@@ -3237,16 +4417,14 @@
           >
             <div class="card-pills" style="margin-bottom: 0;">
               <span class="pill pill-area">${meta.emoji} ${escapeHtml(card.area)}</span>
-              ${
-                envMeta
-                  ? `<span class="meta-badge ${envMeta.badgeClass}">${envMeta.emoji} ${escapeHtml(envMeta.label)}</span>`
-                  : ""
-              }
+              ${cropBadgeHtml}
+              ${envBadgeHtml}
               ${
                 studyMeta
                   ? `<span class="meta-badge ${studyMeta.badgeClass}">${studyMeta.emoji} ${escapeHtml(studyMeta.label)}</span>`
                   : ""
               }
+              ${hasVisuals ? '<span class="pill pill-visuals-hint">📈 Cuadros/Figuras</span>' : ""}
               ${card.es_latam === true ? '<span class="pill pill-latam">🌎 LatAm</span>' : ""}
               ${hasPdf ? '<span class="pill pill-pdf">📄 PDF</span>' : ""}
               ${licLabel ? `<span class="pill pill-license">${escapeHtml(licLabel)}</span>` : ""}
@@ -3280,11 +4458,11 @@
     state.modalStage = existing && VALID_STAGES.has(existing.etapa) ? existing.etapa : "guardado";
 
     els.ideaModalTitle.textContent = existing ? "Editar en Embudo" : "Guardar en Embudo";
-    els.ideaModalPaperRef.textContent = `${getAreaMeta(card.area).emoji} ${card.area} · ${
+    els.ideaModalPaperRef.textContent = `${getAreaMeta(card.area).emoji} ${card.area || "Agronomía"} · ${
       card.titulo_es || card.titulo_original
     }`;
-    els.ideaNoteInput.value = existing ? existing.nota : "";
-    els.ideaCharCount.textContent = `${els.ideaNoteInput.value.length} / 280`;
+    els.ideaNoteInput.value = existing ? getIdeaNote(existing) : "";
+    els.ideaCharCount.textContent = `${els.ideaNoteInput.value.length} / 600`;
     els.deleteIdeaModalBtn.classList.toggle("hidden", !existing);
     syncIdeaModalStagePills();
 
@@ -3309,11 +4487,6 @@
     if (!state.modalCard) return;
 
     const note = els.ideaNoteInput.value.trim();
-    if (!note) {
-      showToast("Escribe una nota breve antes de guardar.");
-      return;
-    }
-
     const card = state.modalCard;
     const id = getCardId(card);
     const nowIso = getLocalIsoDate();
@@ -3328,6 +4501,16 @@
       titulo_es: card.titulo_es || card.titulo_original || prev.titulo_es || "",
       titulo_original: card.titulo_original || prev.titulo_original || "",
       area: card.area || prev.area || "",
+      cultivo: card.cultivo || prev.cultivo || "",
+      entorno: card.entorno || prev.entorno || "",
+      microetiquetas:
+        Array.isArray(card.microetiquetas) && card.microetiquetas.length > 0
+          ? card.microetiquetas
+          : Array.isArray(prev.microetiquetas)
+          ? prev.microetiquetas
+          : [],
+      datos_grafico: card.datos_grafico ?? prev.datos_grafico ?? null,
+      material_visual: card.material_visual ?? prev.material_visual ?? null,
       revista: card.revista || prev.revista || "",
       anio: card.anio || prev.anio || "",
       autores: card.autores || prev.autores || "",
@@ -3339,9 +4522,12 @@
       es_latam: typeof card.es_latam === "boolean" ? card.es_latam : Boolean(prev.es_latam),
       entorno_ensayo: card.entorno_ensayo || prev.entorno_ensayo || "",
       tipo_estudio: card.tipo_estudio || prev.tipo_estudio || "",
+      problema_real: card.problema_real || prev.problema_real || "",
       jugada_experimental: card.jugada_experimental || prev.jugada_experimental || "",
       dato_duro: card.dato_duro || prev.dato_duro || "",
       opinion_ia_limitaciones: card.opinion_ia_limitaciones || prev.opinion_ia_limitaciones || "",
+      abstract_original: card.abstract_original || prev.abstract_original || "",
+      origen: card.origen || prev.origen || "",
       cultivos_relacionados: Array.isArray(card.cultivos_relacionados)
         ? card.cultivos_relacionados
         : prev.cultivos_relacionados || [],
@@ -3358,6 +4544,8 @@
       state.ideas.unshift(record);
     }
 
+    state.ideaNotes[id] = note;
+    persistIdeaNotesMap();
     persistIdeas();
     closeIdeaModal();
     renderTodayView();
@@ -3387,6 +4575,10 @@
   function deleteIdeaById(ideaId) {
     state.ideas = state.ideas.filter((item) => item.id !== ideaId);
     state.compareIds = state.compareIds.filter((id) => id !== ideaId);
+    if (Object.prototype.hasOwnProperty.call(state.ideaNotes, ideaId)) {
+      delete state.ideaNotes[ideaId];
+      persistIdeaNotesMap();
+    }
     persistIdeas();
     renderTodayView();
     renderExploreView();
@@ -3395,8 +4587,134 @@
   }
 
   /* ========================================================================
-     VISTA 3: EMBUDO (RADAR + 3 ETAPAS + COMPARADOR + EXPORTACIONES + BACKUP)
+     VISTA 3: EMBUDO NIVEL TESISTA (NOTAS AUTO-GUARDADO, MATRIZ Y EXPORTACIÓN)
      ======================================================================== */
+
+  const noteSaveTimers = new Map();
+  const noteStatusTimers = new Map();
+
+  function scheduleInlineNoteSave(ideaId, textareaEl) {
+    if (!ideaId || !textareaEl) return;
+    if (noteSaveTimers.has(ideaId)) {
+      window.clearTimeout(noteSaveTimers.get(ideaId));
+    }
+
+    const cardEl = textareaEl.closest(".idea-card");
+    const statusEl = cardEl ? cardEl.querySelector(".idea-notes-status") : null;
+    if (statusEl) {
+      statusEl.textContent = "Guardando…";
+      statusEl.classList.add("visible");
+    }
+
+    const timer = window.setTimeout(() => {
+      noteSaveTimers.delete(ideaId);
+      persistIdeaNote(ideaId, textareaEl.value);
+      if (statusEl) {
+        statusEl.textContent = "✓ Guardado";
+        statusEl.classList.add("visible");
+        if (noteStatusTimers.has(ideaId)) {
+          window.clearTimeout(noteStatusTimers.get(ideaId));
+        }
+        const hideTimer = window.setTimeout(() => {
+          statusEl.classList.remove("visible");
+          noteStatusTimers.delete(ideaId);
+        }, 2000);
+        noteStatusTimers.set(ideaId, hideTimer);
+      }
+    }, 400);
+
+    noteSaveTimers.set(ideaId, timer);
+  }
+
+  function flushInlineNoteSave(ideaId, textareaEl) {
+    if (!ideaId || !textareaEl) return;
+    if (noteSaveTimers.has(ideaId)) {
+      window.clearTimeout(noteSaveTimers.get(ideaId));
+      noteSaveTimers.delete(ideaId);
+      persistIdeaNote(ideaId, textareaEl.value);
+      const cardEl = textareaEl.closest(".idea-card");
+      const statusEl = cardEl ? cardEl.querySelector(".idea-notes-status") : null;
+      if (statusEl) {
+        statusEl.textContent = "✓ Guardado";
+        statusEl.classList.add("visible");
+        window.setTimeout(() => statusEl.classList.remove("visible"), 1600);
+      }
+    }
+  }
+
+  function truncateCleanText(rawText, maxLen = 280) {
+    const clean = String(rawText || "").replace(/\s+/g, " ").trim();
+    if (!clean) return "";
+    if (clean.length <= maxLen) return clean;
+    const cut = clean.slice(0, maxLen);
+    const lastSpace = cut.lastIndexOf(" ");
+    const base = lastSpace > maxLen * 0.6 ? cut.slice(0, lastSpace) : cut;
+    return `${base.replace(/[.,;:\s]+$/, "")}…`;
+  }
+
+  function mergeCardIntoIdea(sourceCard, item) {
+    if (!sourceCard) {
+      return { ...item, nota: getIdeaNote(item) };
+    }
+    return {
+      ...sourceCard,
+      ...item,
+      nota: getIdeaNote(item),
+      problema_real: item.problema_real || sourceCard.problema_real || "",
+      jugada_experimental: item.jugada_experimental || sourceCard.jugada_experimental || "",
+      dato_duro: item.dato_duro || sourceCard.dato_duro || "",
+      opinion_ia_limitaciones:
+        item.opinion_ia_limitaciones || sourceCard.opinion_ia_limitaciones || "",
+      abstract_original: item.abstract_original || sourceCard.abstract_original || "",
+      entorno_ensayo: item.entorno_ensayo || sourceCard.entorno_ensayo || "",
+      entorno: item.entorno || sourceCard.entorno || "",
+      cultivo: item.cultivo || sourceCard.cultivo || "",
+      microetiquetas:
+        Array.isArray(item.microetiquetas) && item.microetiquetas.length > 0
+          ? item.microetiquetas
+          : sourceCard.microetiquetas || [],
+      datos_grafico: item.datos_grafico ?? sourceCard.datos_grafico ?? null,
+      material_visual: item.material_visual ?? sourceCard.material_visual ?? null,
+    };
+  }
+
+  function hydrateIdeaSync(item) {
+    const fromToday = state.allCards.find((c) => getCardId(c) === item.id);
+    if (fromToday) return mergeCardIntoIdea(fromToday, item);
+    if (item.fecha && archiveDayCache.has(item.fecha)) {
+      const fromCache = (archiveDayCache.get(item.fecha) || []).find(
+        (c) => getCardId(c) === item.id
+      );
+      if (fromCache) return mergeCardIntoIdea(fromCache, item);
+    }
+    return { ...item, nota: getIdeaNote(item) };
+  }
+
+  async function hydrateIdeaAsync(item) {
+    const syncHydrated = hydrateIdeaSync(item);
+    if (
+      syncHydrated.origen === "openalex_live" ||
+      (syncHydrated.problema_real &&
+        syncHydrated.jugada_experimental &&
+        syncHydrated.dato_duro &&
+        syncHydrated.abstract_original)
+    ) {
+      return syncHydrated;
+    }
+
+    if (item.fecha && /^\d{4}-\d{2}-\d{2}$/.test(item.fecha)) {
+      try {
+        const dayCards = await loadArchiveDayCards(item.fecha);
+        const fromArchive = (dayCards || []).find((c) => getCardId(c) === item.id);
+        if (fromArchive) {
+          return mergeCardIntoIdea(fromArchive, item);
+        }
+      } catch {
+        // Seguir con los campos disponibles localmente
+      }
+    }
+    return syncHydrated;
+  }
 
   function renderRadarCard() {
     const dayLetters = ["D", "L", "M", "X", "J", "V", "S"];
@@ -3459,22 +4777,32 @@
       .join("");
   }
 
-  function getExportScopeIdeas() {
-    const stageItems = state.ideas.filter((item) => item.etapa === state.funnelStage);
-    return stageItems.length > 0 ? stageItems : state.ideas;
+  function getBulkExportTargetIdeas() {
+    if (state.compareIds.length > 0) {
+      const selected = state.compareIds
+        .map((id) => state.ideas.find((item) => item.id === id))
+        .filter(Boolean);
+      if (selected.length > 0) return selected;
+    }
+    return state.ideas;
   }
 
   function renderCompareBar() {
+    const validIds = state.compareIds.filter((id) => state.ideas.some((i) => i.id === id));
+    if (validIds.length !== state.compareIds.length) {
+      state.compareIds = validIds;
+    }
     const count = state.compareIds.length;
     els.compareBar.classList.toggle("hidden", count === 0);
+    els.compareBar.classList.toggle("ready", count >= 2);
     if (count === 0) return;
 
     els.compareBarText.textContent =
       count === 1
-        ? "1 seleccionado · marca 1 o 2 más para comparar"
-        : `${count} artículos listos para comparar`;
+        ? "1/3 seleccionado · marca 1 o 2 más para comparar"
+        : `Matriz comparativa lista (${count}/3)`;
     els.compareOpenBtn.disabled = count < 2;
-    els.compareOpenBtn.textContent = `⚖️ Comparar (${count})`;
+    els.compareOpenBtn.textContent = `⚖️ Comparar seleccionados (${count}/3)`;
   }
 
   function toggleCompareSelection(ideaId) {
@@ -3499,78 +4827,164 @@
 
     if (selected.length < 2) return;
 
-    // Hidratar campos completos si faltan en ideas migradas de v1/v2
-    const hydrated = await Promise.all(
-      selected.map(async (item) => {
-        if (item.jugada_experimental && item.dato_duro && item.opinion_ia_limitaciones) {
-          return item;
-        }
-        const fromToday = state.allCards.find((c) => getCardId(c) === item.id);
-        if (fromToday) return { ...fromToday, ...item, jugada_experimental: item.jugada_experimental || fromToday.jugada_experimental, dato_duro: item.dato_duro || fromToday.dato_duro, opinion_ia_limitaciones: item.opinion_ia_limitaciones || fromToday.opinion_ia_limitaciones, entorno_ensayo: item.entorno_ensayo || fromToday.entorno_ensayo };
+    const hydrated = await Promise.all(selected.map(hydrateIdeaAsync));
 
-        if (item.fecha && /^\d{4}-\d{2}-\d{2}$/.test(item.fecha)) {
-          try {
-            const dayCards = await loadArchiveDayCards(item.fecha);
-            const fromArchive = (dayCards || []).find((c) => getCardId(c) === item.id);
-            if (fromArchive) {
-              return {
-                ...fromArchive,
-                ...item,
-                jugada_experimental: item.jugada_experimental || fromArchive.jugada_experimental,
-                dato_duro: item.dato_duro || fromArchive.dato_duro,
-                opinion_ia_limitaciones: item.opinion_ia_limitaciones || fromArchive.opinion_ia_limitaciones,
-                entorno_ensayo: item.entorno_ensayo || fromArchive.entorno_ensayo,
-              };
-            }
-          } catch {
-            // Seguir con los campos disponibles localmente
-          }
-        }
-        return item;
-      })
-    );
-
-    els.compareColumns.innerHTML = hydrated
-      .map((item) => {
+    const headerCells = hydrated
+      .map((item, idx) => {
         const meta = getAreaMeta(item.area);
-        const envMeta = ENV_MAP.get(normalizeTrialEnv(item.entorno_ensayo));
-        const envLabel = envMeta ? `${envMeta.emoji} ${envMeta.label}` : "No especificado";
+        const soft = getAreaSoftColor(meta);
+        const isOpenAlexLive = item.origen === "openalex_live";
         return `
-          <article class="compare-col" style="--area-color: ${meta.color};">
-            <span class="pill pill-area" style="--area-soft: ${getAreaSoftColor(meta)}; --area-border: ${meta.border};">
-              ${meta.emoji} ${escapeHtml(item.area)}
+          <th
+            scope="col"
+            class="compare-matrix-colhead"
+            style="--area-color: ${meta.color};"
+          >
+            <div class="card-pills" style="margin-bottom: 4px;">
+              <span class="pill pill-area" style="--area-soft: ${soft}; --area-border: ${meta.border};">
+                ${meta.emoji} ${escapeHtml(item.area || `Paper ${idx + 1}`)}
+              </span>
+              ${isOpenAlexLive ? '<span class="pill pill-openalex-live">🌐 OpenAlex</span>' : ""}
+            </div>
+            <div class="compare-matrix-col-title">${escapeHtml(item.titulo_es || item.titulo_original)}</div>
+            <span class="compare-matrix-col-meta">
+              ${escapeHtml(item.revista || "Fuente no especificada")}${
+                item.anio ? ` · ${escapeHtml(item.anio)}` : ""
+              }
             </span>
-            <h3 class="compare-col-title">${escapeHtml(item.titulo_es || item.titulo_original)}</h3>
-            <span class="tiny-note">${escapeHtml(item.revista || "")}${item.anio ? ` · ${escapeHtml(item.anio)}` : ""}</span>
-
-            <div class="compare-field">
-              <span class="compare-field-label">Entorno de ensayo</span>
-              <p class="compare-field-val">${escapeHtml(envLabel)}</p>
-            </div>
-
-            <div class="compare-field">
-              <span class="compare-field-label">🧪 Jugada experimental</span>
-              <p class="compare-field-val">${escapeHtml(item.jugada_experimental || "No disponible en guardado previo.")}</p>
-            </div>
-
-            <div class="compare-field">
-              <span class="compare-field-label">📊 El dato duro</span>
-              <p class="compare-field-val compare-field-dato">${escapeHtml(item.dato_duro || "No disponible en guardado previo.")}</p>
-            </div>
-
-            <div class="compare-field">
-              <span class="compare-field-label">✨ Limitaciones (IA)</span>
-              <p class="compare-field-val">${escapeHtml(item.opinion_ia_limitaciones || "No disponible en guardado previo.")}</p>
-            </div>
-
-            <div class="compare-field">
-              <span class="compare-field-label">📝 Tu nota personal</span>
-              <p class="compare-field-val compare-field-note">“${escapeHtml(item.nota || "")}”</p>
-            </div>
-          </article>
+          </th>
         `;
       })
       .join("");
+
+    const cropEnvCells = hydrated
+      .map((item) => {
+        const cropBadge = buildCultivoBadgeHtml(item);
+        const envBadge = buildEntornoBadgeHtml(item);
+        if (!cropBadge && !envBadge) {
+          return '<td><span class="compare-matrix-muted">No especificado</span></td>';
+        }
+        return `<td><div class="card-meta-badges" style="margin-bottom: 0;">${cropBadge}${envBadge}</div></td>`;
+      })
+      .join("");
+
+    const problemCells = hydrated
+      .map((item) => {
+        const problem = String(item.problema_real || "").trim();
+        if (problem) {
+          return `<td>${escapeHtml(problem)}</td>`;
+        }
+        const absTrim = truncateCleanText(item.abstract_original, 280);
+        if (absTrim) {
+          return `<td><span class="compare-matrix-tag-note">Abstract OpenAlex</span><br />${escapeHtml(
+            absTrim
+          )}</td>`;
+        }
+        return '<td><span class="compare-matrix-muted">No disponible en esta ficha.</span></td>';
+      })
+      .join("");
+
+    const expCells = hydrated
+      .map((item) => {
+        const exp = String(item.jugada_experimental || "").trim();
+        if (exp) {
+          return `<td>${escapeHtml(exp)}</td>`;
+        }
+        if (item.origen === "openalex_live") {
+          return '<td><span class="compare-matrix-muted">Ficha en vivo de OpenAlex (consulta el abstract o artículo original).</span></td>';
+        }
+        return '<td><span class="compare-matrix-muted">No disponible en esta ficha.</span></td>';
+      })
+      .join("");
+
+    const datoCells = hydrated
+      .map((item) => {
+        const dato = String(item.dato_duro || "").trim();
+        if (dato && dato.toLowerCase() !== "sin cifra en el abstract") {
+          return `<td class="compare-matrix-dato">${formatDatoDuroHtml(dato)}</td>`;
+        }
+        if (item.origen === "openalex_live") {
+          const absTrim = truncateCleanText(item.abstract_original, 160);
+          return absTrim
+            ? `<td><span class="compare-matrix-muted">Sin dato extraído · ver resumen arriba.</span></td>`
+            : '<td><span class="compare-matrix-muted">Sin resumen estructurado.</span></td>';
+        }
+        return '<td><span class="compare-matrix-muted">Sin cifra reportada.</span></td>';
+      })
+      .join("");
+
+    const notesCells = hydrated
+      .map((item) => {
+        const noteText = getIdeaNote(item).trim();
+        if (!noteText) {
+          return '<td><span class="compare-matrix-muted">Sin notas personales aún.</span></td>';
+        }
+        return `<td class="compare-matrix-note">${escapeHtml(noteText)}</td>`;
+      })
+      .join("");
+
+    const linkCells = hydrated
+      .map((item) => {
+        const openUrl = sanitizeUrl(item.enlace_abierto) || sanitizeUrl(item.doi);
+        const pdfUrl = sanitizeUrl(item.url_pdf);
+        if (!openUrl && !pdfUrl) {
+          return '<td><span class="compare-matrix-muted">Sin enlace disponible</span></td>';
+        }
+        return `
+          <td>
+            <div class="compare-matrix-links">
+              ${
+                openUrl
+                  ? `<a href="${escapeHtml(openUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xs">Abrir artículo ↗</a>`
+                  : ""
+              }
+              ${
+                pdfUrl
+                  ? `<a href="${escapeHtml(pdfUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-soft btn-xs">📄 PDF</a>`
+                  : ""
+              }
+            </div>
+          </td>
+        `;
+      })
+      .join("");
+
+    els.compareColumns.innerHTML = `
+      <table class="compare-matrix-table">
+        <thead>
+          <tr>
+            <th scope="col" class="compare-matrix-corner">Título y año</th>
+            ${headerCells}
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" class="compare-matrix-rowhead">🌱 Cultivo / Entorno</th>
+            ${cropEnvCells}
+          </tr>
+          <tr>
+            <th scope="row" class="compare-matrix-rowhead">🎯 Problema real</th>
+            ${problemCells}
+          </tr>
+          <tr>
+            <th scope="row" class="compare-matrix-rowhead">🧪 Jugada experimental</th>
+            ${expCells}
+          </tr>
+          <tr>
+            <th scope="row" class="compare-matrix-rowhead">📊 Dato duro</th>
+            ${datoCells}
+          </tr>
+          <tr>
+            <th scope="row" class="compare-matrix-rowhead">📝 Mis notas</th>
+            ${notesCells}
+          </tr>
+          <tr>
+            <th scope="row" class="compare-matrix-rowhead">🔗 Enlace al paper</th>
+            ${linkCells}
+          </tr>
+        </tbody>
+      </table>
+    `;
 
     els.compareModal.classList.remove("hidden");
   }
@@ -3599,17 +5013,22 @@
 
     els.ideasSubtitle.textContent =
       total === 0
-        ? "Guarda papers desde Hoy o Explorar para curar tus finalistas."
+        ? "Guarda papers desde Hoy, Explorar u OpenAlex para curar tus finalistas."
         : `${total} ${total === 1 ? "artículo" : "artículos"} en tu embudo (${countFinalista} finalistas).`;
 
-    const exportList = getExportScopeIdeas();
-    const disableExports = exportList.length === 0;
-    els.exportBibBtn.disabled = disableExports;
-    els.exportRisBtn.disabled = disableExports;
-    els.copyIdeasBtn.disabled = disableExports;
-    els.exportIdeasBtn.disabled = disableExports;
-
     renderCompareBar();
+
+    const exportTargets = getBulkExportTargetIdeas();
+    const disableExports = exportTargets.length === 0;
+    if (els.funnelExportScopeLabel) {
+      els.funnelExportScopeLabel.textContent =
+        state.compareIds.length > 0
+          ? `Seleccionadas (${exportTargets.length})`
+          : `Todo el Embudo (${exportTargets.length})`;
+    }
+    if (els.exportBibBtn) els.exportBibBtn.disabled = disableExports;
+    if (els.exportCsvBtn) els.exportCsvBtn.disabled = disableExports;
+    if (els.copyNotebookLmBtn) els.copyNotebookLmBtn.disabled = disableExports;
 
     const stageItems = state.ideas.filter((item) => item.etapa === state.funnelStage);
     if (stageItems.length === 0) {
@@ -3623,7 +5042,7 @@
           <p class="state-desc">
             ${
               total === 0
-                ? "Toca <strong>Guardar</strong> en cualquier tarjeta para anotar tus ideas y comenzar tu embudo."
+                ? "Toca <strong>Guardar</strong> en cualquier tarjeta de Hoy, Explorar u OpenAlex para comenzar tu embudo."
                 : "Mueve artículos entre etapas con un toque para priorizar tus favoritos y finalistas de tesis."
             }
           </p>
@@ -3637,12 +5056,15 @@
       ? stageItems.filter((item) => {
           const haystack = normalizeSearchText(
             [
-              item.nota,
+              getIdeaNote(item),
               item.titulo_es,
               item.titulo_original,
               item.area,
+              item.cultivo,
+              item.entorno,
               item.revista,
               ...(item.cultivos_relacionados || []),
+              ...getCardMicrotemas(item),
               ...(item.microtemas || []),
             ].join(" ")
           );
@@ -3663,19 +5085,34 @@
 
     els.ideasList.innerHTML = filtered
       .map((item) => {
-        const meta = getAreaMeta(item.area);
+        const enriched = hydrateIdeaSync(item);
+        const meta = getAreaMeta(enriched.area);
         const soft = getAreaSoftColor(meta);
-        const openUrl = sanitizeUrl(item.enlace_abierto);
+        const openUrl = sanitizeUrl(enriched.enlace_abierto) || sanitizeUrl(enriched.doi);
         const isCompared = state.compareIds.includes(item.id);
+        const isOpenAlexLive = enriched.origen === "openalex_live";
+        const cropBadgeHtml = buildCultivoBadgeHtml(enriched);
+        const envBadgeHtml = buildEntornoBadgeHtml(enriched);
+        const extraBadgesHtml =
+          cropBadgeHtml || envBadgeHtml
+            ? `<div class="card-meta-badges">${cropBadgeHtml}${envBadgeHtml}</div>`
+            : "";
+        const microtemasHtml = buildMicrotemasHtml(enriched, true);
+        const visualsHtml = buildVisualsAccordionHtml(enriched, true);
+        const noteValue = getIdeaNote(item);
+        const noteInputId = `idea-inline-note-${hashString(item.id)}`;
+
         return `
           <article
             class="idea-card"
+            data-idea-card-id="${escapeHtml(item.id)}"
             style="--area-color: ${meta.color}; --area-soft: ${soft}; --area-border: ${meta.border};"
           >
             <div class="idea-card-top">
               <div class="card-pills" style="margin-bottom: 0;">
-                <span class="pill pill-area">${meta.emoji} ${escapeHtml(item.area)}</span>
-                ${item.anio ? `<span class="pill pill-neutral">${escapeHtml(item.anio)}</span>` : ""}
+                <span class="pill pill-area">${meta.emoji} ${escapeHtml(enriched.area || "Agronomía")}</span>
+                ${enriched.anio ? `<span class="pill pill-neutral">${escapeHtml(enriched.anio)}</span>` : ""}
+                ${isOpenAlexLive ? '<span class="pill pill-openalex-live">🌐 OpenAlex</span>' : ""}
               </div>
               <button
                 type="button"
@@ -3683,12 +5120,30 @@
                 data-toggle-compare="${escapeHtml(item.id)}"
                 aria-pressed="${isCompared}"
               >
-                ${isCompared ? "✓ Comparando" : "⚖️ Comparar"}
+                ${isCompared ? "☑ Comparar" : "☐ Comparar"}
               </button>
             </div>
 
-            <p class="idea-note-bubble">“${escapeHtml(item.nota)}”</p>
-            <h3 class="idea-paper-title">${escapeHtml(item.titulo_es || item.titulo_original)}</h3>
+            ${extraBadgesHtml}
+
+            <h3 class="idea-paper-title">${escapeHtml(enriched.titulo_es || enriched.titulo_original)}</h3>
+
+            <div class="idea-notes-box">
+              <div class="idea-notes-header">
+                <label class="idea-notes-label" for="${escapeHtml(noteInputId)}">📝 Mis notas</label>
+                <span class="idea-notes-status" aria-live="polite">✓ Guardado</span>
+              </div>
+              <textarea
+                id="${escapeHtml(noteInputId)}"
+                class="idea-notes-textarea"
+                rows="2"
+                data-idea-note-id="${escapeHtml(item.id)}"
+                placeholder="Anota hipótesis, variables, diseño o cómo citar este paper en tu tesis..."
+              >${escapeHtml(noteValue)}</textarea>
+            </div>
+
+            ${microtemasHtml}
+            ${visualsHtml}
 
             <div class="idea-stage-row" role="group" aria-label="Cambiar etapa">
               ${FUNNEL_STAGES.map(
@@ -3730,94 +5185,175 @@
       .join("");
   }
 
-  function buildIdeasMarkdown(items) {
-    const stageLabel = STAGE_MAP.get(state.funnelStage)?.label || "Embudo";
+  function escapeCsvCell(value) {
+    const text = String(value ?? "").replace(/\r?\n/g, " ").trim();
+    if (/[",]/.test(text)) {
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+    return text;
+  }
+
+  async function downloadBulkBibtex() {
+    const targets = getBulkExportTargetIdeas();
+    if (targets.length === 0) return;
+
+    const hydrated = await Promise.all(targets.map(hydrateIdeaAsync));
+    const usedKeys = new Map();
+    const entries = hydrated.map((item) => {
+      const baseKey = buildBibtexKey(item);
+      const seenCount = usedKeys.get(baseKey) || 0;
+      usedKeys.set(baseKey, seenCount + 1);
+      const uniqueKey = seenCount === 0 ? baseKey : `${baseKey}${String.fromCharCode(96 + seenCount)}`;
+      return buildBibtexEntry(item, uniqueKey);
+    });
+
+    const content = entries.join("\n\n") + "\n";
+    downloadTextFile(
+      "agrexandria-embudo.bib",
+      content,
+      "application/x-bibtex;charset=utf-8"
+    );
+    showToast(`Exportado agrexandria-embudo.bib (${hydrated.length}) 📚`);
+  }
+
+  async function downloadBulkCsv() {
+    const targets = getBulkExportTargetIdeas();
+    if (targets.length === 0) return;
+
+    const hydrated = await Promise.all(targets.map(hydrateIdeaAsync));
     const header = [
-      `# Embudo de estudio (${stageLabel}) · Agrexandria`,
-      `Exportado: ${getLocalIsoDate()}`,
+      "Titulo",
+      "Autores",
+      "Anio",
+      "Revista",
+      "DOI",
+      "Cultivo",
+      "Entorno",
+      "Problema",
+      "Jugada_experimental",
+      "Dato_duro",
+      "Mis_notas",
+      "URL",
+    ].join(",");
+
+    const rows = hydrated.map((item) => {
+      const doiClean = String(item.doi || "")
+        .replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")
+        .trim();
+      const cultivo = getCardFilterCultivo(item) || "";
+      const entorno = getCardEntornoV4(item, true) || "";
+      const problema =
+        String(item.problema_real || "").trim() ||
+        (item.origen === "openalex_live" ? truncateCleanText(item.abstract_original, 400) : "");
+      const url = sanitizeUrl(item.enlace_abierto) || sanitizeUrl(item.doi) || sanitizeUrl(item.url_pdf);
+
+      return [
+        item.titulo_es || item.titulo_original || "",
+        item.autores || "",
+        item.anio || "",
+        item.revista || "",
+        doiClean,
+        cultivo,
+        entorno,
+        problema,
+        item.jugada_experimental || "",
+        item.dato_duro || "",
+        getIdeaNote(item),
+        url,
+      ]
+        .map(escapeCsvCell)
+        .join(",");
+    });
+
+    // BOM UTF-8 (\uFEFF) para que Excel reconozca tildes y ñ correctamente
+    const csvContent = `\uFEFF${header}\r\n${rows.join("\r\n")}\r\n`;
+    downloadTextFile("agrexandria-embudo.csv", csvContent, "text/csv;charset=utf-8");
+    showToast(`Exportado agrexandria-embudo.csv (${hydrated.length}) 📊`);
+  }
+
+  function buildNotebookLmText(items) {
+    const lines = [
+      `# Fuentes curadas de estudio — Agrexandria (${getLocalIsoDate()})`,
       `Total de artículos: ${items.length}`,
       "",
     ];
 
-    const body = items.map((item, idx) => {
-      const crops =
-        item.cultivos_relacionados && item.cultivos_relacionados.length > 0
-          ? item.cultivos_relacionados.join(", ")
-          : "general";
-      const microtemas =
-        item.microtemas && item.microtemas.length > 0
-          ? `\n- **Microtemas:** ${item.microtemas.map((t) => `#${t}`).join(" ")}`
+    items.forEach((item, idx) => {
+      const title = item.titulo_es || item.titulo_original || "Sin título";
+      const origTitle =
+        item.titulo_original && item.titulo_original !== title
+          ? `Título original: ${item.titulo_original}`
           : "";
-      return [
-        `## ${idx + 1}. ${item.titulo_es || item.titulo_original}`,
-        `- **Etapa:** ${STAGE_MAP.get(item.etapa)?.label || item.etapa}`,
-        `- **Mi nota:** ${item.nota}`,
-        `- **Área:** ${item.area} (${item.anio || "s/f"})`,
-        `- **Revista:** ${item.revista || "No disponible"}`,
-        `- **Cultivos:** ${crops}${microtemas}`,
-        `- **Enlace:** ${item.enlace_abierto || item.doi || "No disponible"}`,
-        `- **Guardado el:** ${item.fecha_guardado || ""}`,
-        "",
-      ].join("\n");
+      const apa = buildApaCitation(item);
+      const cultivo = getCardFilterCultivo(item);
+      const entorno = getCardEntornoV4(item, true);
+      const metaParts = [
+        item.area ? `Área: ${item.area}` : "",
+        cultivo ? `Cultivo: ${cultivo}` : "",
+        entorno ? `Entorno: ${entorno}` : "",
+        item.revista ? `Revista: ${item.revista}` : "",
+        item.anio ? `Año: ${item.anio}` : "",
+      ].filter(Boolean);
+      const url = sanitizeUrl(item.enlace_abierto) || sanitizeUrl(item.doi) || sanitizeUrl(item.url_pdf);
+      const problem = String(item.problema_real || "").trim();
+      const exp = String(item.jugada_experimental || "").trim();
+      const dato = String(item.dato_duro || "").trim();
+      const limits = String(item.opinion_ia_limitaciones || "").trim();
+      const abstractText = String(item.abstract_original || "").trim();
+      const noteText = getIdeaNote(item).trim();
+
+      lines.push(`## ${idx + 1}. ${title}`);
+      if (origTitle) lines.push(origTitle);
+      lines.push(`**Cita APA (7ª ed.):** ${apa}`);
+      if (metaParts.length > 0) lines.push(`**Metadatos:** ${metaParts.join(" | ")}`);
+      if (url) lines.push(`**Enlace:** ${url}`);
+
+      if (problem || exp || dato || limits) {
+        lines.push("**Resumen técnico:**");
+        if (problem) lines.push(`- Problema real: ${problem}`);
+        if (exp) lines.push(`- Jugada experimental: ${exp}`);
+        if (dato && dato.toLowerCase() !== "sin cifra en el abstract") {
+          lines.push(`- Dato duro: ${dato}`);
+        }
+        if (limits) lines.push(`- Limitaciones (IA): ${limits}`);
+      }
+
+      if (abstractText) {
+        lines.push(`**Abstract:** ${abstractText}`);
+      }
+
+      if (noteText) {
+        lines.push(`**Mis notas personales:** ${noteText}`);
+      }
+
+      lines.push("", "---", "");
     });
 
-    return [...header, ...body].join("\n");
+    return lines.join("\n").trim() + "\n";
   }
 
-  async function copyIdeasToClipboard() {
-    const items = getExportScopeIdeas();
-    if (items.length === 0) return;
-    const md = buildIdeasMarkdown(items);
+  async function copyBulkForNotebookLm() {
+    const targets = getBulkExportTargetIdeas();
+    if (targets.length === 0) return;
+
+    const hydrated = await Promise.all(targets.map(hydrateIdeaAsync));
+    const textBlock = buildNotebookLmText(hydrated);
     try {
-      await copyTextSafe(md);
-      showToast(`Copiados ${items.length} artículo(s) en Markdown 📋`);
+      await copyTextSafe(textBlock);
+      showToast(`Copiado para NotebookLM (${hydrated.length} ficha${hydrated.length === 1 ? "" : "s"}) 🧠`);
     } catch {
-      showToast("No se pudo copiar automáticamente; usa Exportar .md");
+      showToast("No se pudo copiar al portapapeles; verifica los permisos del navegador.");
     }
-  }
-
-  function downloadIdeasMarkdown() {
-    const items = getExportScopeIdeas();
-    if (items.length === 0) return;
-    downloadTextFile(
-      `agrexandria-${state.funnelStage}-${getLocalIsoDate()}.md`,
-      buildIdeasMarkdown(items),
-      "text/markdown;charset=utf-8"
-    );
-    showToast("Archivo .md descargado ⬇️");
-  }
-
-  function downloadStageBibtex() {
-    const items = getExportScopeIdeas();
-    if (items.length === 0) return;
-    const content = items.map(buildBibtexEntry).join("\n\n") + "\n";
-    downloadTextFile(
-      `agrexandria-${state.funnelStage}-${getLocalIsoDate()}.bib`,
-      content,
-      "application/x-bibtex;charset=utf-8"
-    );
-    showToast(`Exportados ${items.length} artículo(s) en .bib 📚`);
-  }
-
-  function downloadStageRis() {
-    const items = getExportScopeIdeas();
-    if (items.length === 0) return;
-    const content = items.map(buildRisEntry).join("\n\n") + "\n";
-    downloadTextFile(
-      `agrexandria-${state.funnelStage}-${getLocalIsoDate()}.ris`,
-      content,
-      "application/x-research-info-systems;charset=utf-8"
-    );
-    showToast(`Exportados ${items.length} artículo(s) en .ris 🗂️`);
   }
 
   function exportFullBackupJson() {
     const payload = {
       app: "Agrexandria",
-      version: 3,
+      version: 4,
       exportedAt: new Date().toISOString(),
       prefs: state.prefs,
       ideas: state.ideas,
+      ideaNotes: state.ideaNotes,
       appearance: state.appearance,
       areaWeights: state.areaWeights,
       cardFeedback: state.cardFeedback,
@@ -3846,13 +5382,24 @@
         const validCrops = Array.isArray(data.prefs.crops)
           ? Array.from(new Set(data.prefs.crops.filter((c) => CROP_MAP.has(c)))).slice(0, 3)
           : [];
-        if (validAreas.length === 3) {
+        if (validAreas.length >= 1) {
           savePreferences({ areas: validAreas, crops: validCrops });
         }
       }
 
+      if (data.ideaNotes && typeof data.ideaNotes === "object" && !Array.isArray(data.ideaNotes)) {
+        state.ideaNotes = { ...state.ideaNotes, ...data.ideaNotes };
+        persistIdeaNotesMap();
+      }
+
       if (Array.isArray(data.ideas)) {
         state.ideas = data.ideas.map(normalizeIdeaRecord).filter((item) => item && item.id);
+        for (const item of state.ideas) {
+          if (item.nota && !Object.prototype.hasOwnProperty.call(state.ideaNotes, item.id)) {
+            state.ideaNotes[item.id] = item.nota;
+          }
+        }
+        persistIdeaNotesMap();
         persistIdeas();
       }
 
@@ -3902,6 +5449,15 @@
     renderAppearanceStudioUI();
 
     if (!state.prefs) return;
+
+    const areasCount = state.prefs.areas.length;
+    const totalAreas = AREAS_CATALOG.length;
+    if (els.settingsAreasCountBadge) {
+      els.settingsAreasCountBadge.textContent = `${areasCount} de ${totalAreas}`;
+    }
+    if (els.settingsAreasLabel) {
+      els.settingsAreasLabel.textContent = `Tus áreas favoritas (${areasCount} de ${totalAreas} seleccionadas)`;
+    }
 
     els.settingsAreasPills.innerHTML = state.prefs.areas
       .map((areaName) => {
@@ -4412,8 +5968,9 @@
         const dx = e.changedTouches[0].clientX - startX;
         const dy = e.changedTouches[0].clientY - startY;
 
+        const activePicks = getActiveTodayPicks();
         if (Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-          if (dx < 0 && state.currentPickIndex < state.dailyPicks.length - 1) {
+          if (dx < 0 && state.currentPickIndex < activePicks.length - 1) {
             state.currentPickIndex += 1;
             renderTodayView();
           } else if (dx > 0 && state.currentPickIndex > 0) {
@@ -4440,10 +5997,27 @@
     const actionEl = event.target.closest("[data-action]");
     if (!actionEl) return;
 
+    const action = actionEl.dataset.action;
+    if (action === "reset-hoy-area-filter") {
+      state.todayAreaFilter = "todas";
+      state.currentPickIndex = 0;
+      renderTodayView();
+      return;
+    }
+
+    if (action === "zoom-figure") {
+      openFigureZoomModal({
+        url: actionEl.dataset.figUrl || "",
+        label: actionEl.dataset.figLabel || "Figura",
+        caption: actionEl.dataset.figCaption || "",
+        pageUrl: actionEl.dataset.figPage || "",
+      });
+      return;
+    }
+
     const { card, cardDate, source } = getCardFromStageContext(stageEl);
     if (!card) return;
 
-    const action = actionEl.dataset.action;
     if (action === "open-idea-modal") {
       openIdeaModal(card, cardDate);
     } else if (action === "listen-card") {
@@ -4462,6 +6036,27 @@
      ======================================================================== */
 
   function bindEvents() {
+    // Manejo automático onerror (capture phase) para figuras de Europe PMC:
+    // oculta la imagen rota y muestra el botón limpio "Ver figura en Europe PMC ↗".
+    document.addEventListener(
+      "error",
+      (event) => {
+        const target = event.target;
+        if (!target || target.tagName !== "IMG") return;
+        if (target.dataset && target.dataset.visualImg === "1") {
+          const thumbBtn = target.closest(".visual-fig-thumb-btn");
+          const mediaWrap = target.closest(".visual-fig-media");
+          if (thumbBtn) thumbBtn.classList.add("hidden");
+          const fallback = mediaWrap ? mediaWrap.querySelector(".visual-fig-fallback") : null;
+          if (fallback) fallback.classList.remove("hidden");
+        } else if (target === els.figureZoomImg && !els.figureZoomModal.classList.contains("hidden")) {
+          closeFigureZoomModal();
+          showToast("No se pudo cargar la figura; ábrela en Europe PMC.");
+        }
+      },
+      true
+    );
+
     // Botón rápido en top-bar: alterna claro/oscuro o lleva al Estudio si es oscuro nativo
     els.themeToggleBtn.addEventListener("click", () => {
       if (NATIVE_DARK_THEMES.has(state.appearance.theme)) {
@@ -4531,7 +6126,23 @@
       showToast("Recargando lote de hoy...");
     });
 
-    // Onboarding
+    // Onboarding (1 a 15 áreas sin límite + botones rápidos)
+    if (els.onboardingSelectAllBtn) {
+      els.onboardingSelectAllBtn.addEventListener("click", () => {
+        state.draftAreas = AREAS_CATALOG.map((a) => a.name);
+        renderOnboardingChoices();
+        showToast(`Todas las áreas seleccionadas (${AREAS_CATALOG.length} de ${AREAS_CATALOG.length})`);
+      });
+    }
+
+    if (els.onboardingSelectTop3Btn) {
+      els.onboardingSelectTop3Btn.addEventListener("click", () => {
+        state.draftAreas = getTopThreeAreas(state.draftAreas);
+        renderOnboardingChoices();
+        showToast("Seleccionadas tus 3 áreas principales ⭐");
+      });
+    }
+
     els.areasChoiceGrid.addEventListener("click", (e) => {
       const tile = e.target.closest("[data-area]");
       if (tile) handleAreaChoiceClick(tile.dataset.area);
@@ -4543,7 +6154,7 @@
     });
 
     els.onboardingNextBtn.addEventListener("click", () => {
-      if (state.draftAreas.length !== 3) return;
+      if (state.draftAreas.length < 1) return;
       state.onboardingStep = 2;
       renderOnboardingStep();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -4563,7 +6174,19 @@
 
     els.onboardingFinishBtn.addEventListener("click", finishOnboarding);
 
-    // Hoy: navegación libre entre 3 tarjetas
+    // Hoy: chips rápidos de área favorita + navegación libre de tarjetas
+    if (els.hoyAreaChips) {
+      els.hoyAreaChips.addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-hoy-area]");
+        if (!chip) return;
+        const targetArea = chip.dataset.hoyArea || "todas";
+        if (state.todayAreaFilter === targetArea) return;
+        state.todayAreaFilter = targetArea;
+        state.currentPickIndex = 0;
+        renderTodayView();
+      });
+    }
+
     els.dailyTabs.addEventListener("click", (e) => {
       const tab = e.target.closest("[data-pick-index]");
       if (!tab) return;
@@ -4580,7 +6203,8 @@
     });
 
     els.nextCardBtn.addEventListener("click", () => {
-      if (state.currentPickIndex < state.dailyPicks.length - 1) {
+      const activePicks = getActiveTodayPicks();
+      if (state.currentPickIndex < activePicks.length - 1) {
         state.currentPickIndex += 1;
         renderTodayView();
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -4605,11 +6229,56 @@
       handleCardStageClick(els.paperDetailModalStage, e)
     );
 
-    // Explorar unificada: Hoy vs Histórico + filtros combinables
+    // Explorar unificada: Lote de hoy | Histórico | OpenAlex en vivo
     els.exploreScopeSwitch.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-explore-scope]");
       if (btn) setExploreScope(btn.dataset.exploreScope);
     });
+
+    if (els.exploreOpenAlexPanel) {
+      els.exploreOpenAlexPanel.addEventListener("submit", (e) => {
+        e.preventDefault();
+        searchOpenAlexLive();
+      });
+    }
+
+    if (els.openalexQueryInput) {
+      els.openalexQueryInput.addEventListener("input", (e) => {
+        state.openalex.query = e.target.value;
+        if (els.openalexQueryClearBtn) {
+          els.openalexQueryClearBtn.classList.toggle("hidden", state.openalex.query.trim() === "");
+        }
+      });
+    }
+
+    if (els.openalexQueryClearBtn) {
+      els.openalexQueryClearBtn.addEventListener("click", () => {
+        state.openalex.query = "";
+        if (els.openalexQueryInput) {
+          els.openalexQueryInput.value = "";
+          els.openalexQueryInput.focus();
+        }
+        els.openalexQueryClearBtn.classList.add("hidden");
+      });
+    }
+
+    if (els.openalexYearFrom) {
+      els.openalexYearFrom.addEventListener("change", (e) => {
+        state.openalex.yearFrom = Number(e.target.value) || OPENALEX_DEFAULT_FROM;
+      });
+    }
+
+    if (els.openalexYearTo) {
+      els.openalexYearTo.addEventListener("change", (e) => {
+        state.openalex.yearTo = Number(e.target.value) || OPENALEX_DEFAULT_TO;
+      });
+    }
+
+    if (els.openalexOaToggle) {
+      els.openalexOaToggle.addEventListener("change", (e) => {
+        state.openalex.oaOnly = Boolean(e.target.checked);
+      });
+    }
 
     els.exploreSearchInput.addEventListener("input", (e) => {
       state.exploreSearch = e.target.value;
@@ -4638,13 +6307,29 @@
       renderExploreView();
     });
 
+    if (els.exploreCropSelect) {
+      els.exploreCropSelect.addEventListener("change", (e) => {
+        state.exploreCrop = e.target.value;
+        state.exploreLimit = EXPLORE_PAGE_SIZE;
+        renderExploreView();
+      });
+    }
+
+    if (els.exploreEnvSelect) {
+      els.exploreEnvSelect.addEventListener("change", (e) => {
+        state.exploreEnv = e.target.value;
+        state.exploreLimit = EXPLORE_PAGE_SIZE;
+        renderExploreView();
+      });
+    }
+
     els.exploreQuickFilters.addEventListener("click", (e) => {
       const chip = e.target.closest("[data-quick-filter]");
       if (!chip) return;
       const key = chip.dataset.quickFilter;
       state.exploreLimit = EXPLORE_PAGE_SIZE;
       if (key === "campo") {
-        state.exploreEnv = state.exploreEnv === "campo" ? "todos" : "campo";
+        state.exploreEnv = state.exploreEnv === "Campo abierto" ? "todos" : "Campo abierto";
       } else if (key === "latam") {
         state.exploreLatamOnly = !state.exploreLatamOnly;
       } else if (key === "pdf") {
@@ -4654,14 +6339,6 @@
       } else if (key === "investigacion" || key === "revision") {
         state.exploreStudyType = state.exploreStudyType === key ? "todos" : key;
       }
-      renderExploreView();
-    });
-
-    els.exploreEnvFilters.addEventListener("click", (e) => {
-      const chip = e.target.closest("[data-filter-env]");
-      if (!chip) return;
-      state.exploreEnv = chip.dataset.filterEnv;
-      state.exploreLimit = EXPLORE_PAGE_SIZE;
       renderExploreView();
     });
 
@@ -4688,6 +6365,27 @@
       const retryHistBtn = e.target.closest('[data-action="retry-history-index"]');
       if (retryHistBtn) {
         ensureHistoryIndexLoaded();
+        return;
+      }
+
+      const retryOaBtn = e.target.closest('[data-action="retry-openalex-search"]');
+      if (retryOaBtn) {
+        searchOpenAlexLive();
+        return;
+      }
+
+      const oaShareBtn = e.target.closest("[data-oa-share]");
+      if (oaShareBtn) {
+        const card = state.openalex.results.find(
+          (c) => getCardId(c) === oaShareBtn.dataset.oaShare
+        );
+        if (card) openShareModal(card, "");
+        return;
+      }
+
+      const oaSaveBtn = e.target.closest("[data-oa-save]");
+      if (oaSaveBtn) {
+        saveOpenAlexCardToEmbudo(oaSaveBtn.dataset.oaSave);
         return;
       }
 
@@ -4718,7 +6416,7 @@
       btn.addEventListener("click", () => switchView(btn.dataset.view));
     });
 
-    // Embudo: etapas, búsqueda, comparador, exportaciones y respaldo
+    // Embudo: etapas, búsqueda, notas auto-guardadas, matriz comparativa y exportaciones
     els.funnelStagesBar.addEventListener("click", (e) => {
       const tab = e.target.closest("[data-funnel-stage]");
       if (!tab) return;
@@ -4737,10 +6435,11 @@
     });
     els.compareOpenBtn.addEventListener("click", openCompareModal);
 
-    els.exportBibBtn.addEventListener("click", downloadStageBibtex);
-    els.exportRisBtn.addEventListener("click", downloadStageRis);
-    els.copyIdeasBtn.addEventListener("click", copyIdeasToClipboard);
-    els.exportIdeasBtn.addEventListener("click", downloadIdeasMarkdown);
+    if (els.exportBibBtn) els.exportBibBtn.addEventListener("click", downloadBulkBibtex);
+    if (els.exportCsvBtn) els.exportCsvBtn.addEventListener("click", downloadBulkCsv);
+    if (els.copyNotebookLmBtn) {
+      els.copyNotebookLmBtn.addEventListener("click", copyBulkForNotebookLm);
+    }
     els.exportBackupBtn.addEventListener("click", exportFullBackupJson);
     els.importBackupBtn.addEventListener("click", () => els.importBackupInput.click());
     els.importBackupInput.addEventListener("change", (e) => {
@@ -4751,7 +6450,36 @@
       }
     });
 
+    els.ideasList.addEventListener("input", (e) => {
+      const textarea = e.target.closest("[data-idea-note-id]");
+      if (!textarea) return;
+      scheduleInlineNoteSave(textarea.dataset.ideaNoteId, textarea);
+    });
+
+    els.ideasList.addEventListener("focusout", (e) => {
+      const textarea = e.target.closest("[data-idea-note-id]");
+      if (!textarea) return;
+      flushInlineNoteSave(textarea.dataset.ideaNoteId, textarea);
+    });
+
     els.ideasList.addEventListener("click", (e) => {
+      const microtemaBtn = e.target.closest("[data-microtema]");
+      if (microtemaBtn) {
+        filterExploreByMicrotema(microtemaBtn.dataset.microtema);
+        return;
+      }
+
+      const zoomBtn = e.target.closest('[data-action="zoom-figure"]');
+      if (zoomBtn) {
+        openFigureZoomModal({
+          url: zoomBtn.dataset.figUrl || "",
+          label: zoomBtn.dataset.figLabel || "Figura",
+          caption: zoomBtn.dataset.figCaption || "",
+          pageUrl: zoomBtn.dataset.figPage || "",
+        });
+        return;
+      }
+
       const compareBtn = e.target.closest("[data-toggle-compare]");
       if (compareBtn) {
         toggleCompareSelection(compareBtn.dataset.toggleCompare);
@@ -4767,7 +6495,7 @@
       const shareBtn = e.target.closest("[data-share-idea]");
       if (shareBtn) {
         const idea = state.ideas.find((item) => item.id === shareBtn.dataset.shareIdea);
-        if (idea) openShareModal(idea, idea.fecha || "");
+        if (idea) openShareModal(hydrateIdeaSync(idea), idea.fecha || "");
         return;
       }
 
@@ -4781,14 +6509,44 @@
       if (editBtn) {
         const idea = state.ideas.find((item) => item.id === editBtn.dataset.editIdea);
         if (idea) {
-          const matchedCard = state.allCards.find((c) => getCardId(c) === idea.id) || idea;
+          const matchedCard = hydrateIdeaSync(idea);
           openIdeaModal(matchedCard, idea.fecha || "");
         }
       }
     });
 
-    // Ajustes -> cambiar preferencias
+    // Ajustes -> cambiar preferencias y atajos rápidos de áreas
     els.editPrefsBtn.addEventListener("click", () => openOnboarding(true));
+
+    if (els.settingsSelectAllBtn) {
+      els.settingsSelectAllBtn.addEventListener("click", () => {
+        if (!state.prefs) return;
+        savePreferences({
+          areas: AREAS_CATALOG.map((a) => a.name),
+          crops: state.prefs.crops || [],
+        });
+        computeDailyRecommendations();
+        renderTodayView();
+        renderExploreView();
+        renderSettingsView();
+        showToast(`${AREAS_CATALOG.length} de ${AREAS_CATALOG.length} áreas seleccionadas ✓`);
+      });
+    }
+
+    if (els.settingsSelectTop3Btn) {
+      els.settingsSelectTop3Btn.addEventListener("click", () => {
+        if (!state.prefs) return;
+        savePreferences({
+          areas: getTopThreeAreas(state.prefs.areas || []),
+          crops: state.prefs.crops || [],
+        });
+        computeDailyRecommendations();
+        renderTodayView();
+        renderExploreView();
+        renderSettingsView();
+        showToast("Ajustado a tus 3 áreas principales ⭐");
+      });
+    }
 
     // Mini reproductor de audio neuronal
     els.audioPlayPauseBtn.addEventListener("click", audioPlayer.togglePlayPause);
@@ -4824,7 +6582,7 @@
     });
 
     els.ideaNoteInput.addEventListener("input", () => {
-      els.ideaCharCount.textContent = `${els.ideaNoteInput.value.length} / 280`;
+      els.ideaCharCount.textContent = `${els.ideaNoteInput.value.length} / 600`;
     });
 
     els.ideaForm.addEventListener("submit", saveIdeaFromModal);
@@ -4872,7 +6630,12 @@
     els.shareWhatsappBtn.addEventListener("click", () => {
       if (!state.shareCard) return;
       const card = state.shareCard;
-      const directUrl = buildDirectPaperUrl(card, state.shareCardDate);
+      const directUrl =
+        card.origen === "openalex_live"
+          ? sanitizeUrl(card.enlace_abierto) ||
+            sanitizeUrl(card.doi) ||
+            buildDirectPaperUrl(card, state.shareCardDate)
+          : buildDirectPaperUrl(card, state.shareCardDate);
       const datoRaw = String(card.dato_duro || "").trim();
       const datoLine =
         datoRaw && datoRaw.toLowerCase() !== "sin cifra en el abstract"
@@ -4881,7 +6644,11 @@
       const journalLine = card.revista
         ? `\n📚 ${card.revista}${card.anio ? ` (${card.anio})` : ""}`
         : "";
-      const text = `🌿 *${card.titulo_es || card.titulo_original}*${datoLine}${journalLine}\n\nLee la ficha completa en Agrexandria:\n${directUrl}`;
+      const ctaLine =
+        card.origen === "openalex_live"
+          ? `Ver artículo en acceso abierto:\n${directUrl}`
+          : `Lee la ficha completa en Agrexandria:\n${directUrl}`;
+      const text = `🌿 *${card.titulo_es || card.titulo_original}*${datoLine}${journalLine}\n\n${ctaLine}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
       closeShareModal();
     });
@@ -4904,10 +6671,24 @@
       if (e.target === els.paperDetailModal) closePaperDetailModal();
     });
 
+    // Modal Zoom de Figura (Europe PMC)
+    if (els.closeFigureZoomBtn) {
+      els.closeFigureZoomBtn.addEventListener("click", closeFigureZoomModal);
+    }
+    if (els.figureZoomDoneBtn) {
+      els.figureZoomDoneBtn.addEventListener("click", closeFigureZoomModal);
+    }
+    if (els.figureZoomModal) {
+      els.figureZoomModal.addEventListener("click", (e) => {
+        if (e.target === els.figureZoomModal) closeFigureZoomModal();
+      });
+    }
+
     // Tecla Escape cierra modales abiertos
     document.addEventListener("keydown", (e) => {
       if (e.key !== "Escape") return;
-      if (!els.shareModal.classList.contains("hidden")) closeShareModal();
+      if (els.figureZoomModal && !els.figureZoomModal.classList.contains("hidden")) closeFigureZoomModal();
+      else if (!els.shareModal.classList.contains("hidden")) closeShareModal();
       else if (!els.ideaModal.classList.contains("hidden")) closeIdeaModal();
       else if (!els.compareModal.classList.contains("hidden")) closeCompareModal();
       else if (!els.paperDetailModal.classList.contains("hidden")) closePaperDetailModal();
@@ -4963,6 +6744,7 @@
     loadIdeas();
     loadAreaLearning();
     loadReadingStats();
+    initOpenAlexYearSelects();
     bindEvents();
     registerServiceWorker();
     refreshPushStatus();

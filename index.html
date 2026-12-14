@@ -114,26 +114,35 @@
             <div class="migration-banner hidden" id="migration-banner" role="status">
               <span class="migration-icon" aria-hidden="true">🌿</span>
               <div>
-                <strong>¡Bienvenido a Agrexandria v3!</strong> Ampliamos el catálogo a
-                <strong>15 áreas especializadas</strong>. Tu Embudo e ideas se conservaron
-                intactas; solo vuelve a elegir tus 3 áreas favoritas.
+                <strong>¡Bienvenido a Agrexandria v4!</strong> Ampliamos el catálogo a
+                <strong>15 áreas especializadas</strong> sin límite de selección. Tu Embudo y notas
+                se conservaron intactos; elige tus áreas favoritas.
               </div>
             </div>
 
-            <!-- Paso 1: 3 áreas favoritas (de las 15) -->
+            <!-- Paso 1: Áreas favoritas sin límite (1 a 15) -->
             <div id="onboarding-step-1">
               <h2 class="onboarding-title" id="onboarding-heading">
-                Elige tus 3 áreas favoritas de agronomía
+                Elige tus áreas favoritas de agronomía
               </h2>
               <p class="onboarding-subtitle">
-                En <strong>Hoy</strong> recibirás <strong>2 papers</strong> a tu medida y
-                <strong>1 descubrimiento</strong> fuera de tu zona; y en <strong>Explorar</strong>
-                tendrás todo el lote diario y el archivo histórico.
+                Selecciona desde <strong>1 hasta las 15 áreas</strong>. En <strong>Hoy</strong>
+                tendrás tu dosis recomendada con chips rápidos para filtrar por área; y en
+                <strong>Explorar</strong> el lote diario, histórico y buscador en vivo en OpenAlex.
               </p>
 
               <div class="selection-counter-row">
-                <span class="selection-counter" id="areas-counter">0 de 3 seleccionadas</span>
-                <span class="selection-hint">Elige exactamente 3 de 15</span>
+                <span class="selection-counter" id="areas-counter">0 de 15 áreas seleccionadas</span>
+                <span class="selection-hint">Mín. 1 · Sin límite</span>
+              </div>
+
+              <div class="area-quick-actions" role="group" aria-label="Selección rápida de áreas">
+                <button type="button" class="btn btn-soft btn-xs" id="onboarding-select-all-btn">
+                  ✓ Seleccionar todas
+                </button>
+                <button type="button" class="btn btn-soft btn-xs" id="onboarding-select-top3-btn">
+                  ⭐ Solo mis principales (3)
+                </button>
               </div>
 
               <div
@@ -236,6 +245,16 @@
             </div>
           </div>
 
+          <!-- Chips rápidos de áreas favoritas (visible cuando hay >1 área seleccionada) -->
+          <div
+            class="hoy-area-chips-wrap hidden"
+            id="hoy-area-chips-wrap"
+            role="region"
+            aria-label="Filtrar Hoy por área favorita"
+          >
+            <div class="chip-scroll-row hoy-area-chips" id="hoy-area-chips" role="tablist"></div>
+          </div>
+
           <div class="daily-header-panel" id="daily-header-panel">
             <div class="daily-header-meta">
               <span class="daily-label" id="daily-label">1 de 3 · Selección de hoy</span>
@@ -272,7 +291,7 @@
           </div>
         </section>
 
-        <!-- Vista 2: EXPLORAR UNIFICADA (Hoy vs. Histórico acumulado) -->
+        <!-- Vista 2: EXPLORAR UNIFICADA (Lote de hoy | Histórico | OpenAlex en vivo) -->
         <section class="app-view hidden" id="view-explorar" aria-label="Explorar artículos">
           <!-- Modo lista + filtros -->
           <div id="explore-browse-panel">
@@ -292,9 +311,9 @@
               </button>
             </div>
 
-            <!-- Selector pastilla: Hoy (60) | Histórico -->
+            <!-- Selector pastilla: Lote de hoy | Histórico | OpenAlex -->
             <div
-              class="segmented-control explore-scope-switch"
+              class="segmented-control segmented-control-3 explore-scope-switch"
               id="explore-scope-switch"
               role="tablist"
               aria-label="Fuente de artículos"
@@ -307,7 +326,7 @@
                 data-explore-scope="hoy"
                 id="explore-scope-hoy-btn"
               >
-                Hoy (0)
+                Lote de hoy
               </button>
               <button
                 type="button"
@@ -319,9 +338,19 @@
               >
                 Histórico
               </button>
+              <button
+                type="button"
+                class="segmented-btn"
+                role="tab"
+                aria-selected="false"
+                data-explore-scope="openalex"
+                id="explore-scope-openalex-btn"
+              >
+                OpenAlex
+              </button>
             </div>
 
-            <div class="explore-filters-panel">
+            <div class="explore-filters-panel" id="explore-local-filters-panel">
               <!-- Buscador en vivo por palabra clave, cultivo o microtema -->
               <div class="search-wrap">
                 <span class="search-icon" aria-hidden="true">🔎</span>
@@ -350,6 +379,22 @@
                 </div>
               </div>
 
+              <!-- Selectores compactos agronómicos: Cultivo y Entorno -->
+              <div class="explore-select-row">
+                <div class="filter-field">
+                  <label for="explore-crop-select" class="filter-field-label">Cultivo</label>
+                  <div class="select-wrap">
+                    <select id="explore-crop-select" class="filter-select"></select>
+                  </div>
+                </div>
+                <div class="filter-field">
+                  <label for="explore-env-select" class="filter-field-label">Entorno</label>
+                  <div class="select-wrap">
+                    <select id="explore-env-select" class="filter-select"></select>
+                  </div>
+                </div>
+              </div>
+
               <!-- Fila horizontal de filtros rápidos combinables de 1 toque -->
               <div class="filter-field">
                 <span class="filter-field-label">Filtros rápidos (combinables)</span>
@@ -360,18 +405,71 @@
                   aria-label="Filtros rápidos combinables"
                 ></div>
               </div>
-
-              <!-- Entorno de ensayo (desplegable/chips) -->
-              <div class="filter-field">
-                <span class="filter-field-label">Entorno de ensayo</span>
-                <div
-                  class="chip-scroll-row"
-                  id="explore-env-filters"
-                  role="group"
-                  aria-label="Filtrar por entorno de ensayo"
-                ></div>
-              </div>
             </div>
+
+            <!-- Buscador en vivo hacia OpenAlex (literatura 2015–2026+) -->
+            <form
+              class="explore-filters-panel openalex-search-panel hidden"
+              id="explore-openalex-panel"
+            >
+              <div class="openalex-panel-head">
+                <span class="openalex-badge">🌐 OpenAlex en vivo</span>
+                <span class="openalex-hint">Búsqueda directa por título o palabras clave</span>
+              </div>
+
+              <div class="search-wrap">
+                <span class="search-icon" aria-hidden="true">🔎</span>
+                <input
+                  type="search"
+                  id="openalex-query-input"
+                  class="search-input search-input-clearable"
+                  placeholder="Ej.: drought tolerance potato, Phytophthora infestans..."
+                  autocomplete="off"
+                />
+                <button
+                  type="button"
+                  class="search-clear-btn hidden"
+                  id="openalex-query-clear-btn"
+                  aria-label="Borrar búsqueda en OpenAlex"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div class="openalex-years-row">
+                <div class="filter-field">
+                  <label for="openalex-year-from" class="filter-field-label">Desde</label>
+                  <div class="select-wrap">
+                    <select id="openalex-year-from" class="filter-select"></select>
+                  </div>
+                </div>
+                <div class="filter-field">
+                  <label for="openalex-year-to" class="filter-field-label">Hasta</label>
+                  <div class="select-wrap">
+                    <select id="openalex-year-to" class="filter-select"></select>
+                  </div>
+                </div>
+              </div>
+
+              <div class="openalex-controls-footer">
+                <label class="oa-switch-label" for="openalex-oa-toggle">
+                  <input
+                    type="checkbox"
+                    id="openalex-oa-toggle"
+                    class="oa-switch-input"
+                    checked
+                  />
+                  <span class="oa-switch-track" aria-hidden="true">
+                    <span class="oa-switch-thumb"></span>
+                  </span>
+                  <span class="oa-switch-text">Solo acceso abierto</span>
+                </label>
+
+                <button type="submit" class="btn btn-primary btn-sm" id="openalex-search-btn">
+                  🔎 Buscar
+                </button>
+              </div>
+            </form>
 
             <!-- Indicador de filtro por microtema activo -->
             <div class="active-tag-bar hidden" id="explore-active-tag-bar">
@@ -468,20 +566,20 @@
             </button>
           </div>
 
-          <!-- Barra de comparador lado a lado (visible al marcar 1-3 papers) -->
-          <div class="compare-bar hidden" id="compare-bar" role="region" aria-label="Comparador">
-            <span class="compare-bar-text" id="compare-bar-text">0 seleccionados</span>
+          <!-- Barra de matriz comparativa lado a lado (visible al marcar 1-3 papers) -->
+          <div class="compare-bar hidden" id="compare-bar" role="region" aria-label="Matriz comparativa">
+            <span class="compare-bar-text" id="compare-bar-text">0/3 seleccionados</span>
             <div class="compare-bar-actions">
               <button type="button" class="btn btn-soft btn-xs" id="compare-clear-btn">
-                Limpiar
+                Limpiar selección
               </button>
               <button type="button" class="btn btn-primary btn-xs" id="compare-open-btn" disabled>
-                ⚖️ Comparar
+                ⚖️ Comparar seleccionados (0/3)
               </button>
             </div>
           </div>
 
-          <!-- Buscador y acciones de exportación bibliográfica / respaldo -->
+          <!-- Buscador y barra compacta de exportación en bloque / respaldo -->
           <div class="ideas-toolbar">
             <div class="search-wrap">
               <span class="search-icon" aria-hidden="true">🔎</span>
@@ -494,19 +592,22 @@
               />
             </div>
 
-            <div class="funnel-export-grid">
-              <button type="button" class="btn btn-soft btn-sm" id="export-bib-btn">
-                📚 Exportar .bib
-              </button>
-              <button type="button" class="btn btn-soft btn-sm" id="export-ris-btn">
-                🗂️ Exportar .ris
-              </button>
-              <button type="button" class="btn btn-soft btn-sm" id="copy-ideas-btn">
-                📋 Copiar .md
-              </button>
-              <button type="button" class="btn btn-soft btn-sm" id="export-ideas-btn">
-                ⬇️ Exportar .md
-              </button>
+            <div class="funnel-export-card" aria-label="Exportación en bloque">
+              <div class="funnel-export-head">
+                <span class="funnel-export-label">📦 Exportación en bloque</span>
+                <span class="funnel-export-scope" id="funnel-export-scope-label">Todo el Embudo (0)</span>
+              </div>
+              <div class="funnel-export-bar">
+                <button type="button" class="btn btn-soft btn-xs" id="export-bib-btn">
+                  📚 Exportar .bib
+                </button>
+                <button type="button" class="btn btn-soft btn-xs" id="export-csv-btn">
+                  📊 Exportar .csv
+                </button>
+                <button type="button" class="btn btn-soft btn-xs" id="copy-notebooklm-btn">
+                  🧠 Copiar para NotebookLM
+                </button>
+              </div>
             </div>
 
             <div class="backup-row">
@@ -766,11 +867,26 @@
             </article>
 
             <article class="settings-card">
-              <h3 class="settings-card-title">Tus preferencias de lectura</h3>
+              <div class="settings-card-header-row">
+                <h3 class="settings-card-title mb-0">Tus preferencias de lectura</h3>
+                <span class="studio-live-badge" id="settings-areas-count-badge">0 de 15</span>
+              </div>
 
               <div class="settings-group">
-                <span class="settings-label">Tus 3 áreas favoritas (de 15)</span>
+                <span class="settings-label" id="settings-areas-label">Tus áreas favoritas</span>
                 <div class="pill-wrap" id="settings-areas-pills"></div>
+                <div
+                  class="area-quick-actions settings-area-quick-actions"
+                  role="group"
+                  aria-label="Cambio rápido de áreas favoritas"
+                >
+                  <button type="button" class="btn btn-soft btn-xs" id="settings-select-all-btn">
+                    ✓ Seleccionar todas
+                  </button>
+                  <button type="button" class="btn btn-soft btn-xs" id="settings-select-top3-btn">
+                    ⭐ Solo mis principales (3)
+                  </button>
+                </div>
               </div>
 
               <div class="settings-group">
@@ -966,19 +1082,18 @@
           </div>
 
           <label for="idea-note-input" class="form-label">
-            Tu nota en 1 línea (¿qué probarías o qué te dejó este paper?)
+            Tu nota personal (opcional · también puedes editarla directo en el Embudo)
           </label>
           <textarea
             id="idea-note-input"
             class="idea-textarea"
             rows="3"
-            maxlength="280"
+            maxlength="600"
             placeholder="Ej.: Evaluar este umbral de riego en parcelas piloto la próxima campaña..."
-            required
           ></textarea>
           <div class="textarea-meta">
             <span class="tiny-note">Se guarda localmente en tu Embudo de estudio.</span>
-            <span class="char-count" id="idea-char-count">0 / 280</span>
+            <span class="char-count" id="idea-char-count">0 / 600</span>
           </div>
 
           <div class="modal-actions">
@@ -1060,7 +1175,7 @@
       </div>
     </div>
 
-    <!-- Modal de comparador lado a lado (2 o 3 artículos del Embudo) -->
+    <!-- Modal de matriz comparativa lado a lado (2 o 3 artículos del Embudo) -->
     <div
       class="modal-backdrop hidden"
       id="compare-modal"
@@ -1068,21 +1183,21 @@
       aria-modal="true"
       aria-labelledby="compare-modal-title"
     >
-      <div class="modal-sheet modal-sheet-wide">
+      <div class="modal-sheet modal-sheet-wide modal-sheet-compare modal-sheet-tall">
         <div class="modal-handle" aria-hidden="true"></div>
         <div class="modal-header">
-          <h2 class="modal-title" id="compare-modal-title">⚖️ Comparador de artículos</h2>
+          <h2 class="modal-title" id="compare-modal-title">⚖️ Matriz comparativa</h2>
           <button
             type="button"
             class="icon-close-btn"
             id="close-compare-modal-btn"
-            aria-label="Cerrar comparador"
+            aria-label="Cerrar matriz comparativa"
           >
             ✕
           </button>
         </div>
-        <p class="tiny-note compare-hint">Desliza horizontalmente para comparar columnas.</p>
-        <div class="compare-columns-scroll" id="compare-columns"></div>
+        <p class="tiny-note compare-hint">Desliza horizontalmente para comparar columnas lado a lado.</p>
+        <div class="compare-matrix-scroll" id="compare-columns"></div>
       </div>
     </div>
 
@@ -1108,6 +1223,48 @@
           </button>
         </div>
         <div class="paper-detail-modal-body" id="paper-detail-modal-stage"></div>
+      </div>
+    </div>
+
+    <!-- Modal de zoom simple para figuras reales de Europe PMC -->
+    <div
+      class="modal-backdrop hidden"
+      id="figure-zoom-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="figure-zoom-title"
+    >
+      <div class="modal-sheet modal-sheet-wide modal-sheet-tall">
+        <div class="modal-handle" aria-hidden="true"></div>
+        <div class="modal-header">
+          <h2 class="modal-title" id="figure-zoom-title">Figura</h2>
+          <button
+            type="button"
+            class="icon-close-btn"
+            id="close-figure-zoom-btn"
+            aria-label="Cerrar vista ampliada de figura"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="figure-zoom-stage">
+          <img src="" alt="" id="figure-zoom-img" class="figure-zoom-img" />
+        </div>
+        <p class="figure-zoom-caption" id="figure-zoom-caption"></p>
+        <div class="modal-actions">
+          <a
+            href="#"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-soft"
+            id="figure-zoom-link"
+          >
+            Ver figura en Europe PMC ↗
+          </a>
+          <button type="button" class="btn btn-primary" id="figure-zoom-done-btn">
+            Cerrar
+          </button>
+        </div>
       </div>
     </div>
 

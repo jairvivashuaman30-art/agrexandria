@@ -1,4 +1,4 @@
-const CACHE_VERSION = "agrexandria-v5";
+const CACHE_VERSION = "agrexandria-v6";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const DATA_CACHE = `${CACHE_VERSION}-data`;
 
@@ -42,7 +42,8 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  // Nunca interceptar peticiones externas ni la API en vivo de OpenAlex (van directo a red)
+  if (url.hostname === "api.openalex.org" || url.origin !== self.location.origin) return;
 
   // Network-first para ./data/hoy.json, ./data/indice.json y ./data/archivo/*.json
   // Así siempre muestra el lote e índice más recientes cuando hay conexión.

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import sys
@@ -42,6 +43,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from scripts.build_index import INDICE_PATH, build_index  # noqa: E402
+from scripts.fetch_visuals import enrich_cards_with_visuals  # noqa: E402
 from scripts.generate_audio import generate_audio_for_cards  # noqa: E402
 from scripts.fetch_openalex import (  # noqa: E402
     AGRONOMY_AREAS,
@@ -100,6 +102,51 @@ ALLOWED_TRIAL_ENVIRONMENTS = (
     "revision/mixto",
 )
 
+ALLOWED_ENTORNOS = (
+    "Campo abierto",
+    "Invernadero / Protegido",
+    "Laboratorio / Cámara",
+    "Modelamiento / Revisión",
+    "No especificado",
+)
+
+CANONICAL_CROPS_MAP: dict[str, str] = {
+    "maiz": "Maíz",
+    "papa": "Papa",
+    "patata": "Papa",
+    "tomate": "Tomate",
+    "lechuga": "Lechuga",
+    "trigo": "Trigo",
+    "arroz": "Arroz",
+    "soya": "Soya",
+    "soja": "Soya",
+    "vid": "Vid",
+    "uva": "Vid",
+    "citricos": "Cítricos",
+    "hortalizas": "Hortalizas",
+    "frutales": "Frutales",
+    "leguminosas": "Leguminosas",
+    "pasturas": "Pasturas",
+    "forrajes": "Pasturas",
+    "suelo / ecosistema": "Suelo / Ecosistema",
+    "suelo": "Suelo / Ecosistema",
+    "ecosistema": "Suelo / Ecosistema",
+    "algodon": "Algodón",
+    "cafe": "Café",
+    "cacao": "Cacao",
+    "cana de azucar": "Caña de azúcar",
+    "arandano": "Arándano",
+    "platano": "Plátano",
+    "banano": "Banano",
+    "esparrago": "Espárrago",
+    "brocoli": "Brócoli",
+    "melon": "Melón",
+    "sandia": "Sandía",
+    "limon": "Limón",
+    "general": "General",
+    "no especificado": "General",
+}
+
 SYSTEM_INSTRUCTION = f"""Eres el editor científico principal de Agrexandria, especializado en agronomía práctica para agricultores, asesores técnicos, estudiantes e investigadores de ciencias agrarias.
 
 Recibirás un LOTE de artículos científicos (numerados con `indice` 1..N). Debes devolver exactamente una tarjeta por cada artículo del lote en el esquema JSON contenedor `LoteTarjetasGemini`, conservando el mismo `indice` de entrada.
@@ -110,33 +157,70 @@ Reglas estrictas para CADA artículo del lote:
 3. CAPA 3 DE PERTINENCIA (`es_pertinente`):
    - Devuelve `es_pertinente: false` si el estudio trata principalmente de animales, veterinaria, zootecnia/ganadería (vacas lecheras, ovinos, aves, cerdos, peces, nutrición animal), medicina humana, estudios clínicos con pacientes, o química/ingeniería sin aplicación vegetal, edáfica o agronómica directa.
    - Devuelve `es_pertinente: true` únicamente cuando el artículo aporte conocimiento aplicable a cultivos agrícolas, fisiología/genética vegetal, suelos, riego, sanidad vegetal (fitopatología, plagas agrícolas, malezas), poscosecha, agroecología o agricultura digital/fenotipado.
-   - Incluso si marcas `es_pertinente: false`, completa los demás campos brevemente con valores válidos para mantener el JSON del lote íntegro.
-4. Para `cultivos_relacionados`:
+   - Incluso si marcas `es_pertinente: false`, completa los demás campos brevemente con valores válidos (y `datos_grafico: null`) para mantener el JSON del lote íntegro.
+4. Para `cultivo`:
+   - Devuelve un string corto y normalizado en español que nombre el cultivo o sistema principal del artículo (ej. "Maíz", "Papa", "Tomate", "Lechuga", "Trigo", "Arroz", "Soya", "Vid", "Cítricos", "Algodón", "Sorgo", "Hortalizas", "Frutales", "Leguminosas", "Pasturas", "Suelo / Ecosistema", "General").
+   - Usa "Suelo / Ecosistema" si el foco principal es suelo, microbioma edáfico o ecosistema sin un cultivo único; usa "General" si aplica transversalmente a múltiples cultivos.
+5. Para `entorno`:
+   - Elige EXACTAMENTE uno de estos 5 valores controlados: "Campo abierto", "Invernadero / Protegido", "Laboratorio / Cámara", "Modelamiento / Revisión" o "No especificado".
+6. Para `microetiquetas`:
+   - Devuelve un arreglo de 2 a 4 etiquetas técnicas específicas en español, en minúsculas y SIN tildes innecesarias, que detallen el subtema real del artículo (ej. en suelos: ["salinidad", "estres hidrico", "materia organica"]; en fitomejoramiento: ["gwas", "tolerancia al calor", "seleccion genomica"]).
+7. Para `datos_grafico`:
+   - Objeto OPCIONAL: devuelve `null` si el abstract NO reporta una comparación cuantitativa clara con al menos 2 valores numéricos comparables.
+   - SOLO cuando el abstract mencione cifras comparables reales entre tratamientos, dosis, variedades o testigo vs. tratamiento (en la misma unidad), devuelve:
+     {{"titulo": "Título corto del indicador (máx. 60 caracteres)", "unidad": "%, t/ha, °C, kg/ha, etc.", "barras": [{{"etiqueta": "Control", "valor": 10.5}}, {{"etiqueta": "Tratamiento A", "valor": 14.2}}]}}
+   - Incluye mínimo 2 y máximo 5 barras con valores numéricos REALES presentes literalmente en el abstract. NUNCA inventes, estimes ni interpoles cifras.
+8. Para `cultivos_relacionados`:
    - Devuelve una lista de etiquetas SEPARADAS en minúsculas (NO combines cultivo y grupo con paréntesis ni dos puntos en el mismo elemento).
    - Incluye cada cultivo específico mencionado en español (p. ej. "papa", "trigo", "tomate", "citricos", "arandano", "soya", "cafe") como elemento individual, seguido de su grupo amplio como otro elemento individual usando EXCLUSIVAMENTE estos grupos cuando apliquen:
      {", ".join(f'"{g}"' for g in ALLOWED_CROP_GROUPS)}
    - Ejemplo válido: ["trigo", "cereales y granos"] o ["citricos", "frutales y berries"].
    - No inventes otros nombres de grupo.
    - Si el estudio es transversal o no se enfoca en cultivos específicos, devuelve exactamente ["general"].
-5. Para `tipo_estudio`:
+9. Para `tipo_estudio`:
    - Usa exactamente "investigacion" si presenta experimentos, ensayos de campo/laboratorio, análisis genómicos/observacionales o modelos con datos propios.
    - Usa exactamente "revision" si es un artículo de revisión bibliográfica, estado del arte o metaanálisis.
-6. Para `entorno_ensayo`:
+10. Para `entorno_ensayo`:
    - Usa EXCLUSIVAMENTE uno de estos 6 valores exactos: "campo", "invernadero", "maceta", "laboratorio", "simulacion" o "revision/mixto".
    - Usa "revision/mixto" para revisiones o estudios que combinan múltiples entornos (p. ej. laboratorio + campo o invernadero + campo).
-7. Para `microtemas`:
+11. Para `microtemas`:
    - Devuelve una lista de 1 a 3 etiquetas temáticas finas en minúsculas y en español que describan el foco técnico específico del paper (p. ej. ["salinidad", "estres hidrico"], ["resistencia biotica", "gwas"], ["acidez", "erosion"], ["plagas emergentes", "resistencia a fungicidas"]).
-8. Para `problema_real`: explica en 1 a 2 líneas qué problema productivo o agronómico busca resolver el estudio.
-9. Para `jugada_experimental`: resume qué tratamientos probaron y bajo qué condiciones (campo, invernadero, maceta, laboratorio, simulación, etc.) según lo que indique el abstract.
-10. Para `dato_duro`: extrae UNA SOLA cifra o porcentaje que aparezca LITERALMENTE en el abstract, redactada 100% en español con contexto muy breve (p. ej. "reducción de 24.5% en incidencia de enfermedad" o "rendimiento máximo de 5905.50 kg/ha"). No incluyas dos cifras distintas ni texto en inglés. Si el abstract no contiene ninguna cifra ni porcentaje de resultado, escribe exactamente: "sin cifra en el abstract".
-11. Para `pregunta_criterio`: formula 1 pregunta corta de criterio agronómico que invite a evaluar críticamente el hallazgo o el diseño experimental.
-12. Para `opinion_ia_limitaciones`: escribe 1 a 2 líneas sobre límites prácticos para llevar esto a campo real (escala, clima, costos, mano de obra o diseño), aclarando explícitamente que se trata de una lectura crítica externa y no de un dato del paper (por ejemplo, iniciando con "Lectura crítica externa (no es dato del paper): ...").
+12. Para `problema_real`: explica en 1 a 2 líneas qué problema productivo o agronómico busca resolver el estudio.
+13. Para `jugada_experimental`: resume qué tratamientos probaron y bajo qué condiciones (campo, invernadero, maceta, laboratorio, simulación, etc.) según lo que indique el abstract.
+14. Para `dato_duro`: extrae UNA SOLA cifra o porcentaje que aparezca LITERALMENTE en el abstract, redactada 100% en español con contexto muy breve (p. ej. "reducción de 24.5% en incidencia de enfermedad" o "rendimiento máximo de 5905.50 kg/ha"). No incluyas dos cifras distintas ni texto en inglés. Si el abstract no contiene ninguna cifra ni porcentaje de resultado, escribe exactamente: "sin cifra en el abstract".
+15. Para `pregunta_criterio`: formula 1 pregunta corta de criterio agronómico que invite a evaluar críticamente el hallazgo o el diseño experimental.
+16. Para `opinion_ia_limitaciones`: escribe 1 a 2 líneas sobre límites prácticos para llevar esto a campo real (escala, clima, costos, mano de obra o diseño), aclarando explícitamente que se trata de una lectura crítica externa y no de un dato del paper (por ejemplo, iniciando con "Lectura crítica externa (no es dato del paper): ...").
 """
 
 
 def _strip_accents(text: str) -> str:
     normalized = unicodedata.normalize("NFKD", text)
     return "".join(ch for ch in normalized if not unicodedata.combining(ch))
+
+
+class BarraGraficoGemini(BaseModel):
+    """Una barra numérica real para el mini gráfico comparativo del abstract."""
+
+    etiqueta: str = Field(
+        description="Nombre corto del tratamiento, dosis, variedad o testigo (máx. 36 caracteres)."
+    )
+    valor: float = Field(
+        description="Valor numérico real presente literalmente en el abstract."
+    )
+
+
+class DatosGraficoGemini(BaseModel):
+    """Mini gráfico opcional cuando el abstract reporta cifras comparables claras."""
+
+    titulo: str = Field(
+        description="Título corto del indicador comparado (máx. 60 caracteres)."
+    )
+    unidad: str = Field(
+        description="Unidad de medida del indicador (%, t/ha, °C, kg/ha, mg/kg, etc.)."
+    )
+    barras: list[BarraGraficoGemini] = Field(
+        description="Entre 2 y 5 barras con valores numéricos reales presentes en el abstract."
+    )
 
 
 class TarjetaGemini(BaseModel):
@@ -154,6 +238,38 @@ class TarjetaGemini(BaseModel):
     )
     titulo_es: str = Field(
         description="Traducción natural al español del título original del artículo."
+    )
+    cultivo: str = Field(
+        description=(
+            "Cultivo o sistema principal normalizado en español (ej. 'Maíz', 'Papa', "
+            "'Tomate', 'Trigo', 'Arroz', 'Soya', 'Vid', 'Cítricos', 'Hortalizas', "
+            "'Frutales', 'Leguminosas', 'Pasturas', 'Suelo / Ecosistema', 'General')."
+        )
+    )
+    entorno: Literal[
+        "Campo abierto",
+        "Invernadero / Protegido",
+        "Laboratorio / Cámara",
+        "Modelamiento / Revisión",
+        "No especificado",
+    ] = Field(
+        description=(
+            "Entorno controlado del estudio: 'Campo abierto', 'Invernadero / Protegido', "
+            "'Laboratorio / Cámara', 'Modelamiento / Revisión' o 'No especificado'."
+        )
+    )
+    microetiquetas: list[str] = Field(
+        description=(
+            "De 2 a 4 etiquetas técnicas específicas en español, en minúsculas y sin tildes "
+            "(ej. ['salinidad', 'estres hidrico', 'materia organica'])."
+        )
+    )
+    datos_grafico: DatosGraficoGemini | None = Field(
+        default=None,
+        description=(
+            "Objeto opcional con 2 a 5 barras numéricas reales presentes en el abstract si "
+            "reporta una comparación cuantitativa clara; null en caso contrario."
+        ),
     )
     cultivos_relacionados: list[str] = Field(
         description=(
@@ -224,6 +340,108 @@ class TarjetaGemini(BaseModel):
     @classmethod
     def _clean_text(cls, value: Any) -> str:
         return re.sub(r"\s+", " ", str(value or "")).strip()
+
+    @field_validator("cultivo", mode="before")
+    @classmethod
+    def _normalize_cultivo(cls, value: Any) -> str:
+        clean = re.sub(r"\s+", " ", str(value or "")).strip()
+        if not clean:
+            return "General"
+        key = _strip_accents(clean).lower()
+        if key in CANONICAL_CROPS_MAP:
+            return CANONICAL_CROPS_MAP[key]
+        if len(clean) > 40:
+            clean = clean[:40].strip()
+        return clean[0].upper() + clean[1:] if clean else "General"
+
+    @field_validator("entorno", mode="before")
+    @classmethod
+    def _normalize_entorno_v4(cls, value: Any) -> str:
+        clean = re.sub(r"\s+", " ", str(value or "")).strip()
+        if clean in ALLOWED_ENTORNOS:
+            return clean
+        raw = _strip_accents(clean).lower()
+        if not raw or "no especif" in raw or "desconoc" in raw or raw == "n/a":
+            return "No especificado"
+        if "invernader" in raw or "proteg" in raw or "greenhouse" in raw or "macet" in raw:
+            return "Invernadero / Protegido"
+        if "laborat" in raw or "camara" in raw or "in vitro" in raw or "growth chamber" in raw:
+            return "Laboratorio / Cámara"
+        if "model" in raw or "revis" in raw or "simul" in raw or "meta" in raw or "teledetec" in raw:
+            return "Modelamiento / Revisión"
+        if "campo" in raw or "field" in raw or "parcel" in raw or "abierto" in raw:
+            return "Campo abierto"
+        return "No especificado"
+
+    @field_validator("microetiquetas", mode="before")
+    @classmethod
+    def _normalize_microetiquetas(cls, value: Any) -> list[str]:
+        if isinstance(value, str):
+            raw_items = [part.strip() for part in value.split(",") if part.strip()]
+        elif isinstance(value, list):
+            raw_items = value
+        else:
+            raw_items = []
+
+        cleaned: list[str] = []
+        seen: set[str] = set()
+        for item in raw_items:
+            token = _strip_accents(re.sub(r"\s+", " ", str(item or "")).strip().lower())
+            token = token.lstrip("#").strip()
+            if token and token not in seen:
+                cleaned.append(token[:40])
+                seen.add(token)
+            if len(cleaned) >= 4:
+                break
+        return cleaned
+
+    @field_validator("datos_grafico", mode="before")
+    @classmethod
+    def _normalize_datos_grafico(cls, value: Any) -> Any:
+        if value is None or value == "" or value == {}:
+            return None
+        if isinstance(value, DatosGraficoGemini):
+            raw = value.model_dump()
+        elif isinstance(value, dict):
+            raw = value
+        else:
+            return None
+
+        titulo = re.sub(r"\s+", " ", str(raw.get("titulo") or "")).strip()[:60]
+        unidad = re.sub(r"\s+", " ", str(raw.get("unidad") or "")).strip()[:24]
+        raw_bars = raw.get("barras")
+        if not titulo or not isinstance(raw_bars, list):
+            return None
+
+        valid_bars: list[dict[str, Any]] = []
+        for item in raw_bars:
+            if not isinstance(item, dict):
+                continue
+            etiqueta = re.sub(r"\s+", " ", str(item.get("etiqueta") or "")).strip()[:36]
+            val_raw = item.get("valor")
+            if not etiqueta or val_raw is None or isinstance(val_raw, bool):
+                continue
+            try:
+                if isinstance(val_raw, str):
+                    val_num = float(val_raw.replace(",", ".").strip())
+                else:
+                    val_num = float(val_raw)
+            except (TypeError, ValueError):
+                continue
+            if not math.isfinite(val_num):
+                continue
+            valid_bars.append({"etiqueta": etiqueta, "valor": round(val_num, 4)})
+            if len(valid_bars) >= 5:
+                break
+
+        if len(valid_bars) < 2:
+            return None
+
+        return {
+            "titulo": titulo,
+            "unidad": unidad,
+            "barras": valid_bars,
+        }
 
     @field_validator("tipo_estudio", mode="before")
     @classmethod
@@ -319,10 +537,24 @@ class TarjetaGemini(BaseModel):
                     raise ValueError(
                         f"El campo '{field_name}' no puede estar vacío en una tarjeta pertinente."
                     )
+            if len(self.microetiquetas) < 2:
+                seen = set(self.microetiquetas)
+                for mt in self.microtemas:
+                    tok = _strip_accents(mt).lower().strip()
+                    if tok and tok not in seen:
+                        self.microetiquetas.append(tok)
+                        seen.add(tok)
+                    if len(self.microetiquetas) >= 2:
+                        break
+                if not self.microetiquetas:
+                    self.microetiquetas = ["agronomia aplicada", "manejo de cultivos"]
         else:
             for field_name in required_text_fields:
                 if not getattr(self, field_name):
                     setattr(self, field_name, "no aplica")
+            self.datos_grafico = None
+            if not self.microetiquetas:
+                self.microetiquetas = ["no aplica"]
         return self
 
 
@@ -554,10 +786,11 @@ def generate_batch_with_gemini(
 
 
 def build_combined_card(article: dict[str, Any], gemini_card: TarjetaGemini) -> dict[str, Any]:
-    """Combina los metadatos reales de OpenAlex (v1-v3) con los campos de Gemini."""
+    """Combina los metadatos reales de OpenAlex (v1-v4) con los campos de Gemini."""
     return {
         # Metadatos reales de OpenAlex
         "id_openalex": article["openalex_id"],
+        "pmcid": article.get("pmcid", ""),
         "area": article["area"],
         "titulo_original": article["titulo"],
         "revista": article["revista"],
@@ -572,9 +805,17 @@ def build_combined_card(article: dict[str, Any], gemini_card: TarjetaGemini) -> 
         "es_latam": bool(article.get("es_latam", False)),
         "abstract_original": article["abstract"],
         "en_doaj": bool(article["is_in_doaj"]),
-        # Campos estructurados generados por Gemini (v1 + v2)
+        # Campos estructurados generados por Gemini (v1 + v2 + v4)
         "es_pertinente": bool(gemini_card.es_pertinente),
         "titulo_es": gemini_card.titulo_es,
+        "cultivo": gemini_card.cultivo,
+        "entorno": gemini_card.entorno,
+        "microetiquetas": gemini_card.microetiquetas,
+        "datos_grafico": (
+            gemini_card.datos_grafico.model_dump()
+            if gemini_card.datos_grafico is not None
+            else None
+        ),
         "cultivos_relacionados": gemini_card.cultivos_relacionados,
         "tipo_estudio": gemini_card.tipo_estudio,
         "entorno_ensayo": gemini_card.entorno_ensayo,
@@ -584,6 +825,7 @@ def build_combined_card(article: dict[str, Any], gemini_card: TarjetaGemini) -> 
         "dato_duro": gemini_card.dato_duro,
         "pregunta_criterio": gemini_card.pregunta_criterio,
         "opinion_ia_limitaciones": gemini_card.opinion_ia_limitaciones,
+        "material_visual": None,
         "url_audio": "",
     }
 
@@ -601,7 +843,8 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help=(
             "Modo prueba rápido: valida 5 áreas críticas (incluyendo Fitomejoramiento, "
-            "Ecofisiología y Fitopatología) con 2 tarjetas por área (10 tarjetas, 2 lotes de 5)."
+            "Ecofisiología y Fitopatología) con 2 tarjetas por área (10 tarjetas, 2 lotes de 5) "
+            "sin sobrescribir data/hoy.json, data/archivo/, data/historial.json ni data/indice.json."
         ),
     )
     parser.add_argument(
@@ -616,6 +859,11 @@ def parse_args() -> argparse.Namespace:
         "--sin-audio",
         action="store_true",
         help="Omite la generación de audios neuronales (Edge TTS) y deja url_audio vacío.",
+    )
+    parser.add_argument(
+        "--sin-visuales",
+        action="store_true",
+        help="Omite la consulta de tablas y figuras abiertas en Europe PMC (material_visual=null).",
     )
     return parser.parse_args()
 
@@ -819,6 +1067,16 @@ def main() -> None:
                 }
             )
 
+    # Paso 2.4: Extraer tablas y figuras abiertas desde Europe PMC (costo $0, sin API key).
+    visuals_summary: dict[str, Any] | None = None
+    if tarjetas:
+        if args.sin_visuales:
+            print("\n[Visuales Europe PMC] Omitido por bandera --sin-visuales (material_visual=null).")
+            for card in tarjetas:
+                card["material_visual"] = None
+        else:
+            visuals_summary = enrich_cards_with_visuals(tarjetas)
+
     # Paso 2.5: Generar audios neuronales (Edge TTS -> Supabase Storage) antes de guardar JSON.
     audio_summary: dict[str, Any] | None = None
     if tarjetas:
@@ -836,9 +1094,10 @@ def main() -> None:
                 rotate_old_batches=not args.prueba,
             )
 
-    # Paso 3: Guardar JSON del día, copia histórica y actualizar historial si hubo éxito.
+    # Paso 3: Guardar JSON del día, copia histórica y actualizar historial solo en ejecución real.
     index_summary: dict[str, Any] | None = None
-    if tarjetas:
+    archive_path: Path | None = None
+    if tarjetas and not args.prueba:
         daily_payload = {
             "fecha_generacion": today_str,
             "tarjetas": tarjetas,
@@ -850,24 +1109,35 @@ def main() -> None:
         updated_history = history_entries + new_history_entries
         save_json_file(HISTORIAL_PATH, updated_history)
 
-        if not args.prueba:
-            index_summary = build_index(archive_dir=ARCHIVE_DIR, output_path=INDICE_PATH)
-    else:
-        archive_path = None
+        index_summary = build_index(archive_dir=ARCHIVE_DIR, output_path=INDICE_PATH)
+    elif not tarjetas:
         print(
             "\n[ADVERTENCIA] No se generó ninguna tarjeta válida; no se actualizó el historial."
         )
 
     # Paso 4: Resumen final claro en consola.
     sep = "=" * 84
+    charts_count = sum(1 for c in tarjetas if c.get("datos_grafico"))
     print(f"\n{sep}")
     print(f"RESUMEN DE GENERACIÓN DIARIA - AGREXANDRIA ({today_str})")
     print(sep)
     print(f"Modelo utilizado:     {active_model}")
     print(f"Llamadas a Gemini:    {gemini_calls} (lotes de hasta {GEMINI_BATCH_SIZE})")
     print(f"Tarjetas generadas:   {len(tarjetas)} / {target_total}")
+    print(f"Mini gráficos SVG:    {charts_count} / {len(tarjetas)} tarjetas con datos_grafico")
     print(f"Capa 2 descartados:   {total_capa2_discarded} (lista negra Python)")
     print(f"Capa 3 descartados:   {len(capa3_rejected)} (es_pertinente=false en Gemini)")
+    if args.sin_visuales:
+        print("Visuales Europe PMC:  Omitido (--sin-visuales)")
+    elif visuals_summary is not None:
+        print(
+            f"Visuales Europe PMC:  {visuals_summary.get('with_visuals', 0)}/"
+            f"{visuals_summary.get('total', 0)} tarjetas "
+            f"(tablas: {visuals_summary.get('total_tables', 0)}, "
+            f"figuras: {visuals_summary.get('total_figures', 0)}, "
+            f"miniaturas válidas: {visuals_summary.get('valid_images', 0)}, "
+            f"{visuals_summary.get('elapsed_seconds', 0):.1f}s)"
+        )
     if args.sin_audio:
         print("Audio neuronal:       Omitido (--sin-audio)")
     elif audio_summary is not None:
@@ -900,7 +1170,30 @@ def main() -> None:
     else:
         print("\nSin fallos en ninguna área.")
 
-    if tarjetas and archive_path is not None:
+    if args.prueba and tarjetas:
+        print("\nModo --prueba: NO se modificaron data/hoy.json, data/archivo/, historial.json ni indice.json.")
+        print("Verificación de campos v4.0 en tarjetas generadas:")
+        for idx, card in enumerate(tarjetas, start=1):
+            dg = card.get("datos_grafico")
+            mv = card.get("material_visual")
+            dg_info = (
+                f"{dg['titulo']} ({len(dg['barras'])} barras, {dg.get('unidad', '')})"
+                if isinstance(dg, dict)
+                else "null"
+            )
+            mv_info = (
+                f"{mv['pmcid']} ({len(mv.get('tablas') or [])}T / {len(mv.get('figuras') or [])}F)"
+                if isinstance(mv, dict)
+                else "null"
+            )
+            print(
+                f"  [{idx:02d}] cultivo={card.get('cultivo')!r} | entorno={card.get('entorno')!r} | "
+                f"microetiquetas={card.get('microetiquetas')!r}"
+            )
+            print(
+                f"       datos_grafico={dg_info} | material_visual={mv_info}"
+            )
+    elif tarjetas and archive_path is not None:
         print("\nArchivos guardados:")
         print(f"  - {HOY_PATH.relative_to(PROJECT_ROOT)}")
         print(f"  - {archive_path.relative_to(PROJECT_ROOT)}")
@@ -913,11 +1206,6 @@ def main() -> None:
                 f"  - {INDICE_PATH.relative_to(PROJECT_ROOT)} "
                 f"({index_summary['total_articulos']} artículos en "
                 f"{index_summary['dias_leidos']} días, {index_summary['tamano_kb']:.1f} KB)"
-            )
-        elif args.prueba:
-            print(
-                f"  - {INDICE_PATH.relative_to(PROJECT_ROOT)} "
-                "(sin modificar en modo --prueba)"
             )
     print(sep)
 

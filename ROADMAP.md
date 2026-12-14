@@ -68,9 +68,26 @@
 
 ---
 
-## v4 – v5 — Plataforma en la nube y lectura profunda de evidencia
+## v4 — Lectura profunda de evidencia, filtros agronómicos finos y plataforma de estudio *(v4.0 Completada)*
+
+### v4.0 — Parte 1: Filtros agronómicos finos, mini gráficos SVG y cuadros/tablas/figuras con Europe PMC *(Completada)*
+- **Metadatos agronómicos finos y datos cuantitativos en `scripts/generate_daily.py`**: extensión del esquema estructurado de Gemini con `cultivo` normalizado en español, `entorno` controlado (`Campo abierto`, `Invernadero / Protegido`, `Laboratorio / Cámara`, `Modelamiento / Revisión`, `No especificado`), `microetiquetas` técnicas clicables (2–4 en minúsculas sin tildes) y `datos_grafico` opcional (2–5 barras con cifras reales presentes en el abstract, sin invención). Conservación de `ids.pmcid` desde OpenAlex e indexado ligero de `cultivo`, `entorno` y `microetiquetas` en `data/indice.json`.
+- **Extracción gratuita de tablas y figuras reales con Europe PMC (`scripts/fetch_visuals.py`)**: módulo Python puro (`requests` + `xml.etree.ElementTree`, costo \$0, sin API key) con `ThreadPoolExecutor(max_workers=4)`, timeouts de 10 s y tolerancia estricta a fallos. Resuelve PMCID abierto (`isOpenAccess == "Y"`), descarga el JATS XML (`/fullTextXML`), extrae hasta 2 tablas reales (`<table-wrap>`, máx. 8 filas × 6 columnas) y hasta 3 figuras (`<fig>`) con validación rápida `HEAD` (4 s) y respaldo limpio `pagina_url` en Europe PMC. Integrado en `scripts/generate_daily.py` con bandera `--sin-visuales`.
+- **Interfaz visual en tarjetas y filtros dinámicos (`index.html`, `styles.css`, `app.js`, `sw.js`)**:
+  * Badges compactos de `cultivo` y `entorno` + chips clicables de `microetiquetas` en Hoy, Explorar y Embudo (100% retrocompatible con lotes históricos sin cajas vacías).
+  * Bloque desplegable **"Cuadros, tablas y figuras"** con contador dinámico (`gráfico · tablas · figuras`), mini gráfico SVG horizontal responsivo adaptado a temas/modos/fondos `.webp`, tablas scrolleables con encabezado resaltado y galería de figuras con zoom simple y respaldo automático `onerror` hacia Europe PMC.
+  * Selectores dinámicos combinables de **Cultivo** y **Entorno** en Explorar (Hoy e Histórico) y caché PWA actualizada a `agrexandria-v6`.
+
+### v4.0 — Parte 2: Áreas ilimitadas, buscador en vivo OpenAlex y Embudo nivel tesista *(Completada)*
+- **Selección ilimitada de áreas temáticas (1 a 15) + chips rápidos en Hoy**: eliminación del tope de 3 áreas en Onboarding y Ajustes (con contador claro y atajos *"Seleccionar todas"* / *"Solo mis principales (3)"*) y barra horizontal scrolleable de chips discretos en **Hoy** (`Todas` + cada área favorita con contador) para filtrar al instante sin saturar la vista.
+- **Buscador en vivo hacia OpenAlex en Explorar**: tercera vista `OpenAlex` junto a `Lote de hoy` e `Histórico`, con consulta directa desde el navegador (polite pool sin API key), rango de años (`Desde` / `Hasta`), interruptor `Solo acceso abierto`, reconstrucción de `abstract_inverted_index`, citas APA/BibTeX integradas y guardado compatible en el Embudo (`origen: "openalex_live"`).
+- **Embudo nivel tesista**:
+  * Bloque compacto **"Mis notas"** en cada tarjeta con auto-guardado en `localStorage` (debounce ~400 ms e indicador `Guardado`), 100% retrocompatible con tarjetas previas.
+  * **Matriz comparativa lado a lado (2 a 3 artículos)** en modal responsivo con tabla estructurada (`Título y año`, `Cultivo / Entorno`, `Problema real`, `Jugada experimental`, `Dato duro`, `Mis notas` y `Enlace al paper`), con respaldo limpio para fichas `openalex_live`.
+  * **Exportación en bloque** (sobre seleccionados o todo el Embudo): `agrexandria-embudo.bib` (Zotero/Mendeley), `agrexandria-embudo.csv` con BOM UTF-8 (`\uFEFF`) para Excel y **"Copiar para NotebookLM"** con texto estructurado listo para pegar.
+
+### v4.x – v5 — Próximos pasos
 - **Base de datos en la nube (Supabase)**: migración desde almacenamiento local a sincronización multi-dispositivo de favoritos, notas, colecciones y progreso.
-- **Extracción de gráficos y tablas de artículos CC-BY**: recuperación de figuras clave y tablas experimentales de papers con licencia abierta compatible.
 - **Análisis profundo del PDF completo bajo demanda**: lectura dirigida del artículo completo (métodos, diseño estadístico, tablas y discusión) cuando una tarjeta despierta interés investigativo.
 
 ---

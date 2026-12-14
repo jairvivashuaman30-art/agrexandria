@@ -125,6 +125,7 @@ LATAM_COUNTRY_CODES: frozenset[str] = frozenset(
 OPENALEX_SELECT_FIELDS = ",".join(
     [
         "id",
+        "ids",
         "doi",
         "title",
         "display_name",
@@ -680,6 +681,24 @@ def is_latam_work(idioma: str, paises: list[str]) -> bool:
     return any(code in LATAM_COUNTRY_CODES for code in paises)
 
 
+def extract_pmcid(work: dict[str, Any]) -> str:
+    """Extrae y normaliza el PMCID (formato PMC1234567) desde ids.pmcid de OpenAlex."""
+    ids = work.get("ids")
+    raw_pmcid = ""
+    if isinstance(ids, dict):
+        raw_pmcid = str(ids.get("pmcid") or "").strip()
+
+    if raw_pmcid:
+        match = re.search(r"\b(PMC\d+)\b", raw_pmcid, flags=re.IGNORECASE)
+        if match:
+            return match.group(1).upper()
+        num_match = re.search(r"/pmc/articles/(\d+)", raw_pmcid, flags=re.IGNORECASE)
+        if num_match:
+            return f"PMC{num_match.group(1)}"
+
+    return ""
+
+
 def build_filter_string(
     area_cfg: dict[str, Any],
     from_date: str,
@@ -775,6 +794,7 @@ def parse_valid_work(
 
     primary_source = (work.get("primary_location") or {}).get("source") or {}
     doi = (work.get("doi") or "").strip() or "No disponible"
+    pmcid = extract_pmcid(work)
     url_pdf = extract_pdf_url(work)
     licencia = extract_license(work)
     idioma = extract_language(work)
@@ -783,6 +803,7 @@ def parse_valid_work(
 
     return {
         "openalex_id": work.get("id", ""),
+        "pmcid": pmcid,
         "area_key": area_key,
         "area": area_name,
         "titulo": title,

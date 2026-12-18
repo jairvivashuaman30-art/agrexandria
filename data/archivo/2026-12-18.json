@@ -1,0 +1,2026 @@
+{
+  "fecha_generacion": "2026-12-18",
+  "tarjetas": [
+    {
+      "id_openalex": "https://openalex.org/W7249942867",
+      "pmcid": "",
+      "area": "Genómica, marcadores y edición génica",
+      "titulo_original": "Effect of Pm3d/e Chimeric Gene on Powdery Mildew Resistance and Yield Components of Spring Wheat (Triticum aestivum L.)",
+      "revista": "Agriculture",
+      "anio": 2026,
+      "autores": "Klára Mészáros, Mónika Cséplő, Judit Bányai, Csaba Éva, Gyula Vida et al.",
+      "doi": "https://doi.org/10.3390/agriculture16242719",
+      "enlace_abierto": "https://www.mdpi.com/2077-0472/16/24/2719/pdf",
+      "url_pdf": "https://www.mdpi.com/2077-0472/16/24/2719/pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "HU"
+      ],
+      "es_latam": false,
+      "abstract_original": "Biological plant protection involving the development and cultivation of resistant cultivars is of great importance in maintaining satisfactory yield averages and protecting the environment. Wheat powdery mildew (PM) causes notable yield losses every year worldwide. The PM resistance of wheat is determined by numerous genes. One of these is Pm3, which has several allelic variations. The effect of Pm3d/e chimeric allele on PM resistance has been studied on nine independent transgenic lines. The infection of the basal leaves and whole plants was significantly (p < 0.001) higher in the wild type than in the T1 lines from DAI15, and the difference increased until the end of the experiment. The infection spread more slowly and the final level was lower in T1 plants than in the wild type. The transgene had also an indirect effect on yield components. The greatest effect on grain weight of the main spike was observed. This trait showed a strong correlation (r = −0.83) with the early infection of basal leaves. Spikelet number, grain number of the main shoot and thousand-kernel weight had higher values in T1 lines, but they were dependent on transformation event. Plant height of the transgenic lines was significantly shorter than that of the control.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Efecto del gen quimérico Pm3d/e en la resistencia al oídio y los componentes de rendimiento del trigo blando de primavera (Triticum aestivum L.)",
+      "cultivo": "Trigo",
+      "entorno": "Invernadero / Protegido",
+      "microetiquetas": [
+        "oidio",
+        "resistencia genetica",
+        "transgenico",
+        "rendimiento"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "trigo",
+        "cereales y granos"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "invernadero",
+      "microtemas": [
+        "resistencia biotica",
+        "mejora genetica"
+      ],
+      "problema_real": "El oídio del trigo causa pérdidas de rendimiento globales significativas cada año y se requiere diversificar las fuentes de resistencia genética.",
+      "jugada_experimental": "Se evaluaron nueve líneas transgénicas independientes T1 portadoras del alelo quimérico Pm3d/e en comparación con líneas silvestres.",
+      "dato_duro": "fuerte correlación (r = −0.83) con la infección temprana de las hojas basales",
+      "pregunta_criterio": "¿Se mantendrá la ganancia en componentes de rendimiento en condiciones de campo abierto bajo presión natural de oídio?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El estudio se realizó en líneas transgénicas (T1), por lo que su paso a variedades comerciales enfrenta barreras regulatorias y de estabilidad a lo largo de generaciones avanzadas.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7249942867-efecto-del-gen-quimerico-pm3d-e-en-la-resi.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7127652231",
+      "pmcid": "PMC12913457",
+      "area": "Ecofisiología vegetal y estrés abiótico",
+      "titulo_original": "Comparative proteomics of bark and xylem provides insights into age-dependent corticular photosynthesis in Eucalyptus grandis",
+      "revista": "Frontiers in Plant Science",
+      "anio": 2026,
+      "autores": "Felipe Alexsander Rodrigues da Silva, Daniele Cristine de Lima Bononi, Mônica Teresa Veneziano Labate, Ilara Gabriela Frasson Budzinski, Thaís Regiani Cataldi et al.",
+      "doi": "https://doi.org/10.3389/fpls.2026.1701400",
+      "enlace_abierto": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1701400/pdf",
+      "url_pdf": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1701400/pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "BR"
+      ],
+      "es_latam": true,
+      "abstract_original": "Introduction: Eucalyptus species are globally important for forestry due to rapid growth, adaptability, high biomass production, and contribution to carbon sequestration by storing atmospheric CO2 as biomass. However, the metabolic mechanisms sustaining growth under hypoxic conditions within woody vascular tissues remain unclear. Here, we investigate whether corticular photosynthesis helps sustain stem energy metabolism across two developmental stages in vascular tissues of Eucalyptus grandis. Methods: We analyzed bark and xylem from 4- and 12-year-old clonal Eucalyptus grandis plants. Chloroplast abundance in bark was quantified by fluorescence microscopy, and both tissues were profiled by shotgun proteomics. Results: Chloroplasts were more abundant in younger bark and were not detected in xylem. A total of 3,113 non-redundant proteins were identified, and enrichment analysis indicated a consistent hypoxic response across tissues and ages, alongside age-specific metabolic processes. Proteoform abundance patterns implicated glycolysis, the tricarboxylic acid cycle, and fermentation pathways. Alcohol dehydrogenase and aldehyde dehydrogenase proteoforms showed differential abundance in xylem and younger bark, consistent with greater emphasis on fermentative metabolism in hypoxia-prone vascular tissues. Younger bark also exhibited higher abundance of Calvin-Benson cycle proteins, together with higher chloroplast numbers than older bark and xylem, indicating higher potential for local carbon fixation and oxygen availability in juvenile stems. Discussion: These findings underscore adaptive metabolic strategies of eucalyptus stems, refine current models of corticular photosynthesis and stem energy metabolism in fast-growing trees, and provide a molecular framework for future physiological studies in eucalyptus and other woody species.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Proteómica comparativa de corteza y xilema proporciona información sobre la fotosíntesis corticular dependiente de la edad en Eucalyptus grandis",
+      "cultivo": "Frutales",
+      "entorno": "Laboratorio / Cámara",
+      "microetiquetas": [
+        "fotosintesis corticular",
+        "proteomica",
+        "hipoxia",
+        "xilema"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "frutales y berries"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "laboratorio",
+      "microtemas": [
+        "ecofisiologia",
+        "metabolismo"
+      ],
+      "problema_real": "Los mecanismos metabólicos que sustentan el crecimiento bajo condiciones hipóxicas en tejidos vasculares leñosos siguen sin estar claros.",
+      "jugada_experimental": "Se analizaron la corteza y el xilema de plantas clonales de Eucalyptus grandis de 4 y 12 años mediante microscopía de fluorescencia y proteómica.",
+      "dato_duro": "Un total de 3,113 proteínas no redundantes fueron identificadas",
+      "pregunta_criterio": "¿Hasta qué punto la fotosíntesis corticular contribuye cuantitativamente a la biomasa total del árbol maduro?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El enfoque proteómico es descriptivo y abre hipótesis, pero requiere validación en campo bajo condiciones ambientales fluctuantes.",
+      "material_visual": {
+        "pmcid": "PMC12913457",
+        "fuente_url": "https://europepmc.org/articles/PMC12913457",
+        "tablas": [
+          {
+            "label": "Table 1",
+            "caption": "List of proteoforms identified by LC-MS/MS for enzymes involved in glycolysis, fermentation, the TCA cycle, and the Calvin-Benson cycle.",
+            "headers": [
+              "FC",
+              "p-value",
+              "FC",
+              "p-value",
+              "",
+              ""
+            ],
+            "rows": [
+              [
+                "Sucrose synthase (SuSy)",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ],
+              [
+                "Eucgr.C00769.1.p*",
+                "Sucrose synthase/Uridine diphosphoglucose-fructose glucosyltransferase",
+                "2.1",
+                "0.048",
+                "11.0",
+                "0.142"
+              ],
+              [
+                "Eucgr.C03199.1.p*",
+                "Sucrose synthase/Uridine diphosphoglucose-fructose glucosyltransferase",
+                "2.1",
+                "0.024",
+                "6.3",
+                "0.039"
+              ],
+              [
+                "Eucgr.C01715.1.p*",
+                "Sucrose-phosphate synthase",
+                "0.1",
+                "0.043",
+                "0.2",
+                "0.019"
+              ],
+              [
+                "Eucgr.E03524.1.p",
+                "Sucrose-phosphate synthase/UDP-glucose-fructose-phosphate glucosyltransferase",
+                "0.6",
+                "0.193",
+                "1.5",
+                "0.385"
+              ],
+              [
+                "Eucgr.J01640.1.p",
+                "SUCROSE SYNTHASE 5",
+                "–",
+                "–",
+                "6.1",
+                "0.003"
+              ],
+              [
+                "Eucgr.K02305.1.p",
+                "SUCROSE SYNTHASE 6",
+                "–",
+                "–",
+                "5.4",
+                "0.002"
+              ],
+              [
+                "UDP-glucose pyrophosphorylase (UGPase)",
+                "",
+                "",
+                "",
+                "",
+                ""
+              ]
+            ]
+          }
+        ],
+        "figuras": [
+          {
+            "label": "Figure 1",
+            "caption": "Fluorescence microscopy analysis of chloroplast abundance in the bark and xylem of Eucalyptus grandis at 4 and 12 years of age. (A) Representative fluorescence microscopy images of the bark…",
+            "fig_id": "f1",
+            "pagina_url": "https://europepmc.org/articles/PMC12913457#f1",
+            "imagen_url": ""
+          },
+          {
+            "label": "Figure 2",
+            "caption": "Proteomic analysis and functional enrichment of the top 15 GO terms enriched in both xylem and bark tissues from Eucalyptus grandis at 4 and 12 years of age. (A) Volcano plots comparing…",
+            "fig_id": "f2",
+            "pagina_url": "https://europepmc.org/articles/PMC12913457#f2",
+            "imagen_url": ""
+          },
+          {
+            "label": "Figure 3",
+            "caption": "Schematic representation of enzymes involved in primary carbon metabolism in Eucalyptus grandis xylem and bark tissues. The diagram illustrates enzymes participating in glucose metabolism…",
+            "fig_id": "f3",
+            "pagina_url": "https://europepmc.org/articles/PMC12913457#f3",
+            "imagen_url": ""
+          }
+        ]
+      },
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7127652231-proteomica-comparativa-de-corteza-y-xilema.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7133350364",
+      "pmcid": "PMC12986789",
+      "area": "Ecofisiología vegetal y estrés abiótico",
+      "titulo_original": "Loss of LEFKOTHEA Leads to Global Transcriptional and Post-Transcriptional Changes in Gene Expression During Early Light Response",
+      "revista": "Plants",
+      "anio": 2026,
+      "autores": "Anastasios Alatzas, Despina Samakovli, Loukia Roka, Konstantinos Panagiotopoulos, Γεράσιμος Δάρας et al.",
+      "doi": "https://doi.org/10.3390/plants15050772",
+      "enlace_abierto": "https://www.mdpi.com/2223-7747/15/5/772/pdf?version=1772523638",
+      "url_pdf": "https://www.mdpi.com/2223-7747/15/5/772/pdf?version=1772523638",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "GR"
+      ],
+      "es_latam": false,
+      "abstract_original": "In plants, the transition from heterotrophic to autotrophic growth is a critical developmental shift, tightly coupled to the establishment of photosynthesis. This process demands a precise interplay between the nucleus and chloroplasts, with communication schemes providing essential checkpoints to synchronize gene expression during seedling greening and establishment. While light response and photomorphogenesis are known to rely on transcriptional networks, recent evidence highlights a key role for alternative pre-mRNA splicing in facilitating plant adaptation to new light regimes, thereby enhancing transcriptome diversity. LEFKOTHEA, a dual-localized nuclear and chloroplast protein, has emerged as a potential integrator of these processes; it mediates the splicing of both chloroplast group II introns and nuclear introns via interactions with spliceosomal proteins. Here, we demonstrate that LEFKOTHEA is an active component of early light response signaling, regulating gene expression both transcriptionally and post-transcriptionally. Transcriptomic analysis reveals that LEFKOTHEA shapes the transcriptome both quantitatively and qualitatively by modulating alternative splicing, a mechanism essential for plant plasticity and adaptation. Furthermore, we show that the dynamic subcellular localization of LEFKOTHEA underpins its role in establishing a nucleus-chloroplast communication network that guides plant development.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "La pérdida de LEFKOTHEA conduce a cambios transcripcionales y post-transcripcionales globales en la expresión génica durante la respuesta temprana a la luz",
+      "cultivo": "General",
+      "entorno": "Laboratorio / Cámara",
+      "microetiquetas": [
+        "transcripcion",
+        "splicing alternativo",
+        "luz",
+        "cloroplastos"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "general"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "laboratorio",
+      "microtemas": [
+        "fisiologia vegetal",
+        "genetica"
+      ],
+      "problema_real": "Se desconoce cómo se sincroniza exactamente la comunicación entre el núcleo y los cloroplastos durante el establecimiento de la fotosíntesis.",
+      "jugada_experimental": "Se realizó un análisis transcriptómico para evaluar los cambios cuantitativos y cualitativos mediados por la proteína LEFKOTHEA.",
+      "dato_duro": "sin cifra en el abstract",
+      "pregunta_criterio": "¿Es esta red de comunicación nuclear-cloroplasto manipulable para mejorar la eficiencia fotosintética bajo estrés lumínico?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): Es un estudio fundamental de biología molecular, por lo que su aplicación práctica directa en la mejora de cultivos requerirá fases extensas de validación fenotípica.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7133350364-la-perdida-de-lefkothea-conduce-a-cambios.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7167918129",
+      "pmcid": "PMC13395658",
+      "area": "Ecofisiología vegetal y estrés abiótico",
+      "titulo_original": "Redox homeostasis under summer stress: targeted ROS modulation by foliar kaolin–silicon mixtures in Vitis vinifera L",
+      "revista": "Frontiers in Plant Science",
+      "anio": 2026,
+      "autores": "Lia‐Tânia Dinis, Zélia Branco, Renata Moura, Márcia Carvalho, Isaura Castro et al.",
+      "doi": "https://doi.org/10.3389/fpls.2026.1855749",
+      "enlace_abierto": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1855749/pdf",
+      "url_pdf": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1855749/pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "PT"
+      ],
+      "es_latam": false,
+      "abstract_original": "Introduction: Climate change-driven increases in heat and drought intensity pose major challenges to grapevine performance, largely through the exacerbation of oxidative stress. This study investigated the effects of combined foliar applications of kaolin (Kl) and silicon (Si) on oxidative stress regulation in Vitis vinifera L. cv. Touriga Franca grafted onto 1103P under field conditions in the Douro Demarcated Region during the 2023 and 2024 growing seasons. Methods: Grapevines were treated with different Kl + Si formulations (MiKS), consisting of 2% Kl combined with 2-8% Si, and evaluated at veraison (E-L35) and harvest (E-L38). Leaf proline content, total and specific reactive oxygen species (ROS, H2O2 and O2-), antioxidant enzyme activities (superoxide dismutase- SOD and catalase- CAT), and the expression of key oxidative stress-related genes (FeSOD and CAT) were analyzed. Results: MiKS formulations significantly modulated grapevine redox metabolism, although responses depended on season, phenological stage, and Si concentration. Intermediate formulations, particularly MiKS 2 (2% Kl + 4% Si) and MiKS 3 (2% Kl + 6% Si), consistently reduced total ROS accumulation by up to 61.7% and decreased H2O2 levels under summer stress conditions. These responses were associated with transient increases in proline accumulation at veraison, enhanced CAT activity, and strong upregulation of FeSOD and CAT expression, indicating coordinated activation of antioxidant and osmoprotective mechanisms. Although O2•- levels increased in some treatments, this pattern likely reflected controlled redox signaling rather than oxidative damage, as ROS detoxification remained effective. Correlation analysis further supported the close association between ROS modulation and antioxidant regulation. Conclusions: The combined application of kaolin and silicon, especially at intermediate Si concentrations, promoted a more balanced redox state and improved oxidative stress management under Mediterranean summer conditions. These findings provide mechanistic evidence supporting MiKS formulations as sustainable, low-impact, climate-adaptive tools to enhance grapevine resilience under increasingly hot and dry viticultural scenarios.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Homeostasis redox bajo estrés estival: modulación dirigida de ROS mediante mezclas foliares de caolín y silicio en Vitis vinifera L.",
+      "cultivo": "Vid",
+      "entorno": "Campo abierto",
+      "microetiquetas": [
+        "estres termico",
+        "caolin",
+        "silicio",
+        "estres oxidativo"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "vid",
+        "frutales y berries"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "campo",
+      "microtemas": [
+        "estres abiotico",
+        "antioxidantes"
+      ],
+      "problema_real": "El cambio climático incrementa la intensidad del calor y la sequía, generando estrés oxidativo severo en la vid.",
+      "jugada_experimental": "Se evaluaron aplicaciones foliares de mezclas de caolín y silicio (MiKS) con 2% de caolín y 2-8% de silicio en condiciones de campo durante dos temporadas.",
+      "dato_duro": "reducción de hasta 61.7% en la acumulación total de ROS",
+      "pregunta_criterio": "¿Estas aplicaciones foliares de caolín y silicio dejan residuos visibles en la cosecha que afecten la vinificación?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): Los resultados dependen fuertemente de la formulación exacta y las condiciones meteorológicas locales del ensayo en el Duero.",
+      "material_visual": {
+        "pmcid": "PMC13395658",
+        "fuente_url": "https://europepmc.org/articles/PMC13395658",
+        "tablas": [
+          {
+            "label": "Table 1",
+            "caption": "Primer sequences, and annealing temperatures for the genes analyzed.",
+            "headers": [
+              "Gene",
+              "Primer sequence (5’ – 3’)",
+              "Reference",
+              "GeneBank accession number"
+            ],
+            "rows": [
+              [
+                "EF1α (Elongation factor 1-alpha)",
+                "F: GAACTGGGTGCTTGATAGGCR: AACCAAAATATCCGGAGTAAAAGA",
+                "(Gutha et al., 2010)",
+                "GU585871"
+              ],
+              [
+                "CAT (Catalase)",
+                "F: GGTGTTCACACCTTCACTCTR: GAGATCCTGAGTAGCATGACTG",
+                "(Singh et al., 2019)",
+                "–"
+              ],
+              [
+                "Fe_SOD (Superoxide dismutase)",
+                "F: CCTTTGTGAACCTAGGCGAACCR: TGGCCGGGTTAGCTTGAACTC",
+                "(Singh et al., 2019)",
+                "-"
+              ],
+              [
+                "Cu/Zn_SOD (Superoxide dismutase)",
+                "F: AGATTGGCATGTGGTGTTGTTGR: ACTCCCACATTACCCAACAACA",
+                "(Singh et al., 2019)",
+                "–"
+              ]
+            ]
+          }
+        ],
+        "figuras": [
+          {
+            "label": "Figure 1",
+            "caption": "Monthly precipitation (mm) and air temperature (minimum, average and maximum) (°C) of the experimental site, from April to September 2023 and April to September 2024.",
+            "fig_id": "f1",
+            "pagina_url": "https://europepmc.org/articles/PMC13395658#f1",
+            "imagen_url": ""
+          },
+          {
+            "label": "Figure 2",
+            "caption": "(A) Leaf proline concentration (mg proline/g FW); (B) Leaf reactive oxygen species (ROS) concentration (nM DFC/mg protein); (C) Leaf hydrogen peroxide (H2O2) concentration (µmol/g FW) and (D) Leaf…",
+            "fig_id": "f2",
+            "pagina_url": "https://europepmc.org/articles/PMC13395658#f2",
+            "imagen_url": ""
+          },
+          {
+            "label": "Figure 3",
+            "caption": "(A) Leaf superoxide dismutase (SOD) activity (U/mg protein) and (B) Leaf catalase (CAT) activity (U/mg protein) after different foliar treatments: control (untreated); MiKS 1 (Kl 2% + Si 2%); MiKS…",
+            "fig_id": "f3",
+            "pagina_url": "https://europepmc.org/articles/PMC13395658#f3",
+            "imagen_url": ""
+          }
+        ]
+      },
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7167918129-homeostasis-redox-bajo-estres-estival-modu.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7164989242",
+      "pmcid": "PMC13272888",
+      "area": "Fitopatología agrícola",
+      "titulo_original": "A Malectin‐Like Receptor Kinase and Bacterial Motility Shape Tissue‐Specific Maize– Xanthomonas vasicola Interactions",
+      "revista": "Molecular Plant Pathology",
+      "anio": 2026,
+      "autores": "Alexander Mullens, Sarah R. Hind, Tiffany M. Jamann",
+      "doi": "https://doi.org/10.1111/mpp.70295",
+      "enlace_abierto": "https://doi.org/10.1111/mpp.70295",
+      "url_pdf": "https://pmc.ncbi.nlm.nih.gov/articles/PMC13272888/pdf/MPP-27-e70295.pdf",
+      "licencia": "cc-by-nc",
+      "idioma": "en",
+      "paises": [
+        "US"
+      ],
+      "es_latam": false,
+      "abstract_original": "Understanding how pathogens infect different tissue types and how plants mount tissue-specific defences against bacterial pathogens is critical for improving disease resistance. Xanthomonas vasicola pv. vasculorum (Xvv) is a bacterial pathogen of maize that exhibits both vascular and nonvascular lifestyles, offering a unique opportunity to dissect host-pathogen interactions across tissue types. Here, we combined fluorescence microscopy, dual RNA-seq and functional genetics to characterize the interactions between Xvv and maize, both vascular and nonvascular. Using distinct inoculation methods, we reveal temporally and spatially divergent colonization patterns and transcriptional responses in resistant (B73) and susceptible (CML333) maize lines. We show, using transposon insertion lines, that a malectin-like receptor kinase (ZmCrRLK1L19) confers resistance to vascular disease. The gene colocalizes with a major Xvv vascular resistance QTL. Xvv modulates motility and virulence gene expression depending on tissue context; flagellar motility is essential for mesophyll colonization but is dispensable in the xylem. These findings reveal mechanisms underlying tissue-specific resistance and pathogen tissue tropism, providing a foundation for improving broad-spectrum disease resistance in cereal crops.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Una quinasa receptora tipo malectina y la motilidad bacteriana configuran interacciones tisulares específicas entre maíz y Xanthomonas vasicola",
+      "cultivo": "Maíz",
+      "entorno": "Laboratorio / Cámara",
+      "microetiquetas": [
+        "interaccion planta patogeno",
+        "maiz",
+        "resistencia tisular",
+        "bacteriosis"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "maiz",
+        "cereales y granos"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "invernadero",
+      "microtemas": [
+        "fitopatologia",
+        "genetica"
+      ],
+      "problema_real": "Se necesita comprender cómo los patógenos infectan diferentes tejidos y cómo las plantas despliegan defensas específicas para mejorar la resistencia a enfermedades.",
+      "jugada_experimental": "Se combinaron microscopía de fluorescencia, ARN-seq dual y genética funcional usando líneas de inserción de transposones en líneas de maíz resistente y susceptible.",
+      "dato_duro": "sin cifra en el abstract",
+      "pregunta_criterio": "¿Es posible incorporar la quinasa ZmCrRLK1L19 mediante mejoramiento convencional sin afectar el rendimiento agronómico?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El uso de líneas mutantes y transcriptómica dual ofrece gran detalle mecanicista, pero la resistencia en campo puede ser superada si el patógeno muta factores de virulencia.",
+      "material_visual": {
+        "pmcid": "PMC13272888",
+        "fuente_url": "https://europepmc.org/articles/PMC13272888",
+        "tablas": [],
+        "figuras": [
+          {
+            "label": "FIGURE 1",
+            "caption": "Stereomicroscopy of maize genotypes B73 and CML333 inoculated with GFP‐labelled Xanthomonas vasicola pv. vasculorum. Images taken at 2, 5 and 7 days post‐inoculation (dpi) following vascular (A–L)…",
+            "fig_id": "mpp70295-fig-0001",
+            "pagina_url": "https://europepmc.org/articles/PMC13272888#mpp70295-fig-0001",
+            "imagen_url": ""
+          },
+          {
+            "label": "FIGURE 2",
+            "caption": "Fluorescence microscopy of resistance and colonization. (A–D) Vascular inoculation at 7 days post‐inoculation (dpi). Maize genotype B73 exhibits autofluorescence along the vein (A) and within…",
+            "fig_id": "mpp70295-fig-0002",
+            "pagina_url": "https://europepmc.org/articles/PMC13272888#mpp70295-fig-0002",
+            "imagen_url": ""
+          },
+          {
+            "label": "FIGURE 3",
+            "caption": "Maize differentially expressed genes (DEGs) and GO enrichment. (A) Significant DEGs unique to each treatment combination. (B–E) Number of up‐regulated (B, D) and down‐regulated (C, E) genes in…",
+            "fig_id": "mpp70295-fig-0003",
+            "pagina_url": "https://europepmc.org/articles/PMC13272888#mpp70295-fig-0003",
+            "imagen_url": ""
+          }
+        ]
+      },
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7164989242-una-quinasa-receptora-tipo-malectina-y-la.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7166831501",
+      "pmcid": "PMC13324313",
+      "area": "Control químico y resistencia",
+      "titulo_original": "Laboratory assessment of novel endophytic Trichoderma-based bioformulations for the biological control of sorghum leaf spot and stalk rot diseases",
+      "revista": "Scientific Reports",
+      "anio": 2026,
+      "autores": "Sara M. Arafa, Khalid Mohammad Ghoneem, Allam Arafat Megahed, Yasser Mohamed Shabana",
+      "doi": "https://doi.org/10.1038/s41598-026-54927-w",
+      "enlace_abierto": "https://www.nature.com/articles/s41598-026-54927-w.pdf",
+      "url_pdf": "https://www.nature.com/articles/s41598-026-54927-w.pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "EG"
+      ],
+      "es_latam": false,
+      "abstract_original": "Stalk rot and leaf spot, caused by Fusarium verticillioides and Curvularia lunata, respectively, are among the most destructive seed-borne fungal diseases of sorghum, resulting in substantial yield losses. In the present study, two novel endophytic strains, Trichoderma asperellum SEPA11A and Trichoderma harzianum SEPA11B, were isolated from healthy sorghum seeds and evaluated for their biocontrol potential and growth-promoting effects. Out of 39 Trichoderma isolates screened, the isolates 35 and 3 exhibited the highest antagonistic activity in dual culture assays, inhibiting the mycelial growth of F. verticillioides by 68.88% and 66.67%, and C. lunata by 57.77% and 59.30%, respectively. Both strains were identified based on morphological characteristics and internal transcribed spacer (ITS) rDNA sequencing and have been deposited in GenBank under accession numbers LC866760.1 and LC866759.1, and coded as SEPA11B and SEPA11A respectively. Gas chromatography-mass spectrometry (GC-MS) analysis of culture filtrates revealed 55 bioactive metabolites, while scanning electron microscopy demonstrated severe ultrastructural damage to pathogen hyphae. A granular formulation of SEPA11B and SEPA11A maintained high viability for up to 14 months under storage. These results collectively indicate that SEPA11B and SEPA11A represent promising, sustainable, and cost-effective alternatives to chemical fungicides for integrated management of stalk rot and leaf spot diseases, with the added as a potential benefit of enhancing sorghum growth and productivity. This unique trait makes seed-derived endophytic Trichoderma isolates promising for effective, persistent biofungicide development. Adapted to the seed-soil interface, they can colonize the rhizosphere, outcompete pathogens, and remain active under field conditions. Thus, they are strong candidates for sustainable biofungicides, pending greenhouse/field validation and large-scale production optimization.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Evaluacion en laboratorio de nuevas bioformulaciones endofiticas basadas en Trichoderma para el control biologico de enfermedades de mancha foliar y pudricion del tallo en sorgo",
+      "cultivo": "Sorgo",
+      "entorno": "Laboratorio / Cámara",
+      "microetiquetas": [
+        "control biologico",
+        "trichoderma",
+        "fitopatologia",
+        "endofitos"
+      ],
+      "datos_grafico": {
+        "titulo": "Inhibicion micelial por Trichoderma",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "SEPA11B (Fusarium)",
+            "valor": 68.88
+          },
+          {
+            "etiqueta": "SEPA11A (Fusarium)",
+            "valor": 66.67
+          },
+          {
+            "etiqueta": "SEPA11B (Curvularia)",
+            "valor": 57.77
+          },
+          {
+            "etiqueta": "SEPA11A (Curvularia)",
+            "valor": 59.3
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "sorgo",
+        "cereales y granos"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "laboratorio",
+      "microtemas": [
+        "antagonismo microbiano",
+        "biofungicidas"
+      ],
+      "problema_real": "Las enfermedades de pudricion del tallo y mancha foliar causadas por hongos reducen severamente el rendimiento del sorgo.",
+      "jugada_experimental": "Se evaluaron 39 aislamientos de Trichoderma endofiticos en ensayos de cultivo dual en laboratorio frente a patogenos de sorgo.",
+      "dato_duro": "inhibición del micelio de F. verticillioides en 68.88%",
+      "pregunta_criterio": "Se podra mantener la alta viabilidad y eficacia de estos aislamientos bajo condiciones reales de campo y competencia rizosferica?",
+      "opinion_ia_limitaciones": "Lectura critica externa (no es dato del paper): El estudio esta limitado al entorno in vitro; falta validar la persistencia y eficacia del biocontrol en ensayos de campo y escala comercial.",
+      "material_visual": {
+        "pmcid": "PMC13324313",
+        "fuente_url": "https://europepmc.org/articles/PMC13324313",
+        "tablas": [
+          {
+            "label": "Table 1",
+            "caption": "Effect of Trichoderma spp. isolates (TI) on radial growth inhibition (%) of Fusarium verticillioides (SOR2) and Curvularia lunata (SOR7) in dual culture assays.",
+            "headers": [
+              "TI",
+              "Growth reduction (%)",
+              "AG",
+              "TI",
+              "Growth reduction (%)",
+              "AG"
+            ],
+            "rows": [
+              [
+                "1",
+                "53.32e-k",
+                "51.20 g-i",
+                "1",
+                "21",
+                "55.60 d-g"
+              ],
+              [
+                "2",
+                "55.55d-g",
+                "52.60 e-h",
+                "1",
+                "22",
+                "55.73 d-f"
+              ],
+              [
+                "3",
+                "66.67ab",
+                "59.30 b",
+                "1",
+                "23",
+                "55.93 d-f"
+              ],
+              [
+                "4",
+                "52.53f-l",
+                "52.59 e-h",
+                "1",
+                "24",
+                "57.27 de"
+              ],
+              [
+                "5",
+                "46.67mn",
+                "51.23 g-i",
+                "1",
+                "25",
+                "51.20 g-l"
+              ],
+              [
+                "6",
+                "54.87e-j",
+                "55.57 c-e",
+                "2",
+                "26",
+                "48.67 l-n"
+              ],
+              [
+                "7",
+                "51.20 g-l",
+                "52.57 e-h",
+                "1",
+                "27",
+                "55.43 e-g"
+              ],
+              [
+                "8",
+                "55.60d-g",
+                "50.47 hi",
+                "1",
+                "28",
+                "53.30 e-k"
+              ]
+            ]
+          },
+          {
+            "label": "Table 2",
+            "caption": "Bioactive metabolite compounds identified by GC-MS in the cultural filtrates of T. asperellum SEPA11A and T. harzianum SEPA11B.",
+            "headers": [
+              "",
+              "",
+              "Area %",
+              "RT (min)",
+              "Area %",
+              "RT (min)"
+            ],
+            "rows": [
+              [
+                "(S)-(+)−2-Amino-3-methyl-1-butanol",
+                "C5H13NO",
+                "103",
+                "23.35",
+                "7.76",
+                "–"
+              ],
+              [
+                "[1aR-(1aà,2à,5á,5aá,6á,8aà,9à,10aà)]-Hexadecanoic acid, 1-(hydroxymethyl)−1,2-ethanediyl…",
+                "C35H68O5",
+                "568",
+                "2.3",
+                "45.8",
+                "–"
+              ],
+              [
+                "14-Octadecenoic acid, methyl ester",
+                "C19H36O2",
+                "296",
+                "2.00",
+                "3.16",
+                "–"
+              ],
+              [
+                "1-Butene, 1-(methylthio)-, (E)-",
+                "C5H10S",
+                "102",
+                "2.93",
+                "7.46",
+                "–"
+              ],
+              [
+                "1-Monolinoleoylglycerol trimethylsilyl ether",
+                "C27H54O4Si2",
+                "498",
+                "2.3",
+                "45.8",
+                "–"
+              ],
+              [
+                "2-(Cyclohexylmethylidene) hydrazine-1-carboth ioamide",
+                "C8H15N3S",
+                "185",
+                "2.93",
+                "7.46",
+                "–"
+              ],
+              [
+                "2-Bromotetradecanoic acid",
+                "C14H27BrO2",
+                "306",
+                "–",
+                "–",
+                "9.35"
+              ],
+              [
+                "2-Myristynoyl pantetheine",
+                "C25H44N2O5S",
+                "484",
+                "4.56",
+                "4.52",
+                "–"
+              ]
+            ]
+          }
+        ],
+        "figuras": [
+          {
+            "label": "Fig. 1",
+            "caption": "Illustrating the frequency distribution (mean ± SE) of 22 endophytic seed-borne fungal taxa isolated from sorghum seeds collected from six sorghum-growing governorates in Egypt during the 2023…",
+            "fig_id": "Fig1",
+            "pagina_url": "https://europepmc.org/articles/PMC13324313#Fig1",
+            "imagen_url": ""
+          },
+          {
+            "label": "Fig. 2",
+            "caption": "Depicting the mean incidence (% of seeds infected) (mean ± SE) of 22 endophytic seed-borne fungal taxa recovered from sorghum seeds collected from six sorghum-growing governorates in Egypt during…",
+            "fig_id": "Fig2",
+            "pagina_url": "https://europepmc.org/articles/PMC13324313#Fig2",
+            "imagen_url": ""
+          },
+          {
+            "label": "Fig. 3",
+            "caption": "In vitro anti-fungal activities of Trichoderma isolate 3 and 35 against Fusarium verticillioides (SOR2) and Curvularia lunata (SOR7). A = Only F. verticillioides (SOR2) control; B = Only…",
+            "fig_id": "Fig3",
+            "pagina_url": "https://europepmc.org/articles/PMC13324313#Fig3",
+            "imagen_url": ""
+          }
+        ]
+      },
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7166831501-evaluacion-en-laboratorio-de-nuevas-biofor.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7252730527",
+      "pmcid": "",
+      "area": "Control químico y resistencia",
+      "titulo_original": "Exploitation of phytoseiid mite resources and biological control in citrus orchards: research progress and prospects",
+      "revista": "Crop Health",
+      "anio": 2026,
+      "autores": "Syed Usman Mahmood, Chuks F. Nwanade, Mingfang Guo, Xiaoduan Fang",
+      "doi": "https://doi.org/10.1007/s44297-026-00089-0",
+      "enlace_abierto": "https://doi.org/10.1007/s44297-026-00089-0",
+      "url_pdf": "",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "Citrus is one of the world's most widely cultivated fruit crops and holds significant economic value. Phytoseiid mites are important naturally occurring predators in citrus orchards and play a crucial role in the natural regulation of citrus pests. However, due to the wide diversity of pests and diseases in citrus orchards and the overuse of pesticides, the natural control effect of phytoseiid mites is often unsatisfactory. Therefore, there is an urgent need to optimize the application strategies of phytoseiid mites in citrus orchards. This review systematically summarizes research progress in the exploitation of phytoseiid mite resources and biological control in citrus orchards, including the progress of investigations of phytoseiid mite resources in major citrus-producing regions worldwide, the basic biological characteristics of phytoseiid mites associated with citrus pests, ecological research on phytoseiid mites under laboratory or semifield conditions, biological control in the field, and the classification of predatory mites commonly used in citrus orchards and finally proposes prospects. This study aims to provide a scientific basis for optimizing the field application of biological control strategies and promoting the sustainable development of integrated pest management in citrus production.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Explotacion de recursos de acaros fitoseidos y control biologico en huertos de citricos: progreso de la investigacion y perspectivas",
+      "cultivo": "Cítricos",
+      "entorno": "Modelamiento / Revisión",
+      "microetiquetas": [
+        "control biologico",
+        "fitoseidos",
+        "citricultura",
+        "manejo integrado"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "citricos",
+        "frutales y berries"
+      ],
+      "tipo_estudio": "revision",
+      "entorno_ensayo": "revision/mixto",
+      "microtemas": [
+        "depredadores naturales",
+        "mip en citricos"
+      ],
+      "problema_real": "El uso excesivo de plaguicidas en citricultura reduce la eficacia de los acaros depredadores naturales contra plagas.",
+      "jugada_experimental": "Revision sistematica de la investigacion global sobre recursos de acaros fitoseidos y su aplicacion en huertos citricolas.",
+      "dato_duro": "sin cifra en el abstract",
+      "pregunta_criterio": "Como se pueden integrar eficazmente estos depredadores en programas comerciales con alta presion de plagas y uso de agroquimicos?",
+      "opinion_ia_limitaciones": "Lectura critica externa (no es dato del paper): Al ser un articulo de revision, las recomendaciones generales deben validarse segun las condiciones pedoclimaticas locales de cada region citricola.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7252730527-explotacion-de-recursos-de-acaros-fitoseid.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7202263882",
+      "pmcid": "",
+      "area": "Control químico y resistencia",
+      "titulo_original": "The dual role of ChCfem7 in Cochliobolus heterostrophus: a CFEM-containing secreted protein essential for virulence and a promising fungicide target",
+      "revista": "Journal of Integrative Agriculture",
+      "anio": 2026,
+      "autores": "Dan Li, Maoxiang Li, Meixi Zhao, Hongyan Tian, Mengjiao Jia et al.",
+      "doi": "https://doi.org/10.1016/j.jia.2026.08.007",
+      "enlace_abierto": "https://www.sciencedirect.com/science/article/pii/S2095311926003345/pdf",
+      "url_pdf": "https://www.sciencedirect.com/science/article/pii/S2095311926003345/pdf",
+      "licencia": "cc-by-nc-nd",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "Southern corn leaf blight (SCLB), caused by Cochliobolus heterostrophus , continues to be a major threat to global maize production. Current control strategies heavily depend on chemical fungicides, raising environmental and resistance concerns. To explore novel targets for fungicide development, we functionally characterized ChCfem7, an uncharacterized CFEM (Common in Fungal Extracellular Membrane)- and GPI (Glycosylphosphatidylinositol)-anchored protein in C. heterostrophus . The expression of ChCFEM7 was strongly induced during maize infection and essential for pathogenicity. Although possessing a secretory signal peptide, ChCfem7 operates not as an effector but as a fungal membrane protein, highlighting its potential as an antifungal compounds target. Structural modeling of ChCfem7 followed by virtual screening identified 15 candidate low-molecular-weight compounds. Among these, sorafenib, MX-69, and bemcentinib demonstrated significant inhibitory effects on the growth of C. heterostrophus , with enhanced efficacy against the Δ Chcfem7 mutant. Targeted gene deletion of ChCFEM7 impaired mycelial growth, hyphal branching, conidiation, conidial size, and germination. Notably, the Δ Chcfem7 mutant failed to induce necrotic lesions on maize leaves, indicating a critical role in pathogenicity. The Δ Chcfem7 mutant also showed increased sensitivity to oxidative and cell wall stressors-including H₂O₂, calcofluor white, congo red, caspofungin, and myriocin-alongside increased membrane damage, suggesting that ChCfem7 is crucial for cell wall integrity and membrane stability. Collectively, ChCfem7 acts as a multifunctional regulator of fungal growth, development, stress adaption, and virulence. This study underscores CFEM-containing proteins, particularly ChCfem7, as promising molecular targets for the development of novel fungicides against SCLB and related filamentous fungal pathogens.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "El doble papel de ChCfem7 en Cochliobolus heterostrophus: una proteína secretada que contiene CFEM esencial para la virulencia y un prometedor blanco fungicida",
+      "cultivo": "Maíz",
+      "entorno": "Laboratorio / Cámara",
+      "microetiquetas": [
+        "fitopatologia",
+        "fungicidas",
+        "virulencia",
+        "biologia molecular"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "maiz",
+        "cereales y granos"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "laboratorio",
+      "microtemas": [
+        "resistencia biotica",
+        "blancos moleculares",
+        "patogenesis"
+      ],
+      "problema_real": "El tizón foliar del maíz del sur causado por Cochliobolus heterostrophus amenaza la producción y el control depende de fungicidas químicos que generan problemas ambientales y de resistencia.",
+      "jugada_experimental": "Se caracterizó funcionalmente el gen ChCFEM7 mediante su deleción dirigida en C. heterostrophus, evaluando el fenotipo del mutante (crecimiento, conidiación, patogenicidad y sensibilidad a estresores) y se realizó modelado estructural con cribado virtual de compuestos inhibidores.",
+      "dato_duro": "sin cifra en el abstract",
+      "pregunta_criterio": "¿Los compuestos identificados mediante cribado virtual muestran eficacia y selectividad en condiciones de campo sin afectar al cultivo de maíz?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El paso de blancos moleculares in vitro a fungicidas comerciales viables en campo requiere superar estrictas pruebas de fitotoxicidad en el cultivo y costos de formulación.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7202263882-el-doble-papel-de-chcfem7-en-cochliobolus.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7128520480",
+      "pmcid": "PMC12940401",
+      "area": "Control biológico, MIP y malezas",
+      "titulo_original": "Evaluating the Direct and Indirect Toxicity of Nine Insecticides on an Important Predatory Natural Enemy in Rice Fields",
+      "revista": "Insects",
+      "anio": 2026,
+      "autores": "Mubashar Hussain, Jia‐Chun He, Qi Wei, Fengxiang Lai, Pin‐Jun Wan et al.",
+      "doi": "https://doi.org/10.3390/insects17020187",
+      "enlace_abierto": "https://www.mdpi.com/2075-4450/17/2/187/pdf?version=1770717513",
+      "url_pdf": "https://www.mdpi.com/2075-4450/17/2/187/pdf?version=1770717513",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "Natural enemies play an important role in the integrated pest management (IPM) of rice crops. Chemical control is commonly used for pest management in rice; however, the compatibility between biological and chemical control within this system has not been thoroughly investigated. This study aimed to evaluate both the direct and indirect toxicity of nine insecticides-tetraniliprole, triflumezopyrim, chlorantraniliprole, pymetrozine, spinetoram, nitenpyram, imidacloprid, emamectin benzoate, and avermectin-against six important predators of rice pests: Cyrtorhinus lividipennis, Paederus fuscipes, Ummeliata insecticeps, Tetragnatha maxillosa, Mendoza cancestrinnii, and Pardosa pseudoannulata under laboratory conditions. The results indicated that tetraniliprole, triflumezopyrim, and chlorantraniliprole exhibited negligible direct toxicity (mortality < 30%) to all six predators and did not significantly affect their predatory activity. In contrast, spinetoram, avermectin, emamectin benzoate, nitenpyram, and imidacloprid showed high direct toxicity (mortality > 99%), significantly reduced predatory activity, and were classified as high to extremely high risk for C. lividipennis. Nitenpyram showed strong direct toxicity (mortality > 99%) to P. fuscipes and was categorized as high risk. Avermectin and emamectin benzoate exhibited high direct and indirect toxicity to all four spider species, significantly reducing predatory activity, and were graded from medium to extremely high risk. Spinetoram reduced predatory activity across all four spider species and exhibited direct toxic effects, posing a high risk to U. insecticeps. In conclusion, pymetrozine, spinetoram, nitenpyram, imidacloprid, emamectin benzoate, and avermectin exerted lethal or sublethal effects on all six predators. Conversely, tetraniliprole, triflumezopyrim, and chlorantraniliprole were regarded as safer insecticides for all six predators.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Evaluacion de la toxicidad directa e indirecta de nueve insecticidas sobre un enemigo natural depredador importante en campos de arroz",
+      "cultivo": "Arroz",
+      "entorno": "Laboratorio / Cámara",
+      "microetiquetas": [
+        "mip",
+        "toxicidad",
+        "enemigos naturales",
+        "arroz"
+      ],
+      "datos_grafico": {
+        "titulo": "Mortalidad por insecticidas en depredadores",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "Tetraniliprole",
+            "valor": 30.0
+          },
+          {
+            "etiqueta": "Spinetoram",
+            "valor": 99.0
+          },
+          {
+            "etiqueta": "Avermectina",
+            "valor": 99.0
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "arroz",
+        "cereales y granos"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "laboratorio",
+      "microtemas": [
+        "compatibilidad quimica biologica",
+        "selectividad de plaguicidas"
+      ],
+      "problema_real": "Falta conocimiento sobre la compatibilidad entre el control quimico y biologico en el cultivo de arroz.",
+      "jugada_experimental": "Se evaluo la toxicidad directa e indirecta de nueve insecticidas sobre seis especies de depredadores bajo condiciones de laboratorio.",
+      "dato_duro": "mortalidad < 30%",
+      "pregunta_criterio": "Mostraran estos insecticidas considerados seguros el mismo perfil selectivo de baja toxicidad bajo condiciones reales de campo abierto?",
+      "opinion_ia_limitaciones": "Lectura critica externa (no es dato del paper): Pruebas de laboratorio en condiciones controladas suelen sobreestimar o subestimar la toxicidad real en campo debido a la dinamica ambiental.",
+      "material_visual": {
+        "pmcid": "PMC12940401",
+        "fuente_url": "https://europepmc.org/articles/PMC12940401",
+        "tablas": [
+          {
+            "label": "Table 1",
+            "caption": "Detailed information on insecticides used in this study.",
+            "headers": [
+              "Insecticides",
+              "Target Pests",
+              "Manufacturers",
+              "Concentration(a.i.%)",
+              "Field-Recommended Dosage(g a.i ha−1)"
+            ],
+            "rows": [
+              [
+                "Triflumezopyrim SC",
+                "Rice plant hoppers",
+                "Corteva (China) Investment Co., Ltd., Shanghai, China",
+                "10",
+                "15–24"
+              ],
+              [
+                "Pymetrozine WP",
+                "Rice plant hoppers",
+                "Hebei Veyong Biochemical Co., Ltd., Shijiazhuang, China",
+                "50",
+                "90–150"
+              ],
+              [
+                "Nitenpyram WDG",
+                "Rice plant hoppers",
+                "Shaanxi Huarong Kaiwei Biological Co., Ltd., Xi’an, China",
+                "30",
+                "90–112.5"
+              ],
+              [
+                "Imidacloprid WP",
+                "Rice plant hoppers",
+                "Bayer Crop Science (China) Co., Ltd., Hangzhou, China",
+                "10",
+                "15–30"
+              ],
+              [
+                "Spinetoram WDG",
+                "Stem borer, Leaf folder",
+                "Sino-Agri Leading (Tianjin) Agrochemical Co., Ltd., Tianjin, China",
+                "25",
+                "15–56.25"
+              ],
+              [
+                "Avermectin EC",
+                "Stem borer, Leaf folder",
+                "Hebei Zhongbao Green Crop Technology Co., Ltd., Langfang, China",
+                "5",
+                "9–15"
+              ],
+              [
+                "Emamectin benzoate WDG",
+                "Stem borers",
+                "Hebei Zhongbao Green Crop Technology Co., Ltd., Langfang, China",
+                "5",
+                "7.5–15"
+              ],
+              [
+                "Tetraniliprole SC",
+                "Stem borers",
+                "Bayer Crop Science (China) Co., Ltd., Hangzhou, China",
+                "20",
+                "21–30"
+              ]
+            ]
+          },
+          {
+            "label": "Table 2",
+            "caption": "Direct toxicity of nine insecticides to Cyrtorhinus lividipennis and Paederus fuscipes.",
+            "headers": [
+              "Mortality (%)(Mean ± SD)",
+              "Toxic Impact (IOBC Category)",
+              "Mortality (%)(Mean ± SD)",
+              "Toxic Impact (IOBC Category)",
+              "",
+              ""
+            ],
+            "rows": [
+              [
+                "Triflumezopyrim",
+                "24.00",
+                "6.0 ± 5.5",
+                "Category 1",
+                "4.0 ± 5.5",
+                "Category 1"
+              ],
+              [
+                "Pymetrozine",
+                "150.00",
+                "16.0 ± 8.9",
+                "Category 1",
+                "12.0 ± 8.4",
+                "Category 1"
+              ],
+              [
+                "Nitenpyram",
+                "112.50",
+                "100.0 ± 0.0",
+                "Category 4",
+                "100.0 ± 0.0",
+                "Category 4"
+              ],
+              [
+                "Imidacloprid",
+                "30.00",
+                "100.0 ± 0.0",
+                "Category 4",
+                "12.0 ± 16.4",
+                "Category 1"
+              ],
+              [
+                "Spinetoram",
+                "56.25",
+                "100.0 ± 0.0",
+                "Category 4",
+                "22.0 ± 13.0",
+                "Category 1"
+              ],
+              [
+                "Avermectin",
+                "15.00",
+                "100.0 ± 0.0",
+                "Category 4",
+                "20.0 ± 7.1",
+                "Category 1"
+              ],
+              [
+                "Emamectin benzoate",
+                "15.00",
+                "100.0 ± 0.0",
+                "Category 4",
+                "24.0 ± 11.4",
+                "Category 1"
+              ],
+              [
+                "Tetraniliprole",
+                "30.00",
+                "8.0 ± 4.5",
+                "Category 1",
+                "6.0 ± 8.9",
+                "Category 1"
+              ]
+            ]
+          }
+        ],
+        "figuras": [
+          {
+            "label": "Figure 1",
+            "caption": "Impact of nine insecticides on predatory activity of predators: Cyrtorhinus lividipennis (A) Paederus fuscipes; (B) Pardosa pseudoannulata; (C) Mendoza cancestrinnii; (D) Tetragnatha maxillosa; (E)…",
+            "fig_id": "insects-17-00187-f001",
+            "pagina_url": "https://europepmc.org/articles/PMC12940401#insects-17-00187-f001",
+            "imagen_url": ""
+          }
+        ]
+      },
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7128520480-evaluacion-de-la-toxicidad-directa-e-indir.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7135100908",
+      "pmcid": "",
+      "area": "Fertilidad y nutrición vegetal",
+      "titulo_original": "Modulation of Leaf Ionic Composition and Yield of ‘Formosa’ Papaya by Specific Biostimulants Under Deficit Irrigation",
+      "revista": "Agriculture",
+      "anio": 2026,
+      "autores": "Maíla Vieira Dantas, Reynaldo Teodoro de Fátima, Geovani Soares de Lima, Hans Raj Gheyi, Lauriane Almeida dos Anjos Soares et al.",
+      "doi": "https://doi.org/10.3390/agriculture16060652",
+      "enlace_abierto": "https://www.mdpi.com/2077-0472/16/6/652/pdf?version=1773327367",
+      "url_pdf": "https://www.mdpi.com/2077-0472/16/6/652/pdf?version=1773327367",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "BR"
+      ],
+      "es_latam": true,
+      "abstract_original": "This study evaluated the effects of biostimulant treatments on the ionic composition and yield of ‘Formosa’ papaya (Carica papaya L.) subjected to varying water replacement levels. The research utilized a randomized complete block design in a split-plot scheme comprising three irrigation depths (100%, 75%, and 50% ETc) and four biological treatments: control, Trichoderma harzianum, Ascophyllum nodosum, and Bacillus aryabhattai. Contrary to initial expectations, water restriction was associated with increased yield and leaf concentrations of zinc (Zn) and nitrogen (N), challenging the hypothesis that water restriction limits production. Quantitative results showed that T. harzianum under 75% ETc attained 93.29 kg plant−1, whereas the control at 50% ETc recorded 19.14 g kg−1 of N. Under 50% ETc, B. aryabhattai increased the bacterial population to 10.46 log10 CFU g−1 soil compared to the control. The T. harzianum-based biostimulant reduced leaf sodium (Na) under 75% ETc and maintained the nutrient accumulation order K > N > Ca > Fe > Mn > Zn > Cu > Na. Conversely, B. aryabhattai and A. nodosum improved yield under 100% ETc through N accumulation. This study confirms that microbial and seaweed-based biostimulants mitigate water stress through rhizosphere modification and nutritional homeostasis, offering a practical strategy for sustainable fruit production in semi-arid regions.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Modulación de la composición iónica foliar y del rendimiento de la papaya 'Formosa' mediante bioestimulantes específicos bajo riego deficitario",
+      "cultivo": "Cítricos",
+      "entorno": "Campo abierto",
+      "microetiquetas": [
+        "riego deficitario",
+        "bioestimulantes",
+        "nutricion vegetal"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "frutales",
+        "frutales y berries"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "campo",
+      "microtemas": [
+        "estres hidrico",
+        "biofertilizacion",
+        "nutricion mineral"
+      ],
+      "problema_real": "Evaluar si el estrés hídrico controlado y el uso de bioestimulantes pueden mantener o mejorar el rendimiento y la nutrición en papaya en zonas semiáridas.",
+      "jugada_experimental": "Se evaluó un diseño de bloques al azar con tres niveles de riego (100%, 75% y 50% ETc) y cuatro tratamientos biológicos (testigo, Trichoderma harzianum, Ascophyllum nodosum y Bacillus aryabhattai) en campo.",
+      "dato_duro": "población bacteriana de 10.46 log10 CFU g-1 soil bajo Bacillus aryabhattai con 50% ETc",
+      "pregunta_criterio": "¿Es económicamente viable aplicar bioestimulantes bajo restricciones severas de riego a escala comercial?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): La respuesta fisiológica positiva bajo menor lámina de riego puede variar fuertemente según el tipo de suelo y la demanda evaporativa real de la zona.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7135100908-modulacion-de-la-composicion-ionica-foliar.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7204715526",
+      "pmcid": "",
+      "area": "Fertilidad y nutrición vegetal",
+      "titulo_original": "Multivariate Evaluation of Gamma‐Irradiated Microbial Consortia for Sustainable Zinc and Iron Enrichment in Rice",
+      "revista": "Advances in Agriculture",
+      "anio": 2026,
+      "autores": "Tri Retno Dyah Larasati, Nana Mulyana, Eko Budi Jumpeno, Untung Susanto, Ida Rosdianti et al.",
+      "doi": "https://doi.org/10.1155/aia/5485116",
+      "enlace_abierto": "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1155/aia/5485116",
+      "url_pdf": "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1155/aia/5485116",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "ID"
+      ],
+      "es_latam": false,
+      "abstract_original": "Zinc (Zn) and iron (Fe) deficiencies remain major constraints to rice production and human nutrition in many rice‐growing regions due to limited micronutrient availability in paddy soils. This study evaluated the effect of gamma‐irradiated rhizosphere microbial consortia on grain Zn and Fe accumulation in 43 rice genotypes under field conditions. A randomized complete block design with four replications compared irradiated and nonirradiated microbial consortia consisting of Azotobacter sp., Bacillus circulans, Trichoderma harzianum, and Aspergillus niger. Agronomic traits, grain yield, and grain Zn and Fe concentrations were analyzed using analysis of variance, paired t ‐tests, principal component analysis (PCA), and K ‐means clustering validated by the elbow method. Gamma‐irradiated microbial inoculation significantly increased grain Zn and Fe concentrations by 9.10% and 6.51%, respectively (p < 0.05), without significantly affecting grain yield. PCA and clustering analyses revealed substantial phenotypic diversity among genotypes and identified G10, G3, G9, G36, G39, and G43 as promising candidates for rice biofortification because of their superior micronutrient accumulation. These findings indicate that integrating gamma‐irradiated microbial inoculation with multivariate analysis is an effective approach for identifying nutrient‐efficient rice genotypes and supports the development of biofortified rice cultivars for sustainable agricultural production.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Evaluación multivariada de consorcios microbianos irradiados con rayos gamma para el enriquecimiento sostenible de zinc y hierro en arroz",
+      "cultivo": "Arroz",
+      "entorno": "Campo abierto",
+      "microetiquetas": [
+        "biofortificacion",
+        "micronutrientes",
+        "consorcios microbianos"
+      ],
+      "datos_grafico": {
+        "titulo": "Incremento de Zn y Fe por microbios irradiados",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "Zinc",
+            "valor": 9.1
+          },
+          {
+            "etiqueta": "Hierro",
+            "valor": 6.51
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "arroz",
+        "cereales y granos"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "campo",
+      "microtemas": [
+        "biofortificacion agronomica",
+        "nutricion de cultivos",
+        "genetica vegetal"
+      ],
+      "problema_real": "Las deficiencias de zinc y hierro en suelos de arroz limitan la nutrición humana y el rendimiento del cultivo.",
+      "jugada_experimental": "Se evaluó el efecto de consorcios microbianos con y sin irradiación gamma en 43 genotipos de arroz bajo condiciones de campo utilizando bloques completos al azar con cuatro repeticiones.",
+      "dato_duro": "incremento de 9.10% en concentración de zinc en grano",
+      "pregunta_criterio": "¿El costo de la irradiación de bioinoculantes se justifica frente al incremento marginal obtenido en los micronutrientes del grano?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El éxito de la inoculación microbiana en campo suele depender fuertemente de la microbiota nativa y las condiciones fisicoquímicas del suelo.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7204715526-evaluacion-multivariada-de-consorcios-micr.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7251343706",
+      "pmcid": "",
+      "area": "Fertilidad y nutrición vegetal",
+      "titulo_original": "Physiological and molecular basis of nodule occupancy and inoculant performance under abiotic stress in the chickpea–Mesorhizobium symbiosis",
+      "revista": "Discover Plants",
+      "anio": 2026,
+      "autores": "Muhammad Saud Khan, Hongling Shen, Rida Batool, Mian Muhammad Ahmad, Ayaz Ahmad et al.",
+      "doi": "https://doi.org/10.1007/s44372-026-01096-9",
+      "enlace_abierto": "https://doi.org/10.1007/s44372-026-01096-9",
+      "url_pdf": "",
+      "licencia": "cc-by-nc-nd",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "Chickpea ( Cicer arietinum L.) is a major grain legume in low-input farming systems, valued for its nutritional quality, contribution to soil fertility, and capacity for biological nitrogen fixation through symbiosis with Mesorhizobium spp. Rhizobial inoculants can improve symbiotic nitrogen fixation and reduce dependence on synthetic fertilizers, but their field performance remains inconsistent. A central limitation is that inoculant success is often inferred from nodulation, biomass, or yield without confirming whether the introduced strain actually occupies the nodules. Abiotic constraints, including drought, salinity, temperature extremes, soil pH, and nutrient limitation, can further influence inoculant survival, host–microbe signaling, nodulation, symbiotic function, and field performance; however, stress-induced changes in nodulation or N 2 fixation do not necessarily indicate corresponding changes in strain-specific nodule occupancy. This review therefore examines nodule occupancy as a central but distinct component of chickpea inoculant performance by distinguishing persistence, competitiveness, occupancy, symbiotic effectiveness, and agronomic benefit. Direct chickpea evidence is critically evaluated alongside clearly identified comparative evidence from other legume systems. Particular attention is given to stress-sensitive stages of rhizosphere establishment, host signaling and infection, competition with resident Mesorhizobium populations, strain-resolved occupancy measurement, and the use of genomic and other omics approaches to generate testable mechanism diagnostic markers. Future progress will depend on standardized individual-nodule phenotyping, validated chickpea-specific strain diagnostics, causal testing of competitiveness traits, and multi-environment experiments that integrate abiotic stress, direct N₂ fixation, and agronomic performance.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Bases fisiológicas y moleculares de la ocupación de nódulos y el rendimiento de inoculantes bajo estrés abiótico en la simbiosis garbanzo-Mesorhizobium",
+      "cultivo": "Garbanzo",
+      "entorno": "Modelamiento / Revisión",
+      "microetiquetas": [
+        "nodulacion",
+        "estres abiotico",
+        "fijacion biologica de nitrogeno",
+        "inoculantes"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "garbanzo",
+        "leguminosas"
+      ],
+      "tipo_estudio": "revision",
+      "entorno_ensayo": "revision/mixto",
+      "microtemas": [
+        "simbiosis radicular",
+        "competencia microbiana",
+        "genomica"
+      ],
+      "problema_real": "La inconsistencia en el desempeño a campo de los inoculantes rizobiales debido al estrés abiótico y a la falta de confirmación de la ocupación real de los nódulos.",
+      "jugada_experimental": "Revisión crítica de literatura sobre la ocupación de nódulos en garbanzo y otros sistemas de leguminosas bajo diversos estreses abióticos.",
+      "dato_duro": "sin cifra en el abstract",
+      "pregunta_criterio": "¿Cómo validar de forma estandarizada y masiva la ocupación real de la cepa inoculada frente a poblaciones nativas en condiciones de campo?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): Trasladar marcadores ómicos y diagnósticos moleculares a programas comerciales masivos requiere reducir costos analíticos para el agricultor.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7251343706-bases-fisiologicas-y-moleculares-de-la-ocu.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7214656963",
+      "pmcid": "PMC13655077",
+      "area": "Fertilidad y nutrición vegetal",
+      "titulo_original": "Innovative management program for achieving high yield and emission reduction: a case study of wheat/maize rotation production in the North China Plain",
+      "revista": "Frontiers in Plant Science",
+      "anio": 2026,
+      "autores": "Yanchen Gong, Xiaoqin Jiang, Yongheng Du, Tengteng Liu, Ning Ma et al.",
+      "doi": "https://doi.org/10.3389/fpls.2026.1952966",
+      "enlace_abierto": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1952966/pdf",
+      "url_pdf": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1952966/pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "Introduction: In the North China Plain, inadequate agronomic technology integration in the dominant wheat‒maize rotation causes yield loss, environmental risks, and low nutrient efficiency. Hence, sustainable management strategies are urgently needed to balance yield, enhance nutrient efficiency, and conserve soil nitrogen throughout the annual cycle. Methods: This 3-year field experiment investigated an innovative management program's effects on yield, biomass, green leaf area index, nutrient dynamics, soil residual nutrients, and environmental cost in a wheat‒maize rotation. Two distinct agronomic technology integration management treatments were included, namely, (1) soil-crop management according to farmers' practices (FP) and (2) an integrated knowledge and innovative management program (IMP). The experiments were conducted over two growing seasons (winter wheat and summer maize) to capture interannual variability and system-level responses. Results: Compared with the FP treatment, the IMP treatment significantly increased the grain yield, nitrogen use efficiency, and phosphorus use efficiency by 12.7%, 47.6%, and 47.7%, respectively, and decreased reactive nitrogen losses, greenhouse gas emissions, and nitrogen and carbon footprints by 29.1%, 11.0%, 38.1%, and 20.5%, respectively. Random forest modeling identified that IMP enhances yield through increased green leaf area index and improved N and P use efficiency, where enhanced uptake drives higher utilization efficiency. Village-level scenario analysis indicated that the IMP treatment increased yield and economic benefits while reducing nutrient inputs. Discussion: This study demonstrates that the IMP treatment can achieve both high productivity and low environmental impacts in intensive wheat‒maize systems in the North China Plain, offering actionable guidelines for sustainable smallholder farming and regional agricultural management.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Programa de manejo innovador para lograr alto rendimiento y reducción de emisiones: un estudio de caso de la rotación trigo/maíz en la Llanura del Norte de China",
+      "cultivo": "Trigo",
+      "entorno": "Campo abierto",
+      "microetiquetas": [
+        "eficiencia de nutrientes",
+        "rotacion de cultivos",
+        "gases de efecto invernadero",
+        "manejo integrado"
+      ],
+      "datos_grafico": {
+        "titulo": "Aumento de eficiencia y rendimiento por IMP",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "Rendimiento",
+            "valor": 12.7
+          },
+          {
+            "etiqueta": "Eficiencia N",
+            "valor": 47.6
+          },
+          {
+            "etiqueta": "Eficiencia P",
+            "valor": 47.7
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "trigo",
+        "maiz",
+        "cereales y granos"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "campo",
+      "microtemas": [
+        "nutricion nitrogenada",
+        "emisiones de gei",
+        "manejo agronomico"
+      ],
+      "problema_real": "La deficiente integración tecnológica en la rotación trigo-maíz provoca pérdidas de rendimiento, bajos niveles de eficiencia de nutrientes y riesgos ambientales.",
+      "jugada_experimental": "Experimento de campo de 3 años comparando prácticas habituales de agricultores (FP) frente a un programa de gestión integrada e innovadora (IMP) en trigo y maíz.",
+      "dato_duro": "incremento del 12.7% en el rendimiento de grano",
+      "pregunta_criterio": "¿Es económicamente viable la adopción del paquete IMP para pequeños agricultores sin subsidios o asistencia técnica intensiva?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El éxito del modelo depende fuertemente de la calibración regional y del monitoreo continuo del índice de área foliar.",
+      "material_visual": {
+        "pmcid": "PMC13655077",
+        "fuente_url": "https://europepmc.org/articles/PMC13655077",
+        "tablas": [
+          {
+            "label": "Table 1",
+            "caption": "Nutrient input of winter wheat/summer maize.",
+            "headers": [
+              "Crops",
+              "Treatment",
+              "Variety",
+              "Seeding Rate (kg ha-1)/Planting density (plants ha-1)",
+              "Fertilizer application rate (kg ha-1)",
+              "Micronutrientsfertilizer"
+            ],
+            "rows": [
+              [
+                "Wheat",
+                "FP",
+                "LX77",
+                "285",
+                "284",
+                "4:6"
+              ],
+              [
+                "IMP",
+                "JM22",
+                "225",
+                "210",
+                "3:7",
+                "100"
+              ],
+              [
+                "Maize",
+                "FP",
+                "ZD958",
+                "6.3",
+                "269",
+                "–"
+              ],
+              [
+                "IMP",
+                "DH605",
+                "7.5",
+                "210",
+                "1:2",
+                "50"
+              ]
+            ]
+          },
+          {
+            "label": "Table 2",
+            "caption": "Effects of the innovative management program on N and P use at maturity in winter wheat.",
+            "headers": [
+              "Treatment",
+              "FP",
+              "IMP",
+              "t",
+              "p",
+              "FP"
+            ],
+            "rows": [
+              [
+                "NupE (kg kg-1)",
+                "0.55 ± 0.03",
+                "0.78 ± 0.02",
+                "-6.461",
+                "<0.001***",
+                "0.70 ± 0.01"
+              ],
+              [
+                "NutE (kg kg-1)",
+                "34.03 ± 0.63",
+                "37.19 ± 0.50",
+                "-3.943",
+                "0.008**",
+                "37.03 ± 0.54"
+              ],
+              [
+                "NUE (kg kg-1)",
+                "18.81 ± 0.86",
+                "28.80 ± 0.28",
+                "-11.048",
+                "<0.001***",
+                "26.00 ± 0.63"
+              ],
+              [
+                "NHI (%)",
+                "66.29 ± 1.06",
+                "70.63 ± 0.84",
+                "-3.215",
+                "0.018*",
+                "71.92 ± 0.2"
+              ],
+              [
+                "PupE (kg kg-1)",
+                "0.20 ± 0.01",
+                "0.30 ± 0.01",
+                "-6.957",
+                "<0.001***",
+                "0.24 ± 0.01"
+              ],
+              [
+                "PutE (kg kg-1)",
+                "205.20 ± 5.55",
+                "201.12 ± 4.75",
+                "0.559",
+                "0.597ns",
+                "228.26 ± 2.35"
+              ],
+              [
+                "PUE (kg kg-1)",
+                "39.87 ± 1.82",
+                "60.49 ± 0.58",
+                "-10.766",
+                "<0.001***",
+                "55.11 ± 1.34"
+              ],
+              [
+                "PHI (%)",
+                "73.02 ± 1.56",
+                "75.23 ± 1.61",
+                "-0.987",
+                "0.362ns",
+                "85.28 ± 1.01"
+              ]
+            ]
+          }
+        ],
+        "figuras": [
+          {
+            "label": "Figure 1",
+            "caption": "Effects of innovative management program on winter wheat/summer maize yield and their component factors. (a–d) represent yield, ear number, kernel number per spike and grain weight. Wheat is…",
+            "fig_id": "f1",
+            "pagina_url": "https://europepmc.org/articles/PMC13655077#f1",
+            "imagen_url": ""
+          },
+          {
+            "label": "Figure 2",
+            "caption": "Effects of innovative management program on green leaf area index of winter wheat/summer maize in 2020–2021 and 2021–2022. RS, JS, HS, FS, and MS represent wheat’s regreening stage, jointing stage…",
+            "fig_id": "f2",
+            "pagina_url": "https://europepmc.org/articles/PMC13655077#f2",
+            "imagen_url": ""
+          },
+          {
+            "label": "Figure 3",
+            "caption": "Effects of innovative management program on dry matter accumulation of winter wheat/summer maize in 2020–2021 and 2021–2022. (a, b) represent winter wheat and summer maize, respectively. RS, JS…",
+            "fig_id": "f3",
+            "pagina_url": "https://europepmc.org/articles/PMC13655077#f3",
+            "imagen_url": ""
+          }
+        ]
+      },
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7214656963-programa-de-manejo-innovador-para-lograr-a.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7130522005",
+      "pmcid": "",
+      "area": "Física, química y conservación de suelos",
+      "titulo_original": "Assessment of Soil Degradation by Erosion in a Small Catchment in the Black Soil Region of Northeast China",
+      "revista": "Soil Systems",
+      "anio": 2026,
+      "autores": "Fujun Liu, Hangyu Zhang, Jianhui Zeng, Zhonglu Guo",
+      "doi": "https://doi.org/10.3390/soilsystems10020032",
+      "enlace_abierto": "https://www.mdpi.com/2571-8789/10/2/32/pdf?version=1771487618",
+      "url_pdf": "https://www.mdpi.com/2571-8789/10/2/32/pdf?version=1771487618",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "Soil erosion and deposition processes act as key drivers of soil resources distribution across landscapes, affecting soil quality and functionality. However, the impacts of long-term soil erosion on soil quality and degradation in the black soil region remain unclear. Here, we assessed soil quality and degradation as a consequence of historical erosion and soil redistribution in an agricultural catchment in Northeast China. Soil quality indices (SQI) were calculated using both linear and non-linear scoring function methods, along with soil indicator selection approaches, including Total Data Set (TDS) and Minimum Data Set (MDS). Soil degradation indices (SDI), resistance indices (SRI), and the change of SQI (CSQI) were computed and compared. The mean SDI for bulk density (BD) and sand was greater than 0. When BD and sand were excluded, the mean SDI and SRI for the 0–10 cm and 10–20 cm soil layers were −29.8% and −21.9%, and 0.57 and 0.65, respectively. Surface soil (0–10 cm) organic matter (SOM), available potassium (AK), structure stability index (SSI), and total nitrogen (TN) in eroding sites, as well as AK, SSI, SOM, TN, and available phosphorus (AP) in depositional sites, are particularly sensitive to long-term erosion. Field capacity, sand, AK, and SSI were selected to develop the SQI, with the non-linear method utilizing MDS outperforming other SQIs. Most SQIs in eroding sites were lower than those in depositional sites and increased with higher soil redistribution rates. The assessment of soil degradation using SDI, SRI, and CSQI revealed that long-term erosion markedly diminished soil quality, although deposition somewhat alleviated this impact. The lower SQI in the 10–20 cm compared to the 0–10 cm soil layer was primarily attributed to decreased FC, while long-term erosion degraded soil quality by negatively affecting AK and sand content. These findings enhance our comprehension of soil degradation caused by erosion in the Mollisol region of Northeast China.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Evaluación de la degradación del suelo por erosión en una pequeña cuenca en la región de suelo negro del noreste de China",
+      "cultivo": "Suelo / Ecosistema",
+      "entorno": "Campo abierto",
+      "microetiquetas": [
+        "erosion",
+        "calidad del suelo",
+        "mollisoles"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "general"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "campo",
+      "microtemas": [
+        "erosion hidrica",
+        "propiedades fisicas del suelo",
+        "materia organica"
+      ],
+      "problema_real": "Comprender cómo la erosión a largo plazo afecta la calidad del suelo y genera degradación en regiones de molicoles.",
+      "jugada_experimental": "Se calcularon índices de calidad del suelo (SQI) mediante conjuntos de datos totales (TDS) y mínimos (MDS), evaluando sitios de erosión y acumulación en una cuenca agrícola en China.",
+      "dato_duro": "media de SDI y SRI de -29.8% y 0.57 para las capas de 0-10 cm",
+      "pregunta_criterio": "¿Los modelos de conjuntos de datos mínimos (MDS) son fácilmente aplicables por asesores técnicos sin equipos avanzados de laboratorio?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): Las dinámicas de redistribución de sedimentos varían drásticamente según la pendiente y el régimen de precipitaciones locales.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7130522005-evaluacion-de-la-degradacion-del-suelo-por.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7128995997",
+      "pmcid": "",
+      "area": "Física, química y conservación de suelos",
+      "titulo_original": "Microbial regulation mechanisms of soil organic carbon sequestration by biochar application",
+      "revista": "Biochar",
+      "anio": 2026,
+      "autores": "Gehao Zhang, Lei Deng, Yang Liao, Jianzhao Wu, Xining Zhao et al.",
+      "doi": "https://doi.org/10.1007/s42773-026-00575-2",
+      "enlace_abierto": "https://link.springer.com/content/pdf/10.1007/s42773-026-00575-2.pdf",
+      "url_pdf": "https://link.springer.com/content/pdf/10.1007/s42773-026-00575-2.pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "The application of biochar to agricultural soils is a promising strategy for reducing greenhouse gas emissions and enhancing carbon sequestration. However, the microbially mediated mechanisms by which biochar influences soil carbon cycling remain unclear. Through a meta-analysis, we evaluated the responses of soil organic carbon (SOC) and microbial communities to biochar application, aiming to elucidate microbial regulatory roles in biochar-induced carbon sequestration processes. Our results demonstrated that biochar significantly increased all SOC fractions (mean increase: 52.4%), along with concurrent increases in soil total nitrogen (17.6%) and pH (4.1%). Divergent ecological strategies among bacterial phyla drove different SOC responses. When broad-niche phyla functioned as the sensitive (Proteobacteria) or dominant (Actinobacteria) taxa under our sensitivity classification, they facilitated the greatest SOC increases (68.6% and 52.4%, respectively), exceeding the overall mean. Oligotrophic phyla (Acidobacteria and Chloroflexi) domination resulted in limited SOC gains (47.3% and 28.8%, respectively). Broad-niche phyla exhibited enhanced organic carbon decomposition and nutrient utilization, promoting SOC accumulation. In contrast, oligotrophic phyla, typically adapted to low-nutrient environments, demonstrated suboptimal carbon utilization, possibly even accelerating SOC decomposition, ultimately reducing the net carbon sequestration. Overall, we revealed the microbial regulatory mechanisms governing biochar-induced carbon sequestration, providing a basis for evaluating biochar carbon sequestration based on microbial communities. Graphical Abstract",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Mecanismos de regulación microbiana del secuestro de carbono orgánico del suelo mediante la aplicación de biocarbón",
+      "cultivo": "Suelo / Ecosistema",
+      "entorno": "Modelamiento / Revisión",
+      "microetiquetas": [
+        "biocarbon",
+        "secuestro de carbono",
+        "comunidad microbiana"
+      ],
+      "datos_grafico": {
+        "titulo": "Aumento de fracciones por biocarbón",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "Carbono orgánico (SOC)",
+            "valor": 52.4
+          },
+          {
+            "etiqueta": "Nitrógeno total",
+            "valor": 17.6
+          },
+          {
+            "etiqueta": "pH del suelo",
+            "valor": 4.1
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "general"
+      ],
+      "tipo_estudio": "revision",
+      "entorno_ensayo": "revision/mixto",
+      "microtemas": [
+        "ciclo del carbono",
+        "microbioma edafico",
+        "metaanalisis"
+      ],
+      "problema_real": "Falta claridad sobre los mecanismos microbianos específicos mediante los cuales el biocarbón influye en el ciclo del carbono del suelo.",
+      "jugada_experimental": "Se realizó un metaanálisis evaluando las respuestas del carbono orgánico del suelo (SOC) y las comunidades microbianas ante la aplicación de biocarbón.",
+      "dato_duro": "incremento medio del carbono orgánico del suelo de 52.4%",
+      "pregunta_criterio": "¿Cómo interactúan las respuestas microbianas observadas en metaanálisis con suelos altamente degradados en condiciones reales de campo?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): Los resultados globales de metaanálisis pueden enmascarar variaciones locales debidas al tipo de materia prima del biocarbón y la temperatura de pirólisis.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7128995997-mecanismos-de-regulacion-microbiana-del-se.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7125365011",
+      "pmcid": "",
+      "area": "Física, química y conservación de suelos",
+      "titulo_original": "Biochar for durable carbon removal: soil erosion reduction as a key mechanism",
+      "revista": "Biomass Futures",
+      "anio": 2026,
+      "autores": "Behrouz Gholamahmadi, Claudia Irene Kammann",
+      "doi": "https://doi.org/10.1016/j.bmf.2026.100020",
+      "enlace_abierto": "https://www.sciencedirect.com/science/article/pii/S3051444426000062/pdf",
+      "url_pdf": "https://www.sciencedirect.com/science/article/pii/S3051444426000062/pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "PT",
+        "DE"
+      ],
+      "es_latam": false,
+      "abstract_original": "Soil erosion is a major pathway of physical soil organic carbon (SOC) loss and a critical threat to the permanence of land-based carbon dioxide removal (CDR). Biochar is widely recognised as a durable carbon sink, yet its hydrological effects and erosion-mitigation potential remain undervalued in CDR frameworks. Here we synthesise global evidence and long-term Mediterranean experiments to show that hydrological improvements—an enhanced soil sponge function—are not ancillary co-benefits but a core mechanism supporting carbon durability. A global meta-analysis indicates that biochar reduces runoff by 25% and soil erosion by 16% on average. In Mediterranean vineyards, we observed up to 65% soil erosion rate reduction (fine-earth and coarse fragment (gravel) erosion), up to 73% increases in stored water (up to 300% in dry conditions), and 85% increases in SOC with 4% (w/w) biochar amendments. These findings imply that soil erosion reduction should be formally integrated into Monitoring, Reporting, and Verification (MRV) methodologies and/or considered in the upcoming IPCC CDR, Carbon Capture and Storage (CCS) and Carbon Capture and Utilisation (CCU) methodology report (to be published in 2027) for biochar-based CDR. Explicitly accounting for erosion-mediated carbon retention would reduce permanence uncertainty and strengthen the credibility of soil-based CDR credits in emerging compliance and voluntary carbon markets. By protecting carbon stocks in topsoils and enhancing crop and vegetation productivity, biochar provides a scalable strategy for climate-resilient land management and durable carbon removal with the added benefit of preserving existing soil C stocks.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Biocarbón para la remoción duradera de carbono: la reducción de la erosión del suelo como mecanismo clave",
+      "cultivo": "Vid",
+      "entorno": "Campo abierto",
+      "microetiquetas": [
+        "biocarbon",
+        "erosion",
+        "remocion de carbono"
+      ],
+      "datos_grafico": {
+        "titulo": "Efectos del biocarbón en erosión y escorrentía",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "Reducción de escorrentía",
+            "valor": 25.0
+          },
+          {
+            "etiqueta": "Reducción de erosión (global)",
+            "valor": 16.0
+          },
+          {
+            "etiqueta": "Reducción de erosión (viñedos)",
+            "valor": 65.0
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "vid",
+        "frutales y berries"
+      ],
+      "tipo_estudio": "revision",
+      "entorno_ensayo": "revision/mixto",
+      "microtemas": [
+        "hidrologia del suelo",
+        "mitigacion climatica",
+        "mercados de carbono"
+      ],
+      "problema_real": "Los efectos hidrológicos del biocarbón y su potencial de mitigación de la erosión suelen ser subestimados en los marcos de remoción de dióxido de carbono.",
+      "jugada_experimental": "Se sintetizó evidencia global a través de un metaanálisis y se evaluaron experimentos a largo plazo en viñedos mediterráneos con enmiendas de biocarbón al 4% (w/w).",
+      "dato_duro": "reducción de hasta 65% en la tasa de erosión del suelo en viñedos mediterráneos",
+      "pregunta_criterio": "¿Es económicamente viable aplicar un 4% (w/w) de biocarbón en grandes extensiones agrícolas para cumplir con los estándares de los mercados de carbono?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): La aplicación a campo abierto de dosis altas de biocarbón enfrenta retos logísticos importantes de transporte, maquinaria y costos de incorporación.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7125365011-biocarbon-para-la-remocion-duradera-de-car.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7166024266",
+      "pmcid": "",
+      "area": "Física, química y conservación de suelos",
+      "titulo_original": "Effects of soil salinity on nitrogen fate and use efficiency in a maize (Zea mays L.) field under arid conditions",
+      "revista": "Journal of Arid Land",
+      "anio": 2026,
+      "autores": "Linjuan Du, Tong Gao, CHEN Zhijun, Cunzhen Pan, HAN Jingwen et al.",
+      "doi": "https://doi.org/10.1016/j.jaridl.2026.06.008",
+      "enlace_abierto": "https://doi.org/10.1016/j.jaridl.2026.06.008",
+      "url_pdf": "https://www.researchsquare.com/article/rs-7040514/latest.pdf",
+      "licencia": "cc-by-nc-nd",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "Soil salinization is a critical factor influencing nitrogen dynamics and crop productivity in arid irrigated areas. In salt-affected areas, a significant mismatch exists between high nitrogen fertilizer input and low nitrogen use efficiency (NUE). This research quantitatively evaluates the influence of soil salinity on the fate and distribution pathways of nitrogen, as well as the total nitrogen balance and NUE in maize ( Zea mays L.) fields. A two-year field experiment was conducted in the Hetao Irrigation District, located in the upper reaches of the Yellow River basin, China, to monitor nitrogen loss pathways (N 2 O emissions, NH 3 volatilization, and nitrogen leaching) and crop physiological responses under three salinity gradients (non-saline, slightly saline, and moderately saline). The results demonstrated that salinity stress significantly intensified the loss of reactive nitrogen, increasing the cumulative N 2 O emissions by 55.61%–283.05% and NH 3 volatilization by up to 80.61%. Notably, nitrate leaching increased by 97.44%–248.93% in slightly saline fields, posing a higher environmental risk than in moderately saline fields. The accelerated loss of reactive nitrogen, coupled with suppressed maize growth and grain yield, led to a substantial decline in the partial factor productivity of nitrogen fertilizer. Therefore, tailored water and fertilizer practices (e.g., precision irrigation, split fertilization or urease inhibitor application) are required in a salt-affected field to reduce reactive nitrogen losses and enhance NUE.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Efectos de la salinidad del suelo sobre el destino y la eficiencia de uso del nitrógeno en un campo de maíz (Zea mays L.) bajo condiciones áridas",
+      "cultivo": "Maíz",
+      "entorno": "Campo abierto",
+      "microetiquetas": [
+        "salinidad del suelo",
+        "eficiencia de uso de nitrogeno",
+        "emisiones de n2o",
+        "lixiviacion de nitratos"
+      ],
+      "datos_grafico": {
+        "titulo": "Aumento en emisiones de N2O por salinidad",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "N2O Min",
+            "valor": 55.61
+          },
+          {
+            "etiqueta": "N2O Max",
+            "valor": 283.05
+          },
+          {
+            "etiqueta": "Volatilizacion NH3",
+            "valor": 80.61
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "maiz",
+        "cereales y granos"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "campo",
+      "microtemas": [
+        "perdidas de nitrogeno",
+        "estres salino",
+        "riego y fertilizacion"
+      ],
+      "problema_real": "El desajuste entre altos aportes de fertilizante nitrogenado y baja eficiencia de uso en áreas áridas afectadas por salinización, exacerbando pérdidas ambientales.",
+      "jugada_experimental": "Experimento de campo de dos años evaluando vías de pérdida de nitrógeno y respuestas fisiológicas en maíz bajo tres gradientes de salinidad (no salino, ligeramente salino y moderadamente salino).",
+      "dato_duro": "aumento de las emisiones acumuladas de N2O entre 55.61% y 283.05%",
+      "pregunta_criterio": "¿Cómo rediseñar los programas de fertilización nitrogenada fraccionada en suelos con heterogeneidad espacial en su nivel de salinidad?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): Las pérdidas varían drásticamente según el método de riego local, por lo que las cifras de lixiviación dependen fuertemente del manejo hídrico específico.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7166024266-efectos-de-la-salinidad-del-suelo-sobre-el.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7124430621",
+      "pmcid": "",
+      "area": "Riego y manejo hídrico",
+      "titulo_original": "Sustainable crop production through land-management technologies",
+      "revista": "Nexus",
+      "anio": 2026,
+      "autores": "He Peng, Yifan Gu, Yufeng Wu, Zixin Bian, Ming Yang et al.",
+      "doi": "https://doi.org/10.1016/j.ynexs.2026.100118",
+      "enlace_abierto": "https://www.cell.com/nexus/pdf/S2950-1601(26)00001-X.pdf",
+      "url_pdf": "https://www.cell.com/nexus/pdf/S2950-1601(26)00001-X.pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "Crop production sustainability (CPS) faces unprecedented challenges due to climate change. Although land-management technologies (LMTs) show potential in improving yields, their contribution to Sustainable Development Goals (SDGs) remains poorly quantified. Here, we assess LMTs' impacts on CPS toward achieving SDGs through process-based crop models. We find high CPS concentrated in North America, East and Southeast Asia, generating maize surpluses and economic profits of 3.73 × 10 4 and 8.39 × 10 3 million USD, while Sub-Saharan Africa faces maize deficits of 561 billion tons, demonstrating global disparities in SDG2 and SDG8. LMTs exhibit regional adaptability: plastic mulching film shows highest adaptability in water-scarce regions like Sub-Saharan Africa, increasing CPS by over 23.84%. Drip irrigation suits water scarcity or seasonal drought regions, while biochar produces remarkable effects in specific countries, increasing CPS by up to 42.94%. Combined LMTs achieve 3–5 times greater improvement than optimal single LMT. We provide region-specific strategies for global CPS and SDG achievement.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Producción agrícola sostenible a través de tecnologías de gestión de tierras",
+      "cultivo": "General",
+      "entorno": "Modelamiento / Revisión",
+      "microetiquetas": [
+        "modelos de cultivos",
+        "sostenibilidad",
+        "riego por goteo",
+        "mulching"
+      ],
+      "datos_grafico": {
+        "titulo": "Mejora de sostenibilidad por LMT",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "Mulching plástico",
+            "valor": 23.84
+          },
+          {
+            "etiqueta": "Biochar",
+            "valor": 42.94
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "general"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "simulacion",
+      "microtemas": [
+        "cambio climatico",
+        "modelamiento predictivo",
+        "seguridad alimentaria"
+      ],
+      "problema_real": "Los desafíos sin precedentes del cambio climático sobre la sostenibilidad de la producción de cultivos y la falta de cuantificación de las tecnologías de gestión de tierras.",
+      "jugada_experimental": "Evaluación mediante modelos de cultivos basados en procesos de los impactos de tecnologías de gestión de tierras (LMTs) en relación con los Objetivos de Desarrollo Sostenible a escala global.",
+      "dato_duro": "aumento de la sostenibilidad de la producción de cultivos por encima del 23.84% con film de mulching plástico",
+      "pregunta_criterio": "¿Hasta qué punto los modelos basados en procesos a escala global reflejan las restricciones socioeconómicas locales de los pequeños agricultores?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): Las proyecciones de modelos globales operan bajo supuestos teóricos ideales que pueden diferir de las restricciones de mano de obra y costos en campo.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7124430621-produccion-agricola-sostenible-a-traves-de.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7131683078",
+      "pmcid": "",
+      "area": "Riego y manejo hídrico",
+      "titulo_original": "Coupled Simulation of Greenhouse Crop Growth and Soil CO2 Emissions Under Variable Irrigation Levels",
+      "revista": "Horticulturae",
+      "anio": 2026,
+      "autores": "Jianhong Ji, Feifei Li, Xinyang Liu, Jiahao Cao, Meng Zhang",
+      "doi": "https://doi.org/10.3390/horticulturae12030269",
+      "enlace_abierto": "https://www.mdpi.com/2311-7524/12/3/269/pdf",
+      "url_pdf": "https://www.mdpi.com/2311-7524/12/3/269/pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "How to achieve the goal of water–carbon synergistic optimization in greenhouse crop production under water-saving irrigation strategies constitutes a key pathway for the development of protected agriculture. Our study takes muskmelon and tomato with drip irrigation in greenhouses as an example and establishes different irrigation levels based on cumulative surface evaporation (Ep) from a 20 cm pan. Here, four irrigation amounts (0.6 Ep, 0.8 Ep, 1.0 Ep, and 1.2 Ep) were set for muskmelon, and three irrigation amounts (0.5 Ep, 0.7 Ep, and 0.9 Ep) were set for tomato, and then a two-year fixed-site field experiment was conducted. The growth rates of both crops were significantly higher under full-water-supply treatments (M1.0 and M1.2 for muskmelon, T0.9 for tomato) than under water-deficient treatments (M0.8 and M0.6 for muskmelon, T0.5 for tomato) (p < 0.05) at the flowering stage, while the opposite was true at the harvesting stage. More than 85% of root systems were distributed in the soil layer, ranging from 0 to 40 cm, and the average RLD under M1.0 and T0.9 was significantly higher than that under other treatments by 14.3%~27.6% (p < 0.05). Muskmelon yields at 1.0 Ep were 22.9%~45.7% higher than those at 0.6 Ep and 0.8 Ep, while tomato yields peaked at 0.9 Ep and were 17.0%~19.4% higher than those under the other two treatments. Daily average soil CO2 emission fluxes of muskmelon under M1.2 were 9.2%~32.2% higher than those of other treatments respectively, and that of tomato under T0.9 was more than 20% higher than under T0.7 and T0.5 treatments, respectively. The WHCNS-Veg model demonstrated excellent performance in simulating SWC, LAI, and soil CO2 emission fluxes. The RMSE for SWC simulation ranged from 0.013 to 0.022 cm3·cm−3, for LAI simulation, it varied from 0.103 to 0.210 cm2·cm−2, and for soil CO2 emission flux simulation, it changed from 1.057 to 2.188 kg·hm−2. It should be noted that the performance was higher under high irrigation levels than under water deficit levels. These results can provide a scientific basis for optimizing greenhouse irrigation schedules and regulating water–carbon synergy under different water resource conditions.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Simulación acoplada del crecimiento de cultivos en invernadero y emisiones de CO2 del suelo bajo niveles de riego variable",
+      "cultivo": "Tomate",
+      "entorno": "Invernadero / Protegido",
+      "microetiquetas": [
+        "agricultura protegida",
+        "riego por goteo",
+        "emisiones de co2",
+        "modelacion whcns-veg"
+      ],
+      "datos_grafico": {
+        "titulo": "Aumento de rendimiento por riego óptimo",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "Muskmelon 1.0Ep",
+            "valor": 22.9
+          },
+          {
+            "etiqueta": "Tomate 0.9Ep",
+            "valor": 17.0
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "tomate",
+        "hortalizas",
+        "frutales y berries"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "invernadero",
+      "microtemas": [
+        "balance hidrico",
+        "dinamica de carbono",
+        "crecimiento vegetal"
+      ],
+      "problema_real": "La necesidad de lograr la optimización sinérgica agua-carbono en la producción hortícola protegida bajo estrategias de riego deficitario o ahorrador.",
+      "jugada_experimental": "Experimento de campo de dos años en invernadero con melón (4 niveles de riego) y tomate (3 niveles de riego) evaluando crecimiento, rendimientos, flujos de CO2 y calibración del modelo WHCNS-Veg.",
+      "dato_duro": "rendimientos de melón a 1.0 Ep superiores entre 22.9% y 45.7% frente a tratamientos deficitarios",
+      "pregunta_criterio": "¿Es aplicable el modelo WHCNS-Veg por parte de asesores técnicos sin un soporte avanzado de calibración de parámetros de suelo y clima?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El rendimiento del modelo depende críticamente de la precisión en la medición de la evaporación de bandeja y la dinámica radicular específica.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7131683078-simulacion-acoplada-del-crecimiento-de-cul.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7155219697",
+      "pmcid": "",
+      "area": "Fruticultura",
+      "titulo_original": "Canopy density modifies leaf predisposition to Plasmopara viticola but does not affect downy mildew epidemics in grapevine",
+      "revista": "Frontiers in Agronomy",
+      "anio": 2026,
+      "autores": "Giorgia Fedele, Vittorio Rossi, Margherita Furiosi, Tito Caffi",
+      "doi": "https://doi.org/10.3389/fagro.2026.1782966",
+      "enlace_abierto": "https://public-pages-files-2025.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1782966/pdf",
+      "url_pdf": "https://public-pages-files-2025.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1782966/pdf",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "IT"
+      ],
+      "es_latam": false,
+      "abstract_original": "Certain agricultural practices may influence the susceptibility of the plant tissue to pathogens, including practices that influence the canopy density, which in turn may favor disease development through changes in the canopy microclimate. This relationship has previously been demonstrated for downy mildew (DM), caused by Plasmopara viticola, through comparisons of different trellising systems. In this work, we investigated the extent to which grapevine canopy density affects the susceptibility of leaves to P. viticola and the development of DM epidemics during the season in a single VSP system subjected to different canopy densities through modulating agronomic interventions, including variations in bud load, fertilization, and irrigation. Leaf susceptibility was investigated through artificial inoculation of P. viticola sporangia on leaf discs excised from the leaves of plants with different canopies. DM progress in the vineyard was periodically assessed as disease severity and then expressed as AUDPC. Infection on leaves from plants with denser canopies was more severe than that in leaves from plants with sparser canopies; however, neither changes in leaf predisposition to infection nor differences in microclimatic conditions (with higher moisture levels at nighttime in denser canopies) significantly affected DM progress in field. These findings confirm that DM epidemics are driven by complex interactions among host plant components, pathogen infection cycle, and microclimate factors. Although denser grapevine canopies increase the predisposition of leaves to P. viticola and enhance the moistness of the within-canopy microclimate, canopy density alone does not necessarily favor more severe epidemic development within uniform VSP systems.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "La densidad del dosel modifica la predisposición de las hojas a Plasmopara viticola, pero no afecta las epidemias de mildiu velloso en la vid",
+      "cultivo": "Vid",
+      "entorno": "Campo abierto",
+      "microetiquetas": [
+        "vid",
+        "mildiu",
+        "manejo del dosel",
+        "epidemiologia"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "vid",
+        "frutales y berries"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "campo",
+      "microtemas": [
+        "enfermedades fungicas",
+        "fisiologia vegetal",
+        "microclima"
+      ],
+      "problema_real": "Determinar si las prácticas de manejo que aumentan la densidad del dosel en la vid incrementan la severidad de las epidemias de mildiu velloso (Plasmopara viticola) en condiciones de campo.",
+      "jugada_experimental": "Se evaluó un sistema VSP de vid sometido a distintas densidades de dosel moduladas mediante carga de yemas, fertilización y riego, midiendo la susceptibilidad foliar con inoculación artificial y el progreso de la enfermedad en campo.",
+      "dato_duro": "sin cifra en el abstract",
+      "pregunta_criterio": "¿Hasta qué punto la variabilidad microclimática estacional interfiere en la relación entre la densidad del dosel y la susceptibilidad real en campo?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): Los resultados dependen fuertemente de la variedad de vid y de las condiciones climáticas particulares del año de evaluación, lo que limita extrapolar la falta de efecto epidémico a otras regiones vitícolas.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7155219697-la-densidad-del-dosel-modifica-la-predispo.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7224823403",
+      "pmcid": "",
+      "area": "Poscosecha y calidad",
+      "titulo_original": "Package-Unit Marketability and Storage-Life Endpoints Distinguish Dehydration- and Decay-Limited Failure During 0 °C Storage of Fresh-Market Balloon Flower (Platycodon grandiflorus) Roots",
+      "revista": "Horticulturae",
+      "anio": 2026,
+      "autores": "Do-Gyun Park, Nayeong Kwon, Sooyeon Lim, Jin Hee Lee, Yeon Jin Jang et al.",
+      "doi": "https://doi.org/10.3390/horticulturae12111349",
+      "enlace_abierto": "https://doi.org/10.3390/horticulturae12111349",
+      "url_pdf": "",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "KR"
+      ],
+      "es_latam": false,
+      "abstract_original": "Fresh-market balloon flower (Platycodon grandiflorus) roots were evaluated at 0 °C to distinguish dehydration- and decay-limited storage. A 30 μm polyethylene liner (PE30) and woven polypropylene (PP) sacks were compared with and without washing, using three packages per combination in each of two commercial source lots. Package-unit mass loss and visible decay were summarized over 16 weeks using defect-specific endpoints and the marketable-mass retention index (MMRI). PE30 mass loss was 1.4–2.6%, compared with 32.5–39.5% under PP, which reached the dehydration stopping rule. PE30 treatment-mean times to 20% visible decay were 5.5–18.0 weeks, interpolated between fortnightly observations; these differ from PP dehydration endpoints. In one lot, week-16 PE30 decay averaged 15% after washing versus 75% without washing, but statistical support was model-dependent. Descriptive week-16 ΔE, firmness and total phenolic content ranged from 5.21–14.31, 22.56–33.72 N and 46.13–56.73 mg GAE g−1 dry weight, respectively. MMRI combined retained mass and sound-root counts, but did not measure saleable mass. PE30 consistently reduced dehydration under the tested conditions, whereas washing did not show a consistently supported decay benefit. Package-unit assessment distinguishes the dominant failure mode when each endpoint retains its specific criterion.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "La comercialización por unidad de empaque y los límites de vida útil en almacenamiento distinguen los fallos por deshidratación y pudrición durante la conservación a 0 °C de raíces frescas de Platycodon grandiflorus",
+      "cultivo": "Hortalizas",
+      "entorno": "Laboratorio / Cámara",
+      "microetiquetas": [
+        "poscosecha",
+        "almacenamiento",
+        "platycodon grandiflorus",
+        "calidad"
+      ],
+      "datos_grafico": {
+        "titulo": "Pérdida de masa según empaque (%)",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "PE30",
+            "valor": 2.6
+          },
+          {
+            "etiqueta": "PP",
+            "valor": 39.5
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "hortalizas"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "laboratorio",
+      "microtemas": [
+        "conservacion poscosecha",
+        "tecnologia de empaques",
+        "deterioro"
+      ],
+      "problema_real": "Controlar la fuerte pérdida de humedad y la incidencia de pudrición en raíces de balloon flower (Platycodon grandiflorus) durante su almacenamiento refrigerado para mercado fresco.",
+      "jugada_experimental": "Se comparó el uso de un revestimiento de polietileno de 30 µm (PE30) frente a sacos de polipropileno tejido (PP), con y sin lavado previo, evaluando pérdida de masa y pudrición visible a 0 °C durante 16 semanas.",
+      "dato_duro": "pérdida de masa en PE30 de 1.4-2.6% frente a 32.5-39.5% bajo PP",
+      "pregunta_criterio": "¿Es viable económicamente la adopción del empaque PE30 a escala comercial frente al incremento potencial de pudrición observado en ciertos lotes?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El estudio se realizó en lotes comerciales específicos; la respuesta de la raíz a la humedad puede variar drásticamente según las condiciones de cultivo previas a la cosecha.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7224823403-la-comercializacion-por-unidad-de-empaque.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7241975281",
+      "pmcid": "",
+      "area": "Poscosecha y calidad",
+      "titulo_original": "Influence of storage conditions and chemical treatments on the shelf life of Pink Kakada (Jasminum multiflorum)",
+      "revista": "The Indian Journal of Agricultural Sciences",
+      "anio": 2026,
+      "autores": "Kumaresan Marappan, Anbarasu Mariyappillai",
+      "doi": "https://doi.org/10.56093/ijas.v96i9.148257",
+      "enlace_abierto": "https://epubs.icar.org.in/index.php/IJAgS/article/download/148257/68411",
+      "url_pdf": "https://epubs.icar.org.in/index.php/IJAgS/article/download/148257/68411",
+      "licencia": "cc-by-nc-nd",
+      "idioma": "en",
+      "paises": [
+        "IN"
+      ],
+      "es_latam": false,
+      "abstract_original": "The present study evaluated the effect of storage conditions and chemical treatments on postharvest quality of multiflorum flower buds. The experiment was conducted at Tamil Nadu Agricultural University, Coimbatore, Tamil Nadu using a factorial completely randomised design with 18 treatment combinations. BAP (100 ppm) under cold storage at 7°C recorded the highest freshness index (83.83%), colour retention index (84.25%) and shelf life (158.03 h), with lowest flower opening index (25.32%). It also recorded the highest moisture content (73.65%), relative water content The present study evaluated the effect of storage conditions and chemical treatments on postharvest quality of multiflorum flower buds. The experiment was conducted at Tamil Nadu Agricultural University, Coimbatore, Tamil Nadu using a factorial completely randomised design with 18 treatment combinations. BAP (100 ppm) under cold storage at 7°C recorded the highest freshness index (83.83%), colour retention index (84.25%) and shelf life (158.03 h), with lowest flower opening index (25.32%). It also recorded the highest moisture content (73.65%), relative water content",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "Influencia de las condiciones de almacenamiento y tratamientos químicos en la vida de anaquel de Jasminum multiflorum 'Pink Kakada'",
+      "cultivo": "Frutales",
+      "entorno": "Laboratorio / Cámara",
+      "microetiquetas": [
+        "poscosecha",
+        "bap",
+        "jasminum",
+        "vida de anaquel"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "frutales y berries"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "laboratorio",
+      "microtemas": [
+        "reguladores de crecimiento",
+        "calidad poscosecha",
+        "flores cortadas"
+      ],
+      "problema_real": "Prolongar la vida de anaquel y mantener los índices de calidad y frescura en botones florales de Jasminum multiflorum postcosecha.",
+      "jugada_experimental": "Se evaluó un diseño completamente al azar con 18 combinaciones de tratamientos químicos y condiciones de almacenamiento, destacando la aplicación de BAP (100 ppm) a 7 °C.",
+      "dato_duro": "vida útil de 158.03 h con BAP (100 ppm) bajo almacenamiento a 7°C",
+      "pregunta_criterio": "¿El uso de BAP cumple con las normativas comerciales de residuos y fitosanidad para flores de consumo o exportación?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): La aplicación de reguladores de crecimiento como la BAP requiere validación económica a mayor escala y análisis de toxicidad o restricciones de mercado.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7241975281-influencia-de-las-condiciones-de-almacenam.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7162641280",
+      "pmcid": "",
+      "area": "Poscosecha y calidad",
+      "titulo_original": "Postharvest Calcium Propionate Treatment Promotes Wound Healing in Carrot Taproots by Enhancing Phenylpropanoid Metabolism and Reactive Oxygen Species Levels",
+      "revista": "食品科学",
+      "anio": 2026,
+      "autores": "TIAN Wenmao, GAO Yue, WANG Ni, LIU Yixue, XU Yu, BI Yang, WANG Yi, LI Yongcai, GAO Yue, WANG Ni, LIU Yixue, XU Yu et al.",
+      "doi": "https://doi.org/10.7506/spkx1002-6630-20251024-174",
+      "enlace_abierto": "https://doaj.org/article/671b60b86ee849eeba3bd3b0100cad2f",
+      "url_pdf": "",
+      "licencia": "cc-by-nc-nd",
+      "idioma": "zh",
+      "paises": [],
+      "es_latam": false,
+      "abstract_original": "Objective: To investigate the effect of postharvest calcium propionate treatment on wound healing of carrot taproots and to explore the underlying mechanism from the perspectives of phenylpropanoid metabolism and reactive oxygen species (ROS) metabolism. Methods: Artificially wounded carrot taproots were dipped in 36 mmol/L calcium propionate, and the healing efficacy was evaluated by observing the deposition of suberin polyphenolics (SPP) and lignin at wound sites and by measuring the firmness of healing tissues and mass loss in wounded carrot taproots. The activities of key enzymes involved in phenylpropanoid metabolism, the gene expression of transcription factors, the contents of secondary metabolites, the activities of key enzymes related to ROS production, and H2O2 content were analyzed. Results: Calcium propionate treatment accelerated the accumulation of SPP and lignin at wound sites during healing, increased the firmness of healing tissues, and reduced mass loss in the taproots. The treatment also significantly upregulated the expression of the transcription factor genes DcCML3 and DcCAMTA3, activated phenylalanine ammonia-lyase, and increased the contents of total phenolics and flavonoids. Furthermore, calcium propionate treatment enhanced the activities of NADPH oxidase and superoxide dismutase (SOD), along with H2O2 content, at wound sites throughout the healing period. It also increased superoxide anion radical levels during the early healing stage and boosted peroxidase (POD) activity. Conclusion: Calcium propionate treatment accelerated wound healing by increasing ROS levels and enhancing POD activity through the up-regulation of DcCML3 and DcCAMTA3.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "El tratamiento poscosecha con propionato de calcio promueve la cicatrización de heridas en raíces tuberosas de zanahoria mejorando el metabolismo fenilpropanoide y los niveles de especies reactivas de oxígeno",
+      "cultivo": "Hortalizas",
+      "entorno": "Laboratorio / Cámara",
+      "microetiquetas": [
+        "zanahoria",
+        "cicatrizacion",
+        "propionato de calcio",
+        "poscosecha"
+      ],
+      "datos_grafico": null,
+      "cultivos_relacionados": [
+        "zanahoria",
+        "tuberosas y raices"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "laboratorio",
+      "microtemas": [
+        "fisiologia de la cicatrizacion",
+        "estres oxidativo",
+        "metabolismo secundario"
+      ],
+      "problema_real": "Reducir el deterioro y la susceptibilidad a patógenos en raíces de zanahoria lesionadas durante la cosecha mediante la aceleración artificial de la cicatrización.",
+      "jugada_experimental": "Raíces de zanahoria con heridas artificiales fueron sumergidas en propionato de calcio a 36 mmol/L, evaluando acumulación de polifenoles de suberina, lignina, firmeza y la actividad de enzimas asociadas al metabolismo ROS y fenilpropanoide.",
+      "dato_duro": "concentración de propionato de calcio de 36 mmol/L",
+      "pregunta_criterio": "¿Es aplicable de forma práctica el remojo con propionato de calcio en líneas de empaque industrial de zanahoria sin incrementar drásticamente los costos operativos?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El ensayo se realizó bajo condiciones controladas de laboratorio; se requiere evaluar la eficacia del baño a escala industrial con diferentes niveles de contaminación microbiana inicial.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7162641280-el-tratamiento-poscosecha-con-propionato-d.mp3"
+    },
+    {
+      "id_openalex": "https://openalex.org/W7160328059",
+      "pmcid": "",
+      "area": "Agricultura digital y fenotipado",
+      "titulo_original": "Increased precipitation has not synchronously enhanced vegetation carbon sequestration rate along the aridity gradient",
+      "revista": "GIScience & Remote Sensing",
+      "anio": 2026,
+      "autores": "Xintao Li, Taixia Wu, Ke Xia, Hongzhao Tang, Xuege Wang et al.",
+      "doi": "https://doi.org/10.1080/15481603.2026.2665916",
+      "enlace_abierto": "https://www.tandfonline.com/doi/pdf/10.1080/15481603.2026.2665916?needAccess=true",
+      "url_pdf": "https://www.tandfonline.com/doi/pdf/10.1080/15481603.2026.2665916?needAccess=true",
+      "licencia": "cc-by",
+      "idioma": "en",
+      "paises": [
+        "CN"
+      ],
+      "es_latam": false,
+      "abstract_original": "Increases in precipitation or humidity generally enhance the carbon sequestration capacity; however, this phenomenon has not been consistent worldwide. In particular, in water-limited arid and semi-arid regions, it remains uncertain whether additional precipitation can offset the soil moisture depletion induced by continuous vegetation greening, and thus sustain carbon sequestration. Using multi-source remote sensing data, we found that along the aridity gradient, interannual precipitation increased at a rate of 7.7 × 10⁻2 mm yr⁻1, whereas the trend of vegetation carbon sequestration initially rose and then declined, with a reversal occurring in the forest–grassland ecotone. This reversal was primarily attributed to the synergistic and tradeoff effects of soil moisture and precipitation. In arid zones, the concurrent increases in soil moisture and precipitation jointly accelerated carbon sequestration, while in semi-arid regions, soil moisture scarcity reduced the water use efficiency (WUE) of forests and grasslands, offsetting 46% and 24% of the precipitation-induced enhancement in carbon sequestration rates, respectively. Notably, vegetation physiological factors such as WUE and leaf area index (LAI) served as key mediators in the indirect regulation of carbon sequestration rates by external water conditions, with their indirect effects exceeding direct effects by 60%. These findings emphasize that, in order to minimize adverse impacts such as groundwater resource depletion caused by vegetation greening, it is crucial to adopt region-specific planting structure optimization strategies.",
+      "en_doaj": true,
+      "es_pertinente": true,
+      "titulo_es": "El aumento de la precipitación no ha mejorado sincrónicamente la tasa de secuestro de carbono de la vegetación a lo largo del gradiente de aridez",
+      "cultivo": "Suelo / Ecosistema",
+      "entorno": "Modelamiento / Revisión",
+      "microetiquetas": [
+        "secuestro de carbono",
+        "precipitacion",
+        "aridez",
+        "eficiencia de uso de agua"
+      ],
+      "datos_grafico": {
+        "titulo": "Compensación de la tasa de secuestro de carbono",
+        "unidad": "%",
+        "barras": [
+          {
+            "etiqueta": "Bosques",
+            "valor": 46.0
+          },
+          {
+            "etiqueta": "Pastizales",
+            "valor": 24.0
+          }
+        ]
+      },
+      "cultivos_relacionados": [
+        "general"
+      ],
+      "tipo_estudio": "investigacion",
+      "entorno_ensayo": "simulacion",
+      "microtemas": [
+        "captura de carbono",
+        "estres hidrico",
+        "sensores remotos"
+      ],
+      "problema_real": "Determinar si el aumento de la precipitación logra compensar la escasez de humedad del suelo inducida por el reverdecimiento continuo de la vegetación en regiones áridas y semiáridas.",
+      "jugada_experimental": "Uso de datos de percepción remota multifuente para analizar la relación entre las tendencias de precipitación interanual y el secuestro de carbono de la vegetación a lo largo de un gradiente de aridez.",
+      "dato_duro": "compensación de 46% y 24% de la mejora inducida por la precipitación en las tasas de secuestro de carbono en bosques y pastizales",
+      "pregunta_criterio": "¿Cómo se pueden calibrar los modelos de sensores remotos a escala local para evitar sesgos al estimar la eficiencia en el uso del agua en zonas de transición?",
+      "opinion_ia_limitaciones": "Lectura crítica externa (no es dato del paper): El estudio se basa en modelos de teledetección a gran escala, por lo que su aplicación directa en la gestión hídrica de predios agrícolas específicos requiere validación con datos de campo locales y mediciones reales de flujo de savia o lisímetros.",
+      "material_visual": null,
+      "url_audio": "https://hcclqrdksuotilqephkn.supabase.co/storage/v1/object/public/agrexandria-audio/2026-12-18/w7160328059-el-aumento-de-la-precipitacion-no-ha-mejor.mp3"
+    }
+  ]
+}
